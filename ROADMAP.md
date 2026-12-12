@@ -59,7 +59,7 @@ which projects use it.
 - Two keys in one project that want the same variable are a clear error,
   never a silent pick. Expired keys produce a warning but are still used.
 
-### v2.1.0: project files
+### v2.1.0: project files (shipped)
 
 A repo can say which keys it needs in a committed **`.keys`** file, with
 names only and never secrets:

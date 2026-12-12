@@ -36,6 +36,25 @@ Each key has a variable name, suggested from the provider (`OPENROUTER_API_KEY`,
 `HF_TOKEN`, …) and changeable with `keys edit NAME --var OTHER`. `keys env`
 refuses to write a `.env` that git would commit; `--add-gitignore` fixes that.
 
+### Project files
+
+A repo can say which keys it needs in a committed `.keys` file. It holds key
+names, never secrets:
+
+```bash
+keys init inkling          # writes .keys from the keys tagged "inkling"
+git add .keys
+keys run -- python train.py  # from anywhere in the repo: uses the nearest .keys
+keys env                   # writes .env beside .keys
+```
+
+```ini
+# .keys
+OPENROUTER_API_KEY=openrouter
+HF_TOKEN=hf-main
+JUDGE_API_KEY=openrouter     # any variable name, the same key twice is fine
+```
+
 `keys add` prompts for the secret with input hidden; you can also pipe it in
 (`wl-paste | keys add …`). `--force` replaces an existing key.
 

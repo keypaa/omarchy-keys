@@ -4,6 +4,25 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-12-12
+
+### Added
+
+- `.keys` project files: a committed file mapping variables to key names
+  (`HF_TOKEN=hf-main`), never secrets. `keys run -- CMD` and `keys env`
+  without a project use the nearest `.keys`, searching up from the current
+  folder, so they work from anywhere inside the repo.
+- A `.keys` file can choose its own variable names, and can bind one key to
+  several variables (`LLM_API_KEY=openrouter`, `JUDGE_API_KEY=openrouter`).
+- `keys init PROJECT` writes a `.keys` file from a project's keys.
+- With a `.keys` file, `keys env` writes `.env` beside it, at the project
+  root.
+- Every problem in a `.keys` file is reported at once, with line numbers;
+  keys missing from the keyring are listed with the `keys add` that fixes
+  them.
+- A value in `.keys` that looks like a pasted secret is refused, and is not
+  echoed back.
+
 ## [2.0.0] - 2026-12-12
 
 ### Added
@@ -60,6 +79,7 @@ All notable changes to `keys`. The format follows
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[2.1.0]: https://github.com/keypaa/keys/releases/tag/v2.1.0
 [2.0.0]: https://github.com/keypaa/keys/releases/tag/v2.0.0
 [1.1.0]: https://github.com/keypaa/keys/releases/tag/v1.1.0
 [1.0.0]: https://github.com/keypaa/keys/releases/tag/v1.0.0

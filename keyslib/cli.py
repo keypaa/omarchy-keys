@@ -7,7 +7,7 @@ import json
 import os
 import sys
 
-from . import clipboard, dotenv, gitguard, inject
+from . import clipboard, dotenv, gitguard, inject, projectfile
 from .model import (KeysError, VERSION, entry, format_projects, mask, parse_projects,
                     validate_date, validate_name, validate_provider, validate_var)
 
@@ -23,6 +23,8 @@ EPILOG = """examples:
 
   keys run inkling -- python train.py     run with the project's keys set
   keys env inkling                        write them into ./.env (0600)
+  keys init inkling                       write a .keys file naming them, then
+  keys run -- python train.py             ...use it from anywhere in the repo
 
 Secrets are read from a hidden prompt or stdin, never from arguments, and no
 command prints one."""
@@ -193,9 +195,22 @@ def cmd_edit(store, args):
 
 # ---- run / env ----------------------------------------------------------------
 
+def resolve(store, project):
+    """-> (bindings, keys_file). A named project wins; otherwise the nearest .keys."""
+    if project:
+        return inject.from_project(store, project), None
+    path = projectfile.find()
+    if path is None:
+        raise KeysError("no project given, and no %s file here or in a parent folder. Name a project "
+                        "(keys run PROJECT -- ...), or create one with: keys init PROJECT" % projectfile.FILENAME)
+    return projectfile.bindings(store, path), path
+
+
 def cmd_run(store, args):
-    bindings = inject.from_project(store, args.project)
+    bindings, keys_file = resolve(store, args.project)
     if args.dry_run:
+        if keys_file:
+            say("From %s:" % os.path.relpath(keys_file))
         for line in inject.describe(bindings):
             say(line)
         say("-> %s" % " ".join(args.command) if args.command else "(no command given)")
@@ -206,8 +221,11 @@ def cmd_run(store, args):
 
 
 def cmd_env(store, args):
-    bindings = inject.from_project(store, args.project)
-    path = args.output
+    bindings, keys_file = resolve(store, args.project)
+    # With a .keys file, the .env goes beside it (the project root), not in
+    # whatever subfolder you happen to be in.
+    path = args.output or os.path.join(os.path.dirname(keys_file) if keys_file else ".", ".env")
+    source = "keys env %s" % args.project if args.project else os.path.relpath(keys_file)
     shown = os.path.relpath(path)
     variables = [b.var for b in bindings]
 
@@ -222,7 +240,7 @@ def cmd_env(store, args):
         return
 
     if args.dry_run:
-        say("Would write to %s:" % shown)
+        say("Would write to %s, from %s:" % (shown, source))
         for line in inject.describe(bindings):
             say("  " + line)
         state = gitguard.status(path)
@@ -236,7 +254,7 @@ def cmd_env(store, args):
     inject.warn_expiry(bindings, warn)
     values = inject.secrets(store, bindings)
     text = dotenv.read(path) or ""
-    new, updated, added = dotenv.merge(text, values, "# Added by keys (keys env %s)" % args.project)
+    new, updated, added = dotenv.merge(text, values, "# Added by keys (%s)" % source)
     try:
         loose = dotenv.write_private(path, new)
     except FileNotFoundError:
@@ -245,6 +263,18 @@ def cmd_env(store, args):
     say("Wrote %s: %s" % (shown, "; ".join(parts)))
     if loose is not None:
         say("  Tightened its permissions from %o to 600" % loose)
+
+
+def cmd_init(store, args):
+    path = args.output
+    shown = os.path.relpath(path)
+    if os.path.exists(path) and not args.force:
+        raise KeysError("%s already exists (use --force to replace it)" % shown)
+    bindings = inject.from_project(store, args.project)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(projectfile.render(bindings))
+    say("Wrote %s with %s" % (shown, ", ".join("%s=%s" % (b.var, b.name) for b in bindings)))
+    say("  It names keys, never secrets: commit it. Then: keys run -- COMMAND, or keys env")
 
 
 # ---- parser -----------------------------------------------------------------
@@ -286,18 +316,24 @@ def parser():
     x.add_argument("--no-expiry", action="store_true")
 
     rn = sub.add_parser("run", help="run a command with a project's keys in its environment",
-                        usage="keys run PROJECT [--dry-run] [-q] -- COMMAND [ARGS...]")
-    rn.add_argument("project")
+                        usage="keys run [PROJECT] [--dry-run] [-q] -- COMMAND [ARGS...]")
+    rn.add_argument("project", nargs="?", help="default: the nearest .keys file")
     rn.add_argument("--dry-run", action="store_true", help="show which keys would be set, read none")
     rn.add_argument("-q", "--quiet", action="store_true", help="say nothing on stderr")
 
     ev = sub.add_parser("env", help="write a project's keys into a .env file")
-    ev.add_argument("project")
-    ev.add_argument("-o", "--output", default=".env", metavar="PATH", help="default: ./.env")
+    ev.add_argument("project", nargs="?", help="default: the nearest .keys file")
+    ev.add_argument("-o", "--output", metavar="PATH",
+                    help="default: .env beside the .keys file, or in the current folder")
     ev.add_argument("--remove", action="store_true", help="take the project's variables out instead")
     ev.add_argument("--add-gitignore", action="store_true", help="ignore the file in git if it isn't")
     ev.add_argument("--force", action="store_true", help="write even where git would commit it")
     ev.add_argument("--dry-run", action="store_true", help="show what would be written, read no secret")
+
+    it = sub.add_parser("init", help="write a .keys project file from a project's keys")
+    it.add_argument("project")
+    it.add_argument("-o", "--output", default=projectfile.FILENAME, metavar="PATH", help="default: ./.keys")
+    it.add_argument("--force", action="store_true", help="replace an existing file")
 
     r = sub.add_parser("rm", aliases=["remove"], help="remove a key")
     r.add_argument("name")
@@ -306,7 +342,7 @@ def parser():
 
 
 COMMANDS = {"add": cmd_add, "list": cmd_list, "ls": cmd_list, "copy": cmd_copy, "cp": cmd_copy,
-            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "rm": cmd_rm, "remove": cmd_rm}
+            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "rm": cmd_rm, "remove": cmd_rm}
 
 
 def split_command(argv):
@@ -331,7 +367,7 @@ def main(argv=None, store=None):
     args = p.parse_args(argv)
     if args.cmd == "run":
         if command is None:
-            p.error("keys run needs `--` before the command: keys run PROJECT -- COMMAND [ARGS...]")
+            p.error("keys run needs `--` before the command: keys run [PROJECT] -- COMMAND [ARGS...]")
         args.command = command
         handler = cmd_run
     else:
