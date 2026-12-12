@@ -301,18 +301,18 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
-[2.9.0]: https://github.com/keypaa/keys/releases/tag/v2.9.0
-[2.8.0]: https://github.com/keypaa/keys/releases/tag/v2.8.0
-[2.7.0]: https://github.com/keypaa/keys/releases/tag/v2.7.0
-[2.6.1]: https://github.com/keypaa/keys/releases/tag/v2.6.1
-[2.6.0]: https://github.com/keypaa/keys/releases/tag/v2.6.0
-[2.5.2]: https://github.com/keypaa/keys/releases/tag/v2.5.2
-[2.5.1]: https://github.com/keypaa/keys/releases/tag/v2.5.1
-[2.5.0]: https://github.com/keypaa/keys/releases/tag/v2.5.0
-[2.4.0]: https://github.com/keypaa/keys/releases/tag/v2.4.0
-[2.3.0]: https://github.com/keypaa/keys/releases/tag/v2.3.0
-[2.2.0]: https://github.com/keypaa/keys/releases/tag/v2.2.0
-[2.1.0]: https://github.com/keypaa/keys/releases/tag/v2.1.0
-[2.0.0]: https://github.com/keypaa/keys/releases/tag/v2.0.0
-[1.1.0]: https://github.com/keypaa/keys/releases/tag/v1.1.0
-[1.0.0]: https://github.com/keypaa/keys/releases/tag/v1.0.0
+[2.9.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.9.0
+[2.8.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.8.0
+[2.7.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.7.0
+[2.6.1]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.6.1
+[2.6.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.6.0
+[2.5.2]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.5.2
+[2.5.1]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.5.1
+[2.5.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.5.0
+[2.4.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.4.0
+[2.3.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.3.0
+[2.2.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.2.0
+[2.1.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.1.0
+[2.0.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.0.0
+[1.1.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v1.1.0
+[1.0.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v1.0.0

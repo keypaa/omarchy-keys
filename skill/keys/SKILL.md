@@ -123,7 +123,7 @@ and ask the user to save the key. Give them the exact command:
 
 | Symptom | What to do |
 |---|---|
-| `keys: command not found` | `keys` isn't installed; tell the user (github.com/keypaa/keys). |
+| `keys: command not found` | `keys` isn't installed; tell the user (github.com/keypaa/omarchy-keys). |
 | A keyring unlock prompt, or a hang on the first `keys` call | The keyring is locked: ask the user to unlock it, then retry. |
 | `expiry: "expired"`, or 401/403 from the provider | The key expired or was revoked: ask the user for a new one (`keys add -c --force NAME`). |
 | `two keys want the same variable` | Bind explicitly: `keys init --key NAME=VAR`, or ask the user which key to use. |

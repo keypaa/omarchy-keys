@@ -122,7 +122,7 @@ def check_clipboard():
     if gone:
         yield Finding(s, WARN, "Omarchy's clipboard manager no longer has %s: keys can't take a saved key "
                       "out of the history, and will tell you to delete it by hand" % ", ".join(gone),
-                      "An Omarchy update changed it. Please report it: github.com/keypaa/keys/issues")
+                      "An Omarchy update changed it. Please report it: github.com/keypaa/omarchy-keys/issues")
     else:
         yield Finding(s, OK, "clipboard manager has %s" % ", ".join(CLIPBOARD_METHODS))
 

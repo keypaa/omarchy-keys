@@ -1,8 +1,12 @@
 # keys
 
-[![test](https://github.com/keypaa/keys/actions/workflows/test.yml/badge.svg)](https://github.com/keypaa/keys/actions/workflows/test.yml)
+[![test](https://github.com/keypaa/omarchy-keys/actions/workflows/test.yml/badge.svg)](https://github.com/keypaa/omarchy-keys/actions/workflows/test.yml)
 
 **Your API keys, one keystroke away, and never in a plaintext file.**
+
+An API key manager for [Omarchy](https://omarchy.org): a bar panel, a CLI
+called `keys`, and a skill for coding agents. The repo is `omarchy-keys`;
+everything inside it, the command included, is just `keys`.
 
 Most providers show an API key once, at creation. Copy it, press Ctrl+V in
 the panel (or run `keys add -c`), and `keys` saves it in GNOME Keyring,
@@ -33,7 +37,7 @@ Secret Service (GNOME Keyring, which Omarchy starts at login), and
 `wl-clipboard`. The bar panel needs Omarchy.
 
 ```bash
-git clone https://github.com/keypaa/keys ~/Work/keys
+git clone https://github.com/keypaa/omarchy-keys ~/Work/keys
 cd ~/Work/keys && ./install.sh
 omarchy bar put keypaa.keys --section right
 ```
