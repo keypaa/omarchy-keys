@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+"""keys: an API key manager backed by GNOME Keyring.
+
+Each key is one keyring item. Its metadata (provider, project, dates, and a
+masked hint like `sk-…a3f2`) lives in the item's attributes, so listing keys
+never decrypts a secret. The secret itself is only ever read to put it on the
+clipboard, and it travels through pipes, never argv, a file, or stdout.
+
+    keys add NAME --provider P [--project X] [--expires YYYY-MM-DD]
+    keys list [--json] [--project X]
+    keys copy NAME [--timeout SECONDS]
+    keys rm NAME [--yes]
+"""
+
+import argparse
+import datetime as dt
+import getpass
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+
+SCHEMA_NAME = "dev.keypaa.keys"
+ATTRS = ("name", "provider", "project", "created", "expires", "hint")
+NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+FIELD_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,63}$")
+DEFAULT_TIMEOUT = 30
+
+
+class KeysError(Exception):
+    pass
+
+
+# ---- pure helpers (unit-tested) ------------------------------------------
+
+def mask(secret):
+    """A recognisable but useless hint: the vendor prefix and the last 4 chars.
+
+    `sk-proj-abc…` -> `sk-…a3f2`, `hf_xyz…` -> `hf_…9k2c`. Short secrets show
+    nothing at all, since 4 characters of an 8-character secret is half of it.
+    """
+    secret = secret.strip()
+    if len(secret) < 16:
+        return "••••"
+    prefix = re.match(r"^[A-Za-z]{1,4}[-_]", secret)
+    return (prefix.group(0) if prefix else "") + "…" + secret[-4:]
+
+
+def validate_name(name):
+    if not NAME_RE.match(name or ""):
+        raise KeysError("invalid name %r: use letters, digits, '.', '_' or '-' (max 64)" % name)
+    return name
+
+
+def validate_field(label, value):
+    if value and not FIELD_RE.match(value):
+        raise KeysError("invalid %s %r" % (label, value))
+    return value or ""
+
+
+def validate_date(value):
+    if not value:
+        return ""
+    try:
+        return dt.date.fromisoformat(value).isoformat()
+    except ValueError:
+        raise KeysError("invalid date %r: use YYYY-MM-DD" % value)
+
+
+def expiry_state(expires, today=None):
+    """'' (no expiry), 'ok', 'soon' (within 14 days) or 'expired'."""
+    if not expires:
+        return ""
+    today = today or dt.date.today()
+    days = (dt.date.fromisoformat(expires) - today).days
+    if days < 0:
+        return "expired"
+    return "soon" if days <= 14 else "ok"
+
+
+def entry(attrs, today=None):
+    e = {k: attrs.get(k, "") for k in ATTRS}
+    e["expiry"] = expiry_state(e["expires"], today)
+    return e
+
+
+# ---- keyring backend ------------------------------------------------------
+
+class KeyringStore:
+    """GNOME Keyring through libsecret (PyGObject)."""
+
+    def __init__(self):
+        import gi
+        gi.require_version("Secret", "1")
+        from gi.repository import Secret
+        self.Secret = Secret
+        S = Secret.SchemaAttributeType.STRING
+        self.schema = Secret.Schema.new(SCHEMA_NAME, Secret.SchemaFlags.NONE, {k: S for k in ATTRS})
+
+    def list(self):
+        # No LOAD_SECRETS flag: only attributes come back, nothing is decrypted.
+        items = self.Secret.password_search_sync(self.schema, {}, self.Secret.SearchFlags.ALL, None)
+        return [item.get_attributes() for item in items]
+
+    def get(self, name):
+        for attrs in self.list():
+            if attrs.get("name") == name:
+                return attrs
+        return None
+
+    def secret(self, name):
+        value = self.Secret.password_lookup_sync(self.schema, {"name": name}, None)
+        if value is None:
+            raise KeysError("no key named %r" % name)
+        return value
+
+    def store(self, attrs, secret):
+        label = "API key: %s (%s)" % (attrs["name"], attrs["provider"])
+        ok = self.Secret.password_store_sync(
+            self.schema, attrs, self.Secret.COLLECTION_DEFAULT, label, secret, None)
+        if not ok:
+            raise KeysError("the keyring refused to store the key")
+
+    def remove(self, name):
+        return self.Secret.password_clear_sync(self.schema, {"name": name}, None)
+
+
+# ---- commands -------------------------------------------------------------
+
+def read_secret():
+    if sys.stdin.isatty():
+        secret = getpass.getpass("Secret (input hidden): ")
+    else:
+        secret = sys.stdin.readline()
+    secret = secret.strip()
+    if not secret:
+        raise KeysError("empty secret")
+    if any(c.isspace() for c in secret):
+        raise KeysError("the secret contains whitespace; paste only the key")
+    return secret
+
+
+def cmd_add(store, args):
+    name = validate_name(args.name)
+    provider = validate_field("provider", args.provider)
+    if not provider:
+        raise KeysError("--provider is required")
+    existing = store.get(name)
+    if existing and not args.force:
+        raise KeysError("a key named %r already exists (use --force to replace it)" % name)
+    secret = read_secret()
+    attrs = {
+        "name": name,
+        "provider": provider,
+        "project": validate_field("project", args.project),
+        "created": dt.date.today().isoformat(),
+        "expires": validate_date(args.expires),
+        "hint": mask(secret),
+    }
+    if existing:
+        store.remove(name)
+    store.store(attrs, secret)
+    print("%s %s (%s)" % ("Replaced" if existing else "Added", name, attrs["hint"]))
+
+
+def sorted_entries(store, project=None):
+    entries = [entry(a) for a in store.list()]
+    if project:
+        entries = [e for e in entries if e["project"] == project]
+    return sorted(entries, key=lambda e: (e["provider"].lower(), e["name"].lower()))
+
+
+def cmd_list(store, args):
+    entries = sorted_entries(store, args.project)
+    if args.json:
+        json.dump(entries, sys.stdout)
+        sys.stdout.write("\n")
+        return
+    if not entries:
+        print("No keys yet. Add one with: keys add NAME --provider PROVIDER")
+        return
+    cols = ("name", "provider", "project", "hint", "created", "expires")
+    widths = {c: max(len(c), *(len(e[c]) for e in entries)) for c in cols}
+    print("  ".join(c.upper().ljust(widths[c]) for c in cols))
+    for e in entries:
+        flag = {"expired": "  EXPIRED", "soon": "  expires soon"}.get(e["expiry"], "")
+        print("  ".join(e[c].ljust(widths[c]) for c in cols).rstrip() + flag)
+
+
+def cmd_rm(store, args):
+    name = validate_name(args.name)
+    attrs = store.get(name)
+    if not attrs:
+        raise KeysError("no key named %r" % name)
+    if not args.yes:
+        if not sys.stdin.isatty():
+            raise KeysError("refusing to remove without --yes when not interactive")
+        answer = input("Remove %s (%s, %s)? [y/N] " % (name, attrs.get("provider"), attrs.get("hint")))
+        if answer.strip().lower() not in ("y", "yes"):
+            print("Kept.")
+            return
+    store.remove(name)
+    print("Removed %s" % name)
+
+
+def cmd_copy(store, args):
+    name = validate_name(args.name)
+    timeout = max(5, min(args.timeout, 600))
+    secret = store.secret(name)
+    # The holder is a detached copy of this script. It owns the clipboard,
+    # then clears it, so this command can return (and the panel can close)
+    # right away. The secret goes to it over a pipe.
+    holder = subprocess.Popen(
+        [sys.executable, os.path.abspath(__file__), "_hold", str(timeout)],
+        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        start_new_session=True)
+    holder.stdin.write(secret.encode())
+    holder.stdin.close()
+    hint = (store.get(name) or {}).get("hint", "")
+    print("Copied %s (%s); the clipboard clears in %ds" % (name, hint, timeout))
+
+
+def hold(timeout):
+    """Serve the secret on the clipboard, and clear it after `timeout` seconds.
+
+    `wl-copy --foreground` keeps running for as long as it owns the
+    clipboard and exits as soon as anything else is copied. So if it is still
+    running when the timer ends, the key is still on the clipboard: stop it
+    and clear. If it already exited, the user copied something else, which
+    is left alone. `--sensitive` tells clipboard managers (Omarchy's included)
+    not to record it.
+    """
+    secret = sys.stdin.buffer.read()
+    signal.signal(signal.SIGHUP, signal.SIG_IGN)
+    copier = subprocess.Popen(
+        ["wl-copy", "--foreground", "--sensitive", "--type", "text/plain"],
+        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    copier.stdin.write(secret)
+    copier.stdin.close()
+    del secret
+    try:
+        copier.wait(timeout=timeout)
+        return  # replaced by another copy before the timeout
+    except subprocess.TimeoutExpired:
+        pass
+    copier.terminate()
+    try:
+        copier.wait(timeout=2)
+    except subprocess.TimeoutExpired:
+        copier.kill()
+    subprocess.run(["wl-copy", "--clear"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def parser():
+    p = argparse.ArgumentParser(prog="keys", description="API keys in GNOME Keyring, one click away.")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    a = sub.add_parser("add", help="add a key (the secret is read from a hidden prompt or stdin)")
+    a.add_argument("name")
+    a.add_argument("--provider", required=True)
+    a.add_argument("--project", default="")
+    a.add_argument("--expires", default="", help="YYYY-MM-DD")
+    a.add_argument("--force", action="store_true", help="replace an existing key")
+
+    ls = sub.add_parser("list", aliases=["ls"], help="list keys (masked)")
+    ls.add_argument("--json", action="store_true")
+    ls.add_argument("--project")
+
+    c = sub.add_parser("copy", aliases=["cp"], help="copy a key to the clipboard")
+    c.add_argument("name")
+    c.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT, help="seconds before the clipboard clears")
+
+    r = sub.add_parser("rm", aliases=["remove"], help="remove a key")
+    r.add_argument("name")
+    r.add_argument("-y", "--yes", action="store_true")
+    return p
+
+
+COMMANDS = {"add": cmd_add, "list": cmd_list, "ls": cmd_list, "copy": cmd_copy, "cp": cmd_copy,
+            "rm": cmd_rm, "remove": cmd_rm}
+
+
+def main(argv=None, store=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["_hold"]:
+        hold(int(argv[1]))
+        return 0
+    args = parser().parse_args(argv)
+    try:
+        COMMANDS[args.command](store or KeyringStore(), args)
+    except KeysError as e:
+        print("keys: %s" % e, file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        return 130
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

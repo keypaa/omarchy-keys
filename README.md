@@ -1,0 +1,64 @@
+# keys
+
+API keys one click away on Omarchy: a small CLI plus a Quickshell bar panel.
+Most providers show a key only once, so `keys` doesn't scrape websites: you
+save each key once, and from then on it is a search and an Enter away.
+
+- **Storage:** GNOME Keyring (libsecret). Each key is one keyring item; its
+  metadata (provider, project, dates, a masked hint like `sk-…a3f2`) lives in
+  the item's attributes, so listing never decrypts anything.
+- **Clipboard:** copies are marked sensitive (`wl-copy --sensitive`), so
+  Omarchy's clipboard history skips them, and the clipboard clears after 30s
+  unless you have copied something else since.
+- **Never in full:** secrets are read from a hidden prompt or stdin, never
+  argv; they are never printed, logged, or handed to QML.
+
+## CLI
+
+```bash
+keys add openrouter --provider OpenRouter --project inkling --expires 2027-06-30
+keys list                 # masked table; --json for scripts; --project X to filter
+keys copy openrouter      # clipboard, cleared after 30s (--timeout N)
+keys rm openrouter
+```
+
+`keys add` prompts for the secret with input hidden; you can also pipe it in
+(`wl-paste | keys add …`). `--force` replaces an existing key.
+
+## Bar panel
+
+The repo root is the Omarchy plugin `keypaa.keys`. Click the key icon in the
+bar (or press **Super+Ctrl+Alt+K**), type to fuzzy-search by name, provider or
+project, and press **Enter** to copy. The panel runs `bin/keys` from this repo,
+so the secret goes from the keyring to the clipboard without passing through
+the shell.
+
+## Install (development)
+
+```bash
+git clone https://github.com/keypaa/keys ~/Work/keys
+ln -s ~/Work/keys ~/.config/omarchy/plugins/keypaa.keys
+ln -s ~/Work/keys/bin/keys ~/.local/bin/keys
+omarchy bar put keypaa.keys --section right
+```
+
+Hotkey, in `~/.config/hypr/bindings.lua`:
+
+```lua
+o.bind("SUPER + CTRL + ALT + K", "API keys", { panel = "keypaa.keys" })
+```
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests   # CLI, against an in-memory store
+node tests/test_model.js                # fuzzy search
+```
+
+## Roadmap (v2)
+
+- `keys env myproject` writes a `.env`; `keys run myproject -- npm dev` runs a
+  command with the project's keys injected.
+- Expiry reminders (the metadata is already stored).
+- Health check: call each provider's API to test the key and show remaining
+  credit or spend.
