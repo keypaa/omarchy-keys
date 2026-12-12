@@ -1,106 +1,171 @@
 # keys
 
-API keys one click away on Omarchy: a small CLI plus a Quickshell bar panel.
-Most providers show a key only once, so `keys` doesn't scrape websites: you
-save each key once, and from then on it is a search and an Enter away.
+[![test](https://github.com/keypaa/keys/actions/workflows/test.yml/badge.svg)](https://github.com/keypaa/keys/actions/workflows/test.yml)
 
-- **Storage:** GNOME Keyring (libsecret). Each key is one keyring item; its
-  metadata (provider, project, dates, a masked hint like `sk-…a3f2`) lives in
-  the item's attributes, so listing never decrypts anything.
-- **Clipboard:** copies are marked sensitive (`wl-copy --sensitive`), so
-  Omarchy's clipboard history skips them, and the clipboard clears after 30s
-  unless you have copied something else since.
-- **Never in full:** secrets are read from a hidden prompt or stdin, never
-  argv; they are never printed, logged, or handed to QML.
+**Your API keys, one keystroke away, and never in a plaintext file.**
 
-## CLI
+Most providers show an API key once, at creation. `keys` saves it then, in
+GNOME Keyring, and from then on it is:
 
-```bash
-keys add openrouter --provider OpenRouter --project inkling --expires 2027-06-30
-keys list                 # masked table; --json for scripts; --project X to filter
-keys copy openrouter      # clipboard, cleared after 30s (--timeout N)
-keys rm openrouter
+- **copied** from a bar panel on Omarchy: Super+Ctrl+Alt+K, type a few
+  letters, Enter. The clipboard clears itself 30 seconds later;
+- **injected** into a command: `keys run inkling -- python train.py`;
+- **written** into a `.env` when a tool insists on one, `0600` and never
+  where git would commit it.
+
+```console
+$ keys list
+NAME        PROVIDER     PROJECTS           VAR                 HINT      EXPIRES
+hf-main     HuggingFace  detector, inkling  HF_TOKEN            hf_…9k2c
+openrouter  OpenRouter   inkling            OPENROUTER_API_KEY  sk-…a3f2  2027-06-30
+
+$ keys run inkling -- python train.py
+keys: HF_TOKEN, OPENROUTER_API_KEY -> python
 ```
 
-### Run with keys, or write a .env
+## Install
 
-```bash
-keys edit openrouter --add-project inkling   # tag keys with the projects that use them
-keys run inkling -- python train.py          # the project's keys in the command's environment
-keys run inkling --dry-run -- python train.py  # which variables, from which keys (no secrets)
-keys env inkling                             # merge them into ./.env, mode 0600
-keys env inkling --remove                    # take them back out
-```
-
-Each key has a variable name, suggested from the provider (`OPENROUTER_API_KEY`,
-`HF_TOKEN`, …) and changeable with `keys edit NAME --var OTHER`. `keys env`
-refuses to write a `.env` that git would commit; `--add-gitignore` fixes that.
-
-### Project files
-
-A repo can say which keys it needs in a committed `.keys` file. It holds key
-names, never secrets:
-
-```bash
-keys init inkling          # writes .keys from the keys tagged "inkling"
-git add .keys
-keys run -- python train.py  # from anywhere in the repo: uses the nearest .keys
-keys env                   # writes .env beside .keys
-```
-
-```ini
-# .keys
-OPENROUTER_API_KEY=openrouter
-HF_TOKEN=hf-main
-JUDGE_API_KEY=openrouter     # any variable name, the same key twice is fine
-```
-
-`keys add` prompts for the secret with input hidden; you can also pipe it in
-(`wl-paste | keys add …`). `--force` replaces an existing key.
-
-## Bar panel
-
-The repo root is the Omarchy plugin `keypaa.keys`. Click the key icon in the
-bar (or press **Super+Ctrl+Alt+K**), type to fuzzy-search by name, provider or
-project, and press **Enter** to copy. The panel runs `bin/keys` from this repo,
-so the secret goes from the keyring to the clipboard without passing through
-the shell.
-
-## Install (development)
+Requires Python 3 with libsecret bindings (`python-gobject`), a running
+Secret Service (GNOME Keyring, which Omarchy starts at login), and
+`wl-clipboard`. The bar panel needs Omarchy.
 
 ```bash
 git clone https://github.com/keypaa/keys ~/Work/keys
-ln -s ~/Work/keys ~/.config/omarchy/plugins/keypaa.keys
-ln -s ~/Work/keys/bin/keys ~/.local/bin/keys
+cd ~/Work/keys && ./install.sh
 omarchy bar put keypaa.keys --section right
 ```
 
-Hotkey, in `~/.config/hypr/bindings.lua`:
+`install.sh` checks the dependencies and links the CLI into `~/.local/bin`,
+the plugin into `~/.config/omarchy/plugins/keypaa.keys` and the bash
+completion into place. Everything links into the checkout, so `git pull`
+updates it all. `./install.sh --uninstall` removes the links; your keys stay
+in the keyring.
+
+For the hotkey, add to `~/.config/hypr/bindings.lua`:
 
 ```lua
 o.bind("SUPER + CTRL + ALT + K", "API keys", { panel = "keypaa.keys" })
 ```
 
-Because the plugin folder is a symlink into this repo, saving a file does not
-hot-reload the bar (Quickshell keeps serving the files it first read from
-outside its config folder, and `omarchy-shell shell reloadPlugins` doesn't
-refresh them either). After editing the QML, run:
+## Save and copy keys
 
 ```bash
-omarchy restart shell
+keys add openrouter --provider OpenRouter --project inkling --expires 2027-06-30
+keys list                       # masked; --project X to filter, --json for scripts
+keys copy openrouter            # clipboard, cleared after 30s (--timeout N)
+keys edit openrouter --add-project detector
+keys rm openrouter
 ```
 
-## Tests
+`keys add` asks for the secret at a hidden prompt, or reads it from stdin
+(`wl-paste | keys add …`). Each key has:
+
+- a **provider**;
+- **projects**, any number of them: the tags `run` and `env` select by;
+- a **variable name**, suggested from the provider (`OPENROUTER_API_KEY`,
+  `HF_TOKEN`, `ANTHROPIC_API_KEY`, …; `--var` to choose your own);
+- an optional **expiry date**, which `list`, `run` and `env` warn about.
+
+`keys edit` changes any of these, or renames the key, without touching the
+secret.
+
+### The bar panel
+
+Click the key icon or press Super+Ctrl+Alt+K, then type to fuzzy-search by
+name, provider, project or variable. ↑/↓ (or Ctrl+J/K) choose, Enter copies,
+Esc clears the search and then closes. The panel never sees a secret: it
+lists keys through `keys list --json` and copies through `keys copy`.
+
+## Run a command with keys
 
 ```bash
-python3 -m unittest discover -s tests   # CLI, against an in-memory store
-node tests/test_model.js                # fuzzy search
+keys run inkling -- python train.py --lr 3e-4
+keys run inkling --dry-run -- python train.py   # which variables, from which keys
 ```
 
-## Roadmap (v2)
+The project's keys are set in the command's environment, and `keys` replaces
+itself with the command (exec): no process stays behind holding secrets, and
+the exit status is the command's own. A variable you already have set is
+replaced, and `keys` says so.
 
-- `keys env myproject` writes a `.env`; `keys run myproject -- npm dev` runs a
-  command with the project's keys injected.
-- Expiry reminders (the metadata is already stored).
-- Health check: call each provider's API to test the key and show remaining
-  credit or spend.
+## Write a .env
+
+```bash
+keys env inkling                  # merge into ./.env
+keys env inkling -o api/.env      # elsewhere
+keys env inkling --remove         # take the project's variables back out
+```
+
+The rest of an existing `.env` is left alone (other variables, comments,
+order, `export` prefixes). The file is written atomically and always `0600`.
+If git would commit it, `keys env` refuses: `--add-gitignore` ignores it
+first, and `--force` writes anyway. A `.env` git already tracks is refused
+even with `--add-gitignore`, since ignoring it wouldn't untrack it.
+
+## Project files
+
+A repo can declare the keys it needs in a committed `.keys` file. It names
+keys and never holds secrets:
+
+```ini
+# .keys
+OPENROUTER_API_KEY=openrouter
+HF_TOKEN=hf-main
+JUDGE_API_KEY=openrouter
+```
+
+```bash
+keys init inkling             # write .keys from the keys tagged "inkling"
+keys run -- python train.py   # anywhere in the repo: uses the nearest .keys
+keys env                      # writes .env beside .keys, at the project root
+```
+
+A `.keys` file picks its own variable names and may use one key twice. A
+value that looks like a pasted secret is refused, without being printed.
+
+## Security model
+
+- **At rest**, secrets are only in GNOME Keyring, encrypted with your login
+  password. Item attributes (name, provider, projects, variable, dates, the
+  masked hint) are not secret, so `list`, `edit`, completion and the panel
+  never decrypt anything.
+- **In transit**, a secret moves through pipes or exec's environment, never
+  argv (which any user can read in `ps`). No command prints one.
+- **On the clipboard**, copies are marked sensitive (`wl-copy --sensitive`),
+  so clipboard managers, including Omarchy's history, skip them. The
+  clipboard clears after 30s unless you have copied something since.
+- **In a child's environment** (`keys run`), the secrets are visible to that
+  process and its children, and to your own user through
+  `/proc/PID/environ`, as with any environment variable.
+- **In a `.env`**, they are on disk, readable by you only. Prefer `keys run`
+  where the tool allows it.
+
+## Development
+
+```bash
+python3 -m unittest discover -s tests   # CLI, .env, git guard, .keys, completion
+node tests/test_model.js                # the panel's search and parsing
+```
+
+The Python tests use an in-memory keyring and never touch yours. CI runs both
+on every push.
+
+```
+bin/keys              launcher
+keyslib/              the CLI: model, store (libsecret), clipboard, inject,
+                      dotenv, gitguard, projectfile, cli
+Panel.qml, Model.js   the Omarchy bar plugin (manifest.json, i18n/)
+completions/          bash completion
+install.sh            setup and teardown
+```
+
+The plugin folder is a symlink into this repo, and saving a QML file doesn't
+hot-reload the bar through it. After editing the QML, run `omarchy restart
+shell`.
+
+See [CHANGELOG.md](CHANGELOG.md) for releases and [ROADMAP.md](ROADMAP.md)
+for what's next.
+
+## License
+
+MIT
