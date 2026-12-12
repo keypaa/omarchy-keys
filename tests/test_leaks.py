@@ -1,0 +1,216 @@
+"""No command leaks a secret.
+
+A canary secret is saved, then every command runs, error paths included,
+with every process it launches recorded. The test fails if any 8-character
+piece of the secret shows up in stdout, stderr, a process's argv (which any
+user can read in `ps`), or a file other than the .env it was asked to write.
+
+Where a secret is meant to go, it's checked that it goes there: the
+environment of the command `keys run` becomes, a holder's stdin, the .env.
+"""
+
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+from helpers import FakeStore, add, run
+
+from keyslib import clipboard, inject, omarchy, sysclip
+
+BODY = "LEAKCANARY0123456789abcdef9k2c"
+CANARY = "sk-or-v1-" + BODY
+CANARY_HF = "hf_" + BODY[::-1] + "Zq"
+
+
+def pieces(secret, size=8):
+    """Every 8-character window of the secret's random part. The masked hint
+    shows a short prefix and the last 4 characters, never 8 in a row."""
+    body = secret.split("-")[-1] if secret.startswith("sk-") else secret[3:]
+    return {body[i:i + size] for i in range(len(body) - size + 1)}
+
+
+FORBIDDEN = pieces(CANARY) | pieces(CANARY_HF)
+REAL_POPEN = subprocess.Popen
+
+
+class Recorder:
+    """Records every process started; runs git for real, anything else as a
+    harmless `cat` so nothing touches the real clipboard or shell."""
+
+    def __init__(self):
+        self.argvs = []
+        self.stdins = []
+        recorder = self
+
+        class Popen(REAL_POPEN):
+            def __init__(self, args, *a, **k):
+                recorder.argvs.append([str(x) for x in args])
+                if args[0] != "git":
+                    args = ["sh", "-c", "cat >/dev/null"]
+                super().__init__(args, *a, **k)
+
+            def communicate(self, input=None, timeout=None):
+                if input:
+                    recorder.stdins.append(input)
+                return super().communicate(input, timeout)
+
+        self.Popen = Popen
+
+
+class LeakTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = os.path.join(os.path.realpath(self.tmp.name), "inkling")
+        os.makedirs(self.repo)
+        subprocess.run(["git", "init", "-q", self.repo], check=True)
+        with open(os.path.join(self.repo, ".gitignore"), "w") as f:
+            f.write(".env\n")
+        self.cwd = os.getcwd()
+        os.chdir(self.repo)
+        self.recorder = Recorder()
+        self.execs = []
+        patches = [
+            mock.patch("subprocess.Popen", self.recorder.Popen),
+            mock.patch("os.execvpe", lambda f, argv, env: self.execs.append((list(argv), dict(env)))),
+            mock.patch.object(omarchy, "socket_path", return_value=None),  # no real shell
+            mock.patch.object(sysclip, "HISTORY", os.path.join(self.tmp.name, "history.json")),
+            mock.patch.dict(os.environ, {"HOME": os.path.join(self.tmp.name, "home")}),
+        ]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+        self.store = FakeStore()
+        add(self.store, "openrouter", "OpenRouter", "--project", "inkling", secret=CANARY)
+        add(self.store, "hf-main", "HuggingFace", "--project", "inkling", secret=CANARY_HF)
+        self.outputs = []
+
+    def tearDown(self):
+        os.chdir(self.cwd)
+        self.tmp.cleanup()
+
+    def keys(self, *argv, stdin=""):
+        r = run(self.store, *argv, stdin=stdin)
+        self.outputs.append((" ".join(argv), r.out + r.err))
+        return r
+
+    def assert_no_leak(self, label, text):
+        found = sorted(p for p in FORBIDDEN if p in text)
+        self.assertEqual(found, [], "%s leaked a piece of the secret: %s" % (label, found))
+
+    def check_everything(self):
+        for label, text in self.outputs:
+            self.assert_no_leak("`keys %s` output" % label, text)
+        for argv in self.recorder.argvs + [argv for argv, _ in self.execs]:
+            self.assert_no_leak("the argv of %s" % argv[:3], " ".join(argv))
+        for folder, _, files in os.walk(self.repo):
+            if ".git" in folder.split(os.sep):
+                continue
+            for name in files:
+                if name == ".env":
+                    continue
+                with open(os.path.join(folder, name), errors="replace") as f:
+                    self.assert_no_leak("the file %s" % name, f.read())
+
+    def test_every_command(self):
+        k = self.keys
+        k("list"), k("list", "--json"), k("ls", "--project", "inkling")
+        k("vars"), k("vars", "--json"), k("vars", "inkling"), k("projects"), k("projects", "--json")
+        k("edit", "openrouter", "--add-project", "detector", "--expires", "2027-01-01")
+        k("edit", "openrouter", "--rename", "or-main"), k("edit", "or-main", "--rename", "openrouter")
+        k("init"), k("init", "--key", "openrouter=JUDGE_API_KEY")
+        k("run", "--dry-run", "--", "python", "train.py")
+        k("run", "--", "python", "train.py")
+        k("env", "--dry-run"), k("env"), k("env", "--remove"), k("env", "inkling")
+        k("skill", "status"), k("doctor"), k("doctor", "--json")
+        k("_complete", "names"), k("_complete", "projects"), k("--version")
+        for command in ("add", "list", "copy", "edit", "run", "env", "init", "vars", "skill", "doctor", "rm"):
+            k(command, "--help")
+        with mock.patch.object(clipboard, "copy") as copy:
+            k("copy", "openrouter")
+        copy.assert_called_once()
+        self.assertEqual(copy.call_args[0][0], CANARY)  # handed over in memory, not argv
+        k("rm", "hf-main", "-y")
+        self.check_everything()
+        # Where the secret is meant to go, it went.
+        self.assertTrue(any(env.get("OPENROUTER_API_KEY") == CANARY for _, env in self.execs))
+        with open(os.path.join(self.repo, ".env")) as f:
+            self.assertIn(CANARY, f.read())
+
+    def test_error_paths(self):
+        k = self.keys
+        k("add", "openrouter", "--provider", "X", stdin=CANARY + "\n")          # exists
+        k("add", "new", "--provider", "X", stdin="sk-or " + CANARY + "\n")       # whitespace
+        k("add", "new", "--provider", "<b>", stdin=CANARY + "\n")                # bad provider
+        k("add", "new", "--expires", "tomorrow", stdin=CANARY + "\n")            # bad date
+        k("add", stdin="sk-" + BODY + "\n")                                      # unknown provider, no tty
+        k("copy", "nope"), k("edit", "nope", "--provider", "X"), k("rm", "nope", "-y")
+        k("run", "nope", "--", "true"), k("env", "nope"), k("init", "--key", "nope")
+        with open(".keys", "w") as f:
+            f.write("OPENROUTER_API_KEY=" + CANARY + "\n")                       # a pasted secret
+        k("run", "--", "true"), k("vars"), k("env", "--dry-run")
+        os.unlink(".keys")
+        self.check_everything()
+
+    def test_add_from_clipboard(self):
+        with mock.patch.object(sysclip, "read", return_value=CANARY), \
+                mock.patch.object(omarchy, "forget", return_value=1), \
+                mock.patch.object(omarchy, "restore_previous", return_value=False):
+            self.keys("_sniff")
+            self.keys("add", "-c", "--project", "inkling")
+            self.keys("add", "-c", "--expect-hint", "sk-…0000")                  # clipboard changed
+        self.check_everything()
+        self.assertEqual(json.loads(self.outputs[0][1])["hint"], "sk-…9k2c")
+
+    def test_clipboard_holder(self):
+        """`keys copy`'s holder: the secret goes to wl-copy over stdin only."""
+        written = []
+
+        class FakeCopier:
+            def __init__(self, args, **k):
+                self.args = args
+                self.stdin = mock.Mock(write=written.append)
+
+            def wait(self, timeout=None):
+                raise subprocess.TimeoutExpired(self.args, timeout)
+
+            terminate = kill = lambda self: None
+
+        launched = []
+
+        def fake_popen(args, **k):
+            launched.append(list(args))
+            return FakeCopier(args, **k)
+
+        with mock.patch("sys.stdin", mock.Mock(buffer=io.BytesIO(CANARY.encode()))), \
+                mock.patch("subprocess.Popen", fake_popen), \
+                mock.patch("subprocess.run", lambda args, **k: launched.append(list(args))), \
+                mock.patch.object(omarchy, "restore_previous", return_value=False):
+            clipboard.hold(30)
+        for argv in launched:
+            self.assert_no_leak("the argv of %s" % argv[:2], " ".join(argv))
+        self.assertEqual(written, [CANARY.encode()])
+        self.assertIn("--sensitive", launched[0])
+
+    def test_history_cleanup_sends_the_key_over_the_socket_only(self):
+        sent = []
+        with mock.patch.object(omarchy, "socket_path", return_value="/fake.sock"), \
+                mock.patch.object(omarchy, "load_history", return_value=[{"type": "text", "text": CANARY}]), \
+                mock.patch("socket.socket") as sock, \
+                mock.patch.object(sysclip, "in_history", return_value=False), \
+                mock.patch.object(sysclip, "read", return_value=CANARY):
+            conn = sock.return_value.__enter__.return_value
+            conn.sendall.side_effect = sent.append
+            conn.recv.side_effect = lambda n: b"OK\x1fok\x1e"
+            sysclip.scrub(CANARY)
+        self.assertTrue(any(CANARY.encode() in m for m in sent))   # it went to the shell...
+        for argv in self.recorder.argvs:                           # ...and never into argv
+            self.assert_no_leak("the argv of %s" % argv[:3], " ".join(argv))
+
+
+if __name__ == "__main__":
+    unittest.main()

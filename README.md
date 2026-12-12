@@ -52,6 +52,19 @@ o.bind("SUPER + CTRL + ALT + K", "API keys", { panel = "keypaa.keys" })
 o.bind("SUPER + CTRL + ALT + SHIFT + K", "Save copied API key", "omarchy-shell keypaa.keys add")
 ```
 
+Then check the whole setup, and again after each Omarchy update:
+
+```bash
+keys doctor
+```
+
+It checks the keyring (reachable, locked or not, expired keys), the
+clipboard tools, the parts of Omarchy keys relies on (the shell's IPC socket
+and the clipboard manager's methods it calls to clean the history), the
+install, the panel, the agent skill, and the current repo's `.keys`. Each
+problem comes with its fix. It reads no secret and changes nothing; `--json`
+for scripts, and it exits 1 when something is broken.
+
 ## Save and copy keys
 
 The moment a provider shows you a new key, copy it, then:
@@ -220,17 +233,24 @@ one that has a shell as you and means to read them (see below).
 ## Development
 
 ```bash
-python3 -m unittest discover -s tests   # CLI, .env, git guard, .keys, completion
+python3 -m unittest discover -s tests   # CLI, .env, git guard, .keys, completion, doctor, leaks
 node tests/test_model.js                # the panel's search and parsing
 ```
 
 The Python tests use an in-memory keyring and never touch yours. CI runs both
 on every push.
 
+`tests/test_leaks.py` saves a canary secret, runs every command (error paths
+included), records every process they start, and fails if any 8-character
+piece of the secret appears in output, in a process's argv, or in a file
+other than the `.env` it was asked to write.
+
 ```
 bin/keys              launcher
-keyslib/              the CLI: model, store (libsecret), clipboard, inject,
-                      dotenv, gitguard, projectfile, cli
+keyslib/              the CLI: model, store (libsecret), clipboard, sysclip,
+                      omarchy (shell IPC), inject, dotenv, gitguard,
+                      projectfile, detect, skill, doctor, cli
+skill/keys/SKILL.md   the agent skill
 Panel.qml, Model.js   the Omarchy bar plugin (manifest.json, i18n/)
 completions/          bash completion
 install.sh            setup and teardown

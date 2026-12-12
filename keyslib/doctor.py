@@ -1,0 +1,296 @@
+"""`keys doctor`: is everything keys relies on in place?
+
+Each check says ok, warn (keys works, something is missing or worse than it
+could be) or fail (something keys needs is broken), and how to fix it.
+
+The checks have no side effects: no secret is decrypted, no unlock prompt
+appears, and the clipboard manager is only asked `inHistory`, which changes
+nothing. Its other methods, the ones keys calls to clean the history, are
+checked by reading Omarchy's source, because calling them would act.
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+
+from . import omarchy, projectfile, skill, sysclip
+from .model import KeysError, VERSION, entry
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PLUGIN_ID = "keypaa.keys"
+CLIPBOARD_METHODS = ("setFilter", "removeDisplayIndex", "copyIndex", "inHistory")
+
+OK, WARN, FAIL = "ok", "warn", "fail"
+
+
+class Finding:
+    def __init__(self, section, status, message, fix=""):
+        self.section, self.status, self.message, self.fix = section, status, message, fix
+
+    def as_dict(self):
+        return {"section": self.section, "status": self.status, "message": self.message, "fix": self.fix}
+
+
+def _home(*parts):
+    return os.path.join(os.path.expanduser("~"), *parts)
+
+
+def omarchy_root():
+    root = os.environ.get("OMARCHY_PATH") or "/usr/share/omarchy"
+    return root if os.path.isdir(os.path.join(root, "shell")) else None
+
+
+# ---- the checks ---------------------------------------------------------------
+
+def check_keyring(store_factory):
+    s = "Keyring"
+    try:
+        store = store_factory()
+        entries = [entry(a) for a in store.list()]
+    except KeysError as e:
+        yield Finding(s, FAIL, str(e), "Install python-gobject and libsecret, and make sure "
+                      "gnome-keyring is running (it starts with your session on Omarchy).")
+        return
+    except Exception as e:  # D-Bus down, no Secret Service
+        yield Finding(s, FAIL, "no Secret Service answered: %s" % str(e).splitlines()[0][:160],
+                      "Start gnome-keyring (gnome-keyring-daemon --start --components=secrets).")
+        return
+    locked = collection_locked(store)
+    count = len(entries)
+    text = "GNOME Keyring: %d key%s" % (count, "" if count == 1 else "s")
+    if locked:
+        yield Finding(s, WARN, text + ", locked", "It unlocks with your password the first time a key is "
+                      "read. Normally your login unlocks it; check Seahorse if it asks every time.")
+    else:
+        yield Finding(s, OK, text + (", unlocked" if locked is False else ""))
+    for e in entries:
+        if e["expiry"] == "expired":
+            yield Finding(s, WARN, "%s expired on %s" % (e["name"], e["expires"]),
+                          "Replace it: copy a new key, then keys add -c --force %s" % e["name"])
+        elif e["expiry"] == "soon":
+            yield Finding(s, WARN, "%s expires on %s" % (e["name"], e["expires"]),
+                          "Make a new key at the provider before then.")
+
+
+def collection_locked(store):
+    """True/False for the default collection, None if it can't tell. Never unlocks."""
+    Secret = getattr(store, "Secret", None)
+    if Secret is None:
+        return None
+    try:
+        service = Secret.Service.get_sync(Secret.ServiceFlags.NONE, None)
+        collection = Secret.Collection.for_alias_sync(service, "default", Secret.CollectionFlags.NONE, None)
+        return None if collection is None else bool(collection.get_locked())
+    except Exception:
+        return None
+
+
+def check_clipboard():
+    s = "Clipboard"
+    missing = [t for t in ("wl-copy", "wl-paste") if shutil.which(t) is None]
+    if missing:
+        yield Finding(s, FAIL, "%s not found: keys can't copy" % " and ".join(missing),
+                      "sudo pacman -S wl-clipboard")
+    else:
+        yield Finding(s, OK, "wl-copy and wl-paste")
+    if not os.environ.get("WAYLAND_DISPLAY"):
+        yield Finding(s, WARN, "no Wayland session here (WAYLAND_DISPLAY unset): copying won't work "
+                      "from this terminal", "Run keys copy from a terminal in your desktop session.")
+
+    root = omarchy_root()
+    if root is None:
+        yield Finding(s, OK, "not on Omarchy: no clipboard history to clean")
+        return
+
+    history = omarchy.load_history()
+    if history is None:
+        yield Finding(s, WARN, "Omarchy's clipboard history file isn't readable (%s)" % sysclip.HISTORY,
+                      "Open the clipboard manager once (Super+Ctrl+V) so it creates it.")
+    else:
+        yield Finding(s, OK, "Omarchy's clipboard history: %d entries" % len(history))
+
+    source = os.path.join(root, "shell", "plugins", "clipboard", "Clipboard.qml")
+    try:
+        with open(source, encoding="utf-8") as f:
+            code = f.read()
+    except OSError:
+        code = None
+    gone = [m for m in CLIPBOARD_METHODS
+            if code is None or not re.search(r"\bfunction %s\s*\(" % m, code)]
+    if gone:
+        yield Finding(s, WARN, "Omarchy's clipboard manager no longer has %s: keys can't take a saved key "
+                      "out of the history, and will tell you to delete it by hand" % ", ".join(gone),
+                      "An Omarchy update changed it. Please report it: github.com/keypaa/keys/issues")
+    else:
+        yield Finding(s, OK, "clipboard manager has %s" % ", ".join(CLIPBOARD_METHODS))
+
+    if omarchy.socket_path() is None:
+        yield Finding(s, WARN, "the Omarchy shell's IPC socket wasn't found: history cleanup is off",
+                      "Is the shell running? omarchy restart shell")
+    elif omarchy.call("inHistory", "text:") not in ("true", "false"):
+        yield Finding(s, WARN, "the Omarchy shell didn't answer for omarchy.clipboard: history cleanup is off",
+                      "omarchy restart shell, then keys doctor again")
+    else:
+        yield Finding(s, OK, "the Omarchy shell answers on its IPC socket")
+
+
+def check_install():
+    s = "Install"
+    found = shutil.which("keys")
+    ours = os.path.join(REPO, "bin", "keys")
+    if found is None:
+        yield Finding(s, WARN, "keys isn't on your PATH", "./install.sh (it links ~/.local/bin/keys)")
+    elif os.path.realpath(found) != os.path.realpath(ours):
+        yield Finding(s, WARN, "`keys` on your PATH is %s, not this checkout" % found,
+                      "Remove the other one, or run ./install.sh")
+    else:
+        yield Finding(s, OK, "keys %s on your PATH, from %s" % (VERSION, _tilde(REPO)))
+
+    completion = os.path.join(os.environ.get("XDG_DATA_HOME") or _home(".local", "share"),
+                              "bash-completion", "completions", "keys")
+    if os.path.exists(completion):
+        yield Finding(s, OK, "bash completion")
+    else:
+        yield Finding(s, WARN, "bash completion isn't installed", "./install.sh")
+
+    try:
+        with open(os.path.join(REPO, "manifest.json"), encoding="utf-8") as f:
+            manifest_version = json.load(f).get("version")
+    except (OSError, ValueError):
+        manifest_version = None
+    if manifest_version != VERSION:
+        yield Finding(s, FAIL, "the CLI is %s but the panel's manifest says %s" % (VERSION, manifest_version),
+                      "The checkout is inconsistent: git status, then git pull")
+
+
+def check_panel():
+    s = "Panel"
+    if omarchy_root() is None:
+        return
+    link = _home(".config", "omarchy", "plugins", PLUGIN_ID)
+    if not os.path.lexists(link):
+        yield Finding(s, WARN, "the plugin isn't installed", "./install.sh")
+    elif not os.path.islink(link) or os.path.realpath(link) != os.path.realpath(REPO):
+        yield Finding(s, WARN, "%s isn't a link to this checkout, so git pull won't update the panel"
+                      % _tilde(link), "Move it away, then ./install.sh")
+    else:
+        yield Finding(s, OK, "plugin linked to %s" % _tilde(REPO))
+
+    shell_json = _home(".config", "omarchy", "shell.json")
+    try:
+        with open(shell_json, encoding="utf-8") as f:
+            on_bar = PLUGIN_ID in f.read()
+    except OSError:
+        on_bar = False
+    if on_bar:
+        yield Finding(s, OK, "on the bar")
+    else:
+        yield Finding(s, WARN, "not on the bar", "omarchy bar put %s --section right" % PLUGIN_ID)
+
+    bindings = _home(".config", "hypr", "bindings.lua")
+    try:
+        with open(bindings, encoding="utf-8") as f:
+            hotkey = '"%s"' % PLUGIN_ID in f.read()
+    except OSError:
+        hotkey = False
+    if hotkey:
+        yield Finding(s, OK, "hotkey in bindings.lua")
+    else:
+        yield Finding(s, WARN, "no hotkey for the panel",
+                      'Add to ~/.config/hypr/bindings.lua: o.bind("SUPER + CTRL + ALT + K", "API keys", '
+                      '{ panel = "%s" })' % PLUGIN_ID)
+
+
+def check_agents(root):
+    s = "Agents"
+    rows = skill.status(root)
+    linked = [w.split()[-1] for w, state in rows if w.startswith("user") and state == "linked"]
+    foreign = [w.split()[-1] for w, state in rows if w.startswith("user") and state.startswith("another")]
+    if linked:
+        yield Finding(s, OK, "skill linked for %s" % ", ".join(linked))
+    else:
+        yield Finding(s, WARN, "coding agents don't know about keys", "keys skill install")
+    if foreign:
+        yield Finding(s, WARN, "another skill named keys is installed for %s; keys left it alone"
+                      % ", ".join(foreign), "Rename or remove it if it isn't yours on purpose.")
+    version = skill.installed_version(skill.project_paths(root)[0])
+    if version and version != VERSION:
+        yield Finding(s, WARN, "this repo's copy of the skill is from keys %s" % version,
+                      "keys skill install --project, then commit it")
+
+
+def check_project(store_factory):
+    s = "This repo"
+    path = projectfile.find()
+    if path is None:
+        return
+    try:
+        bindings = projectfile.load(path)
+    except KeysError as e:
+        yield Finding(s, FAIL, str(e).splitlines()[0], "Fix %s" % os.path.relpath(path))
+        return
+    try:
+        names = {a.get("name") for a in store_factory().list()}
+    except Exception:
+        return  # the keyring check already said why
+    missing = [(v, n) for v, n in bindings if n not in names]
+    if missing:
+        for var, name in missing:
+            yield Finding(s, WARN, "%s names %s for %s, which isn't in the keyring"
+                          % (os.path.relpath(path), name, var), "Copy the key, then keys add -c %s" % name)
+    else:
+        yield Finding(s, OK, "%s: %d variable%s, all in the keyring"
+                      % (os.path.relpath(path), len(bindings), "" if len(bindings) == 1 else "s"))
+
+
+def _tilde(path):
+    home = os.path.expanduser("~")
+    return "~" + path[len(home):] if path == home or path.startswith(home + os.sep) else path
+
+
+def repo_root():
+    try:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, text=True)
+        if top.returncode == 0:
+            return top.stdout.strip()
+    except OSError:
+        pass
+    return os.getcwd()
+
+
+def run_checks(store_factory):
+    findings = []
+    for check in (lambda: check_keyring(store_factory), check_clipboard, check_install, check_panel,
+                  lambda: check_agents(repo_root()), lambda: check_project(store_factory)):
+        findings.extend(check())
+    return findings
+
+
+# ---- output -------------------------------------------------------------------
+
+def report(findings, say, color=False):
+    marks = {OK: ("✓", "\033[32m"), WARN: ("!", "\033[33m"), FAIL: ("✗", "\033[31m")}
+    section = None
+    for f in findings:
+        if f.section != section:
+            if section is not None:
+                say("")
+            section = f.section
+            say(("\033[1m%s\033[0m" if color else "%s") % section)
+        mark, code = marks[f.status]
+        say("  %s %s" % ((code + mark + "\033[0m") if color else mark, f.message))
+        if f.fix and f.status != OK:
+            say("      %s" % f.fix)
+    warns = sum(f.status == WARN for f in findings)
+    fails = sum(f.status == FAIL for f in findings)
+    say("")
+    if not warns and not fails:
+        say("All good.")
+    else:
+        parts = (["%d problem%s" % (fails, "" if fails == 1 else "s")] if fails else []) + \
+                (["%d warning%s" % (warns, "" if warns == 1 else "s")] if warns else [])
+        say(", ".join(parts) + ".")
+    return 1 if fails else 0

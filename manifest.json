@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "keypaa.keys",
   "name": "API Keys",
-  "version": "2.5.2",
+  "version": "2.6.0",
   "author": "keypaa",
   "license": "MIT",
   "description": "Fuzzy-search your API keys from GNOME Keyring and copy one to the clipboard, cleared after 30 seconds.",

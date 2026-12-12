@@ -462,6 +462,24 @@ def cmd_skill(store, args):
             skill.uninstall_user(say=say)
 
 
+def cmd_doctor(store, args):
+    from . import doctor
+
+    def factory():
+        if store is not None:
+            return store
+        from .store import KeyringStore
+        return KeyringStore()
+
+    findings = doctor.run_checks(factory)
+    if args.json:
+        json.dump([f.as_dict() for f in findings], sys.stdout, ensure_ascii=False)
+        sys.stdout.write("\n")
+        return 1 if any(f.status == doctor.FAIL for f in findings) else 0
+    say("keys %s doctor\n" % VERSION)
+    return doctor.report(findings, say, color=sys.stdout.isatty())
+
+
 def sniff():
     """For the panel: what's on the clipboard, as a would-be key. No secret out.
 
@@ -558,6 +576,9 @@ def parser():
     pj = sub.add_parser("projects", help="list projects and their keys")
     pj.add_argument("--json", action="store_true")
 
+    dr = sub.add_parser("doctor", help="check that everything keys relies on is in place")
+    dr.add_argument("--json", action="store_true")
+
     sk = sub.add_parser("skill", help="teach coding agents to use keys (install, status, uninstall)")
     sk.add_argument("action", choices=["install", "status", "uninstall"])
     sk.add_argument("--project", action="store_true",
@@ -572,7 +593,7 @@ def parser():
 
 
 COMMANDS = {"add": cmd_add, "list": cmd_list, "ls": cmd_list, "copy": cmd_copy, "cp": cmd_copy,
-            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "vars": cmd_vars, "projects": cmd_projects, "skill": cmd_skill, "rm": cmd_rm, "remove": cmd_rm}
+            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "vars": cmd_vars, "projects": cmd_projects, "skill": cmd_skill, "doctor": cmd_doctor, "rm": cmd_rm, "remove": cmd_rm}
 
 
 def complete(store, what):
@@ -635,10 +656,14 @@ def main(argv=None, store=None):
     else:
         handler = COMMANDS[args.cmd]
     try:
-        if store is None:
+        # The doctor opens the keyring itself: it must run, and say why, when
+        # the keyring is what's broken.
+        if store is None and handler is not cmd_doctor:
             from .store import KeyringStore
             store = KeyringStore()
-        handler(store, args)
+        code = handler(store, args)
+        if isinstance(code, int):
+            return code
     except KeysError as e:
         warn(str(e))
         return 1

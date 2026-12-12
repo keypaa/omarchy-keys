@@ -108,7 +108,18 @@ the way Omarchy links its own), or `--project` into one repo.
 - A `+` that saves the key on the clipboard. The panel shows only the
   provider and masked hint it was told, and never holds the secret.
 
+### v2.6.0: sturdy (shipped)
+
+- `keys doctor` checks everything keys relies on, Omarchy's internals
+  included, so an Omarchy update that breaks history cleanup shows up.
+- A leak test runs every command with a canary secret.
+
 ## Later (v3 candidates)
+
+- Ask Omarchy for a `forget(text)` IPC method on its clipboard manager, so
+  keys stops depending on setFilter / removeDisplayIndex. Nothing upstream
+  proposes it yet (checked 2026-12-12); related: omacom/omarchy#22778,
+  #22788, #22567, discussion #17993.
 
 - Expiry reminders: a notification a week before a key expires.
 - Health check: call each provider's API to test a key and show remaining

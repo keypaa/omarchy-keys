@@ -4,6 +4,20 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.6.0] - 2026-12-12
+
+### Added
+
+- `keys doctor`: checks the keyring (reachable, locked, expired keys), the
+  clipboard tools, the Omarchy shell's IPC socket and the clipboard
+  manager's methods keys calls, the install, the panel (linked to this
+  checkout, on the bar, hotkey), the agent skill, and the current repo's
+  `.keys`. Every problem comes with its fix. It reads no secret, changes
+  nothing, runs even when the keyring can't open, has `--json`, and exits 1
+  on a failure.
+- A leak test: a canary secret through every command, error paths included,
+  checking output, every launched process's argv, and the files written.
+
 ## [2.5.2] - 2026-12-12
 
 ### Changed
@@ -186,6 +200,7 @@ All notable changes to `keys`. The format follows
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[2.6.0]: https://github.com/keypaa/keys/releases/tag/v2.6.0
 [2.5.2]: https://github.com/keypaa/keys/releases/tag/v2.5.2
 [2.5.1]: https://github.com/keypaa/keys/releases/tag/v2.5.1
 [2.5.0]: https://github.com/keypaa/keys/releases/tag/v2.5.0

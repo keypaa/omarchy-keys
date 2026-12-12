@@ -13,7 +13,7 @@ _keys() {
   local cur prev words cword
   _init_completion -n = || return
 
-  local commands="add list ls copy cp edit run env init vars projects skill rm remove"
+  local commands="add list ls copy cp edit run env init vars projects skill doctor rm remove"
 
   # The first word after `keys`.
   local i cmd="" cmd_index=0
@@ -82,7 +82,7 @@ _keys() {
     run) flags="--dry-run --quiet --" ;;
     env) flags="--output --remove --add-gitignore --force --dry-run" ;;
     init) flags="--key --output --force" ;;
-    vars | projects) flags="--json" ;;
+    vars | projects | doctor) flags="--json" ;;
     skill) flags="--project --harness" ;;
     rm | remove) flags="--yes" ;;
   esac
