@@ -4,6 +4,16 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.6.1] - 2026-12-12
+
+### Fixed
+
+- The doctor's tests no longer depend on the machine running them having
+  wl-clipboard (CI's runner doesn't, so v2.6.0's CI run failed; the code
+  itself was fine).
+- CI uses the Node 24 versions of its actions (checkout, setup-python and
+  setup-node v7); GitHub deprecated Node 20.
+
 ## [2.6.0] - 2026-12-12
 
 ### Added
@@ -200,6 +210,7 @@ All notable changes to `keys`. The format follows
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[2.6.1]: https://github.com/keypaa/keys/releases/tag/v2.6.1
 [2.6.0]: https://github.com/keypaa/keys/releases/tag/v2.6.0
 [2.5.2]: https://github.com/keypaa/keys/releases/tag/v2.5.2
 [2.5.1]: https://github.com/keypaa/keys/releases/tag/v2.5.1
