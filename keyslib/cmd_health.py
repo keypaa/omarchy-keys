@@ -43,6 +43,14 @@ def cmd_check(store, args, connect=None):
             del secret
             if result["status"] in (checks.OK, checks.INVALID, checks.REFUSED):
                 checks.record(e["name"], result)
+            # The provider knows when the key expires (GitHub does): record it,
+            # so reminders work without the user typing the date.
+            if result.get("expires") and result["expires"] != e["expires"]:
+                attrs = store.get(e["name"])
+                if attrs is not None:
+                    attrs["expires"] = result["expires"]
+                    store.update(e["name"], attrs)
+                    result["recorded"] = True
         rows.append((e, result))
 
     if args.json:
@@ -55,9 +63,9 @@ def cmd_check(store, args, connect=None):
         for e, r in rows:
             say("%s %s  %s" % (MARKS[r["status"]], e["name"].ljust(width), r.get("detail", "")))
         for e, r in rows:
-            if r.get("expires") and r["expires"] != e["expires"]:
-                say("\n%s says %s expires on %s. Get a reminder before then:\n  keys edit %s --expires %s"
-                    % (e["provider"], e["name"], r["expires"], e["name"], r["expires"]))
+            if r.get("recorded"):
+                say("\n%s says %s expires on %s; recorded, so you'll get a reminder before then."
+                    % (e["provider"], e["name"], r["expires"]))
     return 1 if any(r["status"] == checks.INVALID for _, r in rows) else 0
 
 

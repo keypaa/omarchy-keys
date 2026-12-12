@@ -4,23 +4,51 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [3.1.0] - 2026-12-12
+
+### Added
+
+- **The panel in Omarchy's 50 languages.** Machine-translated, checked for
+  every string, placeholder, shortcut and plural form (a test keeps it so);
+  native speakers' corrections welcome, especially for Arabic and Irish
+  plurals.
+- `keys check` records the expiry date a provider reports (GitHub tokens), so
+  reminders cover the key without typing the date.
+- `keys list --json` says whether each key can be checked (`checkable`).
+- `AGENTS.md`, for agents working on this repo: layout, tests, the rules a
+  change must keep, what to update with each change, and the release steps.
+  `CLAUDE.md` imports it.
 
 ### Changed
 
+- **Replacing a key keeps what it's for.** `keys add --force NAME` keeps the
+  old key's provider, projects and variable unless flags say otherwise, and
+  clears the expiry date (it was the old key's), saying so. A new key that
+  looks like another provider's is kept under the old one, with a warning.
+- **The panel, redesigned on Omarchy's list-panel pattern:**
+  - 380 wide instead of 520, like Omarchy's own panels;
+  - two-line rows: name and masked hint, then provider, projects and the
+    last check;
+  - a key glyph lit for keys that passed a check, and a key-and-alert glyph,
+    in the theme's urgent or warning colour, for keys refused, expired or
+    expiring;
+  - keys that need attention come first, and the header counts them
+    ("1 key refused · 1 key expiring soon") instead of its rotating tagline;
+  - a stethoscope button on the selected row tests the key (Ctrl+T still
+    works), shown only for providers keys can check, and the row says
+    "Asking OpenRouter…" while it waits;
+  - no shortcut footer, as in Omarchy's own panels: the shortcuts are in
+    tooltips and the README.
 - The README is laid out for lookup: a contents line, a quick reference of
-  every command and flag, a table of panel shortcuts, `keys check` statuses,
-  the providers (prefix, variable, checkable), and where `keys` keeps
-  things.
-- The skill opens with where to look, and explains each `keys check` status
-  and what an agent should do about it.
-- New `AGENTS.md` for agents working on this repo: layout, tests, the rules a
-  change must keep, what to update with each kind of change, and the release
-  steps.
+  every command and flag, tables for panel shortcuts, `keys check` statuses,
+  providers, and where `keys` keeps things. The skill opens with where to
+  look and explains each `keys check` status.
 
 ### Fixed
 
 - `./install.sh --uninstall` also stops and removes the reminder timer.
+- The repo holds no symlink, which Omarchy refuses in a plugin folder (a test
+  checks).
 
 ## [3.0.0] - 2026-12-12
 
@@ -353,6 +381,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[3.1.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.1.0
 [3.0.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.0.0
 [2.9.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.9.0
 [2.8.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.8.0

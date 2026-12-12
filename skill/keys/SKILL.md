@@ -142,7 +142,7 @@ a reason to doubt, not routinely.
 | `status` | Means | What to do |
 |---|---|---|
 | `ok` | The provider accepts the key | The problem is elsewhere: the variable name, the endpoint, the request. `detail` may say the credit left |
-| `invalid` | The provider refused it | Expired or revoked: ask the user for a new one (`keys add -c --force NAME`) |
+| `invalid` | The provider refused it | Expired or revoked: ask the user to copy a new one and run `keys add -c --force NAME` (it keeps the key's projects and variable, so nothing else changes for you) |
 | `refused` | Not sent: the key doesn't match the provider it's filed under | Tell the user; they fix it with `keys edit NAME --provider …` |
 | `error` | No answer (network, rate limit, server) | Retry later, or carry on |
 | `unsupported` | `keys` can't check this provider | Judge from the provider's own error |

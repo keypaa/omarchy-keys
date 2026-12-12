@@ -1,0 +1,61 @@
+{
+  "tooltip": "APIキー",
+  "title": "APIキー",
+  "phrase1": "秘密を守る",
+  "phrase2": "トークンを隠す",
+  "phrase3": "キーリングを見守る",
+  "phrase4": "静かにしている",
+  "phrase5": "何もローテーションしない",
+  "phrase6": "引き出しに鍵をかける",
+  "phrase7": "堂々と隠れる",
+  "phrase8": "言われると忘れる",
+  "search": "キーを検索…",
+  "empty": "まだキーがありません。プロバイダーからキーをコピーして、Ctrl+V で追加してください。",
+  "emptyCommand": "またはターミナルで: keys add -c",
+  "noMatches": "一致するキーはありません",
+  "loading": "キーリングを開いています…",
+  "listFailed": "キーリングを読み取れませんでした: %1",
+  "copyFailed": "%1 をコピーできませんでした: %2",
+  "copied": "%1 をコピーしました",
+  "clears": "%1 · 30秒後にクリップボードから消えます",
+  "expired": "期限切れ",
+  "addTooltip": "クリップボードからキーを追加 (Ctrl+V)",
+  "addCancel": "キャンセル (Esc)",
+  "addTitle": "クリップボードから新しいキー",
+  "addProjects": "プロジェクト（カンマ区切り、任意）",
+  "addProvider": "プロバイダー（キーから判別できません）",
+  "addAs": "%1 · %2",
+  "unknownProvider": "不明なプロバイダー",
+  "addHint": "Enter で保存すると、キーはクリップボードとその履歴から消えます。Esc でキャンセルします。",
+  "notAKey": "クリップボードに APIキーがありません。先にコピーしてください。",
+  "clipboardEmpty": "クリップボードが空です。先にキーをコピーしてください。",
+  "badProjects": "プロジェクトは inkling や my-app のような名前をカンマで区切って指定します",
+  "needProvider": "プロバイダー名を入力してください（例: DeepSeek）",
+  "saveFailed": "保存できませんでした: %1",
+  "saved": "%1 を保存しました",
+  "savedBody": "GNOME Keyring に保存され、クリップボードとその履歴からは消えました",
+  "savedHistory": "コピー時にクリップボード履歴に記録されています。Super+Ctrl+V で開き、そのエントリを削除してください",
+  "searchCount": {
+    "other": "%1 件のキーを検索…"
+  },
+  "pastedKey": "キーのように見えたので消去しました。Ctrl+V でクリップボードのキーを追加できます。",
+  "expiresToday": "今日期限切れ",
+  "expiresIn": {
+    "other": "あと %1 日で期限切れ"
+  },
+  "checking": "%1 に問い合わせ中…",
+  "checkResult": "%1: %2",
+  "checkFailed": "%1 を確認できませんでした",
+  "checkInvalid": "%1 がキーを拒否しました",
+  "checkRefused": "%1 のキーではないため送信しませんでした",
+  "testTooltip": "%1 でテスト (Ctrl+T)",
+  "metaInvalid": {
+    "other": "%1 件のキーが拒否されました"
+  },
+  "metaExpired": {
+    "other": "%1 件のキーが期限切れ"
+  },
+  "metaSoon": {
+    "other": "%1 件のキーがまもなく期限切れ"
+  }
+}

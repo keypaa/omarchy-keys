@@ -1,0 +1,61 @@
+{
+  "tooltip": "Kunci API",
+  "title": "Kunci API",
+  "phrase1": "Menjaga rahsia",
+  "phrase2": "Menyembunyikan token",
+  "phrase3": "Menjaga keyring",
+  "phrase4": "Senyap sahaja",
+  "phrase5": "Tiada yang dirotasi",
+  "phrase6": "Mengunci laci",
+  "phrase7": "Bersembunyi di depan mata",
+  "phrase8": "Lupa bila diarah",
+  "search": "Cari kunci…",
+  "empty": "Belum ada kunci. Salin satu daripada pembekal anda, kemudian tekan Ctrl+V untuk menambahnya.",
+  "emptyCommand": "Atau dalam terminal: keys add -c",
+  "noMatches": "Tiada kunci yang sepadan",
+  "loading": "Membuka keyring…",
+  "listFailed": "Tidak dapat membaca keyring: %1",
+  "copyFailed": "Tidak dapat menyalin %1: %2",
+  "copied": "Disalin %1",
+  "clears": "%1 · hilang daripada papan klip dalam 30 saat",
+  "expired": "Tamat tempoh",
+  "addTooltip": "Tambah kunci daripada papan klip (Ctrl+V)",
+  "addCancel": "Batal (Esc)",
+  "addTitle": "Kunci baharu daripada papan klip",
+  "addProjects": "Projek, dipisahkan dengan koma (pilihan)",
+  "addProvider": "Pembekal (tidak dikenal pasti daripada kunci)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Pembekal tidak diketahui",
+  "addHint": "Enter menyimpannya, kemudian kunci hilang daripada papan klip dan sejarahnya. Esc membatalkan.",
+  "notAKey": "Papan klip tidak mengandungi kunci API. Salin satu dahulu.",
+  "clipboardEmpty": "Papan klip kosong. Salin kunci dahulu.",
+  "badProjects": "Projek ialah nama seperti inkling atau my-app, dipisahkan dengan koma",
+  "needProvider": "Taip pembekal, cth. DeepSeek",
+  "saveFailed": "Gagal menyimpan: %1",
+  "saved": "Disimpan %1",
+  "savedBody": "Dalam GNOME Keyring, dan dibuang daripada papan klip serta sejarahnya",
+  "savedHistory": "Sejarah papan klip merekodkannya semasa anda menyalin: buka dengan Super+Ctrl+V dan padam entri itu",
+  "searchCount": {
+    "other": "Cari %1 kunci…"
+  },
+  "pastedKey": "Ia kelihatan seperti kunci, jadi ia dikosongkan. Ctrl+V menambah kunci pada papan klip.",
+  "expiresToday": "Tamat tempoh hari ini",
+  "expiresIn": {
+    "other": "Tamat tempoh dalam %1 hari"
+  },
+  "checking": "Bertanya kepada %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Tidak dapat menyemak %1",
+  "checkInvalid": "%1 menolaknya",
+  "checkRefused": "Bukan kunci %1, tidak dihantar",
+  "testTooltip": "Uji dengan %1 (Ctrl+T)",
+  "metaInvalid": {
+    "other": "%1 kunci ditolak"
+  },
+  "metaExpired": {
+    "other": "%1 kunci tamat tempoh"
+  },
+  "metaSoon": {
+    "other": "%1 kunci akan tamat tempoh tidak lama lagi"
+  }
+}

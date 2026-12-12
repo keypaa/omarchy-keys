@@ -104,7 +104,7 @@ gone.
 
 | Command | Does | Reads a secret? |
 |---|---|---|
-| `keys add [NAME] [-c] [--provider P] [--project P,Q] [--var V] [--expires DATE] [--force]` | Save a key from a hidden prompt, stdin or the clipboard (`-c`) | Stores one |
+| `keys add [NAME] [-c] [--provider P] [--project P,Q] [--var V] [--expires DATE] [--force]` | Save a key from a hidden prompt, stdin or the clipboard (`-c`); `--force` replaces one, keeping its details | Stores one |
 | `keys list [--project P] [--json]` | Every key, masked | No |
 | `keys copy NAME [--timeout S]` | To the clipboard, cleared after 30 s (5–600) | Yes, to the clipboard |
 | `keys edit NAME [--rename N] [--provider P] [--project P,Q] [--add-project P] [--remove-project P] [--var V\|auto] [--expires DATE\|--no-expiry]` | Change metadata; the secret isn't touched | No |
@@ -161,8 +161,10 @@ secret.
 
 To replace a key (you rotated it, or it expired), copy the new one and save
 it under the same name: `keys add -c --force openrouter`. The new key is
-stored first, and the old one goes only once that worked. Projects, variable
-and expiry are taken from the new command, so repeat the flags you need.
+stored first, and the old one goes only once that worked. It keeps the old
+key's provider, projects and variable (flags still override them); the expiry
+date is cleared, since it was the old key's, and `keys` says so. If the new key
+looks like another provider's, it's kept under the old one with a warning.
 
 ## The bar panel
 
@@ -179,10 +181,21 @@ name, provider, project or variable.
 | Tab / Shift+Tab | Move to the neighbouring panel in the bar |
 | Esc | Clear the search, then close (cancels an add) |
 
-Each row shows the name, provider, projects and masked hint. A key expiring
-within two weeks says "expires in N days" (or "expired"); one its provider
-refused at the last check is marked "invalid", and one it accepted shows a ✓
-with what the provider said (credit left, account).
+Each row shows the name and masked hint, and under them the provider,
+projects and what the provider said at the last check (a ✓ with the credit
+left or the account). The key glyph is lit for keys that passed a check and
+dimmed for the rest.
+
+Keys that need attention come first, with a key-and-alert glyph and a line
+saying why: refused by their provider or expired (in the theme's urgent
+colour), or expiring within two weeks (in its warning colour). The header
+counts them ("1 key refused · 1 key expiring soon") in place of its rotating
+tagline.
+
+The stethoscope on the selected row (or under the pointer) tests the key with
+its provider, like Ctrl+T; it shows only for [providers keys can
+check](#providers). The row says "Asking OpenRouter…" until the answer comes
+back, then shows it.
 
 To add a key you've just copied on a provider's site, press Ctrl+V or click
 + (it adds a new key; the selected one isn't touched). The panel shows the
@@ -297,7 +310,8 @@ $ keys check
 `keys check [NAME…]` asks each key's own provider whether the key still
 works, and shows what the provider adds: credit left (OpenRouter, Firecrawl,
 DeepSeek), the account (Hugging Face, GitHub, Replicate), and for GitHub
-tokens the expiry date, with the command to record it. [Providers](#providers)
+tokens the expiry date, which `check` records on the key so
+[reminders](#expiry-reminders) cover it. [Providers](#providers)
 lists which ones can be checked. It is the only command that uses the
 network, and only when you run it (or press Ctrl+T in the panel): nothing
 checks in the background.

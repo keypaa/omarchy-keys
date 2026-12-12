@@ -1,0 +1,66 @@
+{
+  "tooltip": "API-lyklar",
+  "title": "API-lyklar",
+  "phrase1": "Gætir leyndarmála",
+  "phrase2": "Felur auðkenni",
+  "phrase3": "Passar lyklakippuna",
+  "phrase4": "Þegir hljóðlega",
+  "phrase5": "Snýr engu við",
+  "phrase6": "Læsir skúffum",
+  "phrase7": "Felur sig í augsýn",
+  "phrase8": "Gleymir á skipun",
+  "search": "Leita í lyklum…",
+  "empty": "Engir lyklar enn. Afritaðu einn frá þjónustuaðilanum og ýttu síðan á Ctrl+V til að bæta honum við.",
+  "emptyCommand": "Eða í flugstöð: keys add -c",
+  "noMatches": "Engir lyklar passa",
+  "loading": "Opna lyklakippuna…",
+  "listFailed": "Ekki tókst að lesa lyklakippuna: %1",
+  "copyFailed": "Ekki tókst að afrita %1: %2",
+  "copied": "Afritaði %1",
+  "clears": "%1 · hverfur af klippiborðinu eftir 30 sekúndur",
+  "expired": "Útrunnið",
+  "addTooltip": "Bæta við lykli af klippiborðinu (Ctrl+V)",
+  "addCancel": "Hætta við (Esc)",
+  "addTitle": "Nýr lykill af klippiborðinu",
+  "addProjects": "Verkefni, aðskilin með kommum (valfrjálst)",
+  "addProvider": "Þjónustuaðili (greindist ekki af lyklinum)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Óþekktur þjónustuaðili",
+  "addHint": "Enter vistar hann, og þá hverfur lykillinn af klippiborðinu og úr sögu þess. Esc hættir við.",
+  "notAKey": "Klippiborðið geymir ekki API-lykil. Afritaðu einn fyrst.",
+  "clipboardEmpty": "Klippiborðið er tómt. Afritaðu lykil fyrst.",
+  "badProjects": "Verkefni eru nöfn eins og inkling eða my-app, aðskilin með kommum",
+  "needProvider": "Skrifaðu þjónustuaðilann, t.d. DeepSeek",
+  "saveFailed": "Ekki tókst að vista: %1",
+  "saved": "Vistaði %1",
+  "savedBody": "Í GNOME Keyring, og horfinn af klippiborðinu og úr sögu þess",
+  "savedHistory": "Klippiborðssagan skráði hann þegar þú afritaðir hann: opnaðu hana með Super+Ctrl+V og eyddu færslunni",
+  "searchCount": {
+    "one": "Leita í %1 lykli…",
+    "other": "Leita í %1 lyklum…"
+  },
+  "pastedKey": "Þetta leit út eins og lykill, svo honum var eytt. Ctrl+V bætir við lyklinum á klippiborðinu.",
+  "expiresToday": "Rennur út í dag",
+  "expiresIn": {
+    "one": "Rennur út eftir %1 dag",
+    "other": "Rennur út eftir %1 daga"
+  },
+  "checking": "Spyr %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Ekki tókst að athuga %1",
+  "checkInvalid": "%1 hafnaði honum",
+  "checkRefused": "Ekki %1-lykill, ekki sendur",
+  "testTooltip": "Prófa með %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 lykill hafnaður",
+    "other": "%1 lyklar hafnaðir"
+  },
+  "metaExpired": {
+    "one": "%1 lykill útrunninn",
+    "other": "%1 lyklar útrunnir"
+  },
+  "metaSoon": {
+    "one": "%1 lykill rennur brátt út",
+    "other": "%1 lyklar renna brátt út"
+  }
+}

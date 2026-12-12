@@ -1,0 +1,66 @@
+{
+  "tooltip": "API-nøgler",
+  "title": "API-nøgler",
+  "phrase1": "Vogter hemmeligheder",
+  "phrase2": "Skjuler tokens",
+  "phrase3": "Passer på nøglering",
+  "phrase4": "Tier stille",
+  "phrase5": "Roterer ingenting",
+  "phrase6": "Låser skufferne",
+  "phrase7": "Gemt i åbent lys",
+  "phrase8": "Glemmer på kommando",
+  "search": "Søg efter nøgler…",
+  "empty": "Ingen nøgler endnu. Kopiér en fra din udbyder, og tryk derefter Ctrl+V for at tilføje den.",
+  "emptyCommand": "Eller i en terminal: keys add -c",
+  "noMatches": "Ingen matchende nøgler",
+  "loading": "Åbner nøglering…",
+  "listFailed": "Kunne ikke læse nøgleringen: %1",
+  "copyFailed": "Kunne ikke kopiere %1: %2",
+  "copied": "Kopierede %1",
+  "clears": "%1 · forlader udklipsholderen om 30 sekunder",
+  "expired": "Udløbet",
+  "addTooltip": "Tilføj en nøgle fra udklipsholderen (Ctrl+V)",
+  "addCancel": "Annuller (Esc)",
+  "addTitle": "Ny nøgle fra udklipsholderen",
+  "addProjects": "Projekter, adskilt med komma (valgfrit)",
+  "addProvider": "Udbyder (ikke genkendt ud fra nøglen)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Ukendt udbyder",
+  "addHint": "Enter gemmer den, og nøglen forlader udklipsholderen og dens historik. Esc annullerer.",
+  "notAKey": "Udklipsholderen indeholder ingen API-nøgle. Kopiér en først.",
+  "clipboardEmpty": "Udklipsholderen er tom. Kopiér en nøgle først.",
+  "badProjects": "Projekter er navne som inkling eller my-app, adskilt med kommaer",
+  "needProvider": "Skriv udbyderen, f.eks. DeepSeek",
+  "saveFailed": "Kunne ikke gemme: %1",
+  "saved": "Gemte %1",
+  "savedBody": "I GNOME Keyring, og fjernet fra udklipsholderen og dens historik",
+  "savedHistory": "Udklipsholderen registrerede den, da du kopierede den: åbn den med Super+Ctrl+V og slet posten",
+  "searchCount": {
+    "one": "Søg i %1 nøgle…",
+    "other": "Søg i %1 nøgler…"
+  },
+  "pastedKey": "Det lignede en nøgle, så den blev ryddet. Ctrl+V tilføjer nøglen fra udklipsholderen.",
+  "expiresToday": "Udløber i dag",
+  "expiresIn": {
+    "one": "Udløber om %1 dag",
+    "other": "Udløber om %1 dage"
+  },
+  "checking": "Spørger %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Kunne ikke tjekke %1",
+  "checkInvalid": "%1 afviste den",
+  "checkRefused": "Ikke en %1-nøgle, ikke sendt",
+  "testTooltip": "Test med %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 nøgle afvist",
+    "other": "%1 nøgler afvist"
+  },
+  "metaExpired": {
+    "one": "%1 nøgle udløbet",
+    "other": "%1 nøgler udløbet"
+  },
+  "metaSoon": {
+    "one": "%1 nøgle udløber snart",
+    "other": "%1 nøgler udløber snart"
+  }
+}

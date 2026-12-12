@@ -1,0 +1,66 @@
+{
+  "tooltip": "API-Schlüssel",
+  "title": "API-Schlüssel",
+  "phrase1": "Hütet Geheimnisse",
+  "phrase2": "Verbirgt Tokens",
+  "phrase3": "Bewacht den Schlüsselbund",
+  "phrase4": "Schweigt still",
+  "phrase5": "Rotiert nichts",
+  "phrase6": "Schließt Schubladen",
+  "phrase7": "Offen versteckt",
+  "phrase8": "Vergisst auf Befehl",
+  "search": "Schlüssel suchen…",
+  "empty": "Noch keine Schlüssel. Kopiere einen von deinem Anbieter und drücke dann Ctrl+V, um ihn hinzuzufügen.",
+  "emptyCommand": "Oder im Terminal: keys add -c",
+  "noMatches": "Keine passenden Schlüssel",
+  "loading": "Schlüsselbund wird geöffnet…",
+  "listFailed": "Schlüsselbund konnte nicht gelesen werden: %1",
+  "copyFailed": "%1 konnte nicht kopiert werden: %2",
+  "copied": "%1 kopiert",
+  "clears": "%1 · verlässt die Zwischenablage in 30 Sekunden",
+  "expired": "Abgelaufen",
+  "addTooltip": "Schlüssel aus der Zwischenablage hinzufügen (Ctrl+V)",
+  "addCancel": "Abbrechen (Esc)",
+  "addTitle": "Neuer Schlüssel aus der Zwischenablage",
+  "addProjects": "Projekte, durch Kommas getrennt (optional)",
+  "addProvider": "Anbieter (nicht aus dem Schlüssel erkannt)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Unbekannter Anbieter",
+  "addHint": "Enter speichert ihn, danach verlässt der Schlüssel die Zwischenablage und ihren Verlauf. Esc bricht ab.",
+  "notAKey": "Die Zwischenablage enthält keinen API-Schlüssel. Kopiere zuerst einen.",
+  "clipboardEmpty": "Die Zwischenablage ist leer. Kopiere zuerst einen Schlüssel.",
+  "badProjects": "Projekte sind Namen wie inkling oder my-app, durch Kommas getrennt",
+  "needProvider": "Anbieter eingeben, z. B. DeepSeek",
+  "saveFailed": "Speichern fehlgeschlagen: %1",
+  "saved": "%1 gespeichert",
+  "savedBody": "Im GNOME Keyring, und aus Zwischenablage und Verlauf entfernt",
+  "savedHistory": "Der Zwischenablage-Verlauf hat ihn beim Kopieren aufgezeichnet: Öffne ihn mit Super+Ctrl+V und lösche den Eintrag",
+  "searchCount": {
+    "one": "%1 Schlüssel durchsuchen…",
+    "other": "%1 Schlüssel durchsuchen…"
+  },
+  "pastedKey": "Das sah nach einem Schlüssel aus, also wurde er geleert. Ctrl+V fügt den Schlüssel aus der Zwischenablage hinzu.",
+  "expiresToday": "Läuft heute ab",
+  "expiresIn": {
+    "one": "Läuft in %1 Tag ab",
+    "other": "Läuft in %1 Tagen ab"
+  },
+  "checking": "Frage %1 nach…",
+  "checkResult": "%1: %2",
+  "checkFailed": "%1 konnte nicht geprüft werden",
+  "checkInvalid": "%1 hat ihn abgelehnt",
+  "checkRefused": "Kein %1-Schlüssel, nicht gesendet",
+  "testTooltip": "Mit %1 testen (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 Schlüssel abgelehnt",
+    "other": "%1 Schlüssel abgelehnt"
+  },
+  "metaExpired": {
+    "one": "%1 Schlüssel abgelaufen",
+    "other": "%1 Schlüssel abgelaufen"
+  },
+  "metaSoon": {
+    "one": "%1 Schlüssel läuft bald ab",
+    "other": "%1 Schlüssel laufen bald ab"
+  }
+}

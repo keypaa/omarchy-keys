@@ -1,0 +1,66 @@
+{
+  "tooltip": "API-võtmed",
+  "title": "API-võtmed",
+  "phrase1": "Hoiab saladusi",
+  "phrase2": "Peidab tokeneid",
+  "phrase3": "Valvab võtmehoidjat",
+  "phrase4": "Vaikib",
+  "phrase5": "Ei roteeri midagi",
+  "phrase6": "Lukustab sahtleid",
+  "phrase7": "Peidus silmapiiril",
+  "phrase8": "Unustab käsul",
+  "search": "Otsi võtmeid…",
+  "empty": "Võtmeid pole veel. Kopeeri üks oma teenusepakkujalt ja vajuta lisamiseks Ctrl+V.",
+  "emptyCommand": "Või terminalis: keys add -c",
+  "noMatches": "Sobivaid võtmeid pole",
+  "loading": "Võtmehoidja avamine…",
+  "listFailed": "Võtmehoidjat ei õnnestunud lugeda: %1",
+  "copyFailed": "Ei õnnestunud kopeerida %1: %2",
+  "copied": "Kopeeritud: %1",
+  "clears": "%1 · lahkub lõikelaualt 30 sekundi pärast",
+  "expired": "Aegunud",
+  "addTooltip": "Lisa võti lõikelaualt (Ctrl+V)",
+  "addCancel": "Tühista (Esc)",
+  "addTitle": "Uus võti lõikelaualt",
+  "addProjects": "Projektid, komadega eraldatud (valikuline)",
+  "addProvider": "Teenusepakkuja (võtmest ei tuvastatud)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Tundmatu teenusepakkuja",
+  "addHint": "Enter salvestab selle, pärast mida võti kaob lõikelaualt ja selle ajaloost. Esc tühistab.",
+  "notAKey": "Lõikelaual pole API-võtit. Kopeeri esmalt üks.",
+  "clipboardEmpty": "Lõikelaud on tühi. Kopeeri esmalt võti.",
+  "badProjects": "Projektid on nimed nagu inkling või my-app, komadega eraldatud",
+  "needProvider": "Sisesta teenusepakkuja, nt DeepSeek",
+  "saveFailed": "Salvestamine ebaõnnestus: %1",
+  "saved": "Salvestatud: %1",
+  "savedBody": "GNOME Keyringi, ja eemaldatud lõikelaualt ning selle ajaloost",
+  "savedHistory": "Lõikelaua ajalugu salvestas selle kopeerimisel: ava see klahvidega Super+Ctrl+V ja kustuta see kirje",
+  "searchCount": {
+    "one": "Otsi %1 võtmest…",
+    "other": "Otsi %1 võtmest…"
+  },
+  "pastedKey": "See meenutas võtit, seetõttu tühjendati see. Ctrl+V lisab lõikelaual oleva võtme.",
+  "expiresToday": "Aegub täna",
+  "expiresIn": {
+    "one": "Aegub %1 päeva pärast",
+    "other": "Aegub %1 päeva pärast"
+  },
+  "checking": "Päring teenusele %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Ei õnnestunud kontrollida: %1",
+  "checkInvalid": "%1 keeldus sellest",
+  "checkRefused": "Pole %1 võti, ei saadetud",
+  "testTooltip": "Testi teenusega %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 võti tagasi lükatud",
+    "other": "%1 võtit tagasi lükatud"
+  },
+  "metaExpired": {
+    "one": "%1 võti aegunud",
+    "other": "%1 võtit aegunud"
+  },
+  "metaSoon": {
+    "one": "%1 võti aegub varsti",
+    "other": "%1 võtit aeguvad varsti"
+  }
+}

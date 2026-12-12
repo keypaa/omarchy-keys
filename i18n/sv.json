@@ -1,0 +1,66 @@
+{
+  "tooltip": "API-nycklar",
+  "title": "API-nycklar",
+  "phrase1": "Bevakar hemligheter",
+  "phrase2": "Döljer token",
+  "phrase3": "Vaktar nyckelringen",
+  "phrase4": "Håller tyst",
+  "phrase5": "Roterar ingenting",
+  "phrase6": "Låser lådorna",
+  "phrase7": "Gömd i öppen dag",
+  "phrase8": "Glömmer på beställning",
+  "search": "Sök nycklar…",
+  "empty": "Inga nycklar ännu. Kopiera en från din leverantör och tryck sedan på Ctrl+V för att lägga till den.",
+  "emptyCommand": "Eller i en terminal: keys add -c",
+  "noMatches": "Inga matchande nycklar",
+  "loading": "Öppnar nyckelringen…",
+  "listFailed": "Det gick inte att läsa nyckelringen: %1",
+  "copyFailed": "Det gick inte att kopiera %1: %2",
+  "copied": "Kopierade %1",
+  "clears": "%1 · lämnar urklippet om 30 sekunder",
+  "expired": "Utgången",
+  "addTooltip": "Lägg till en nyckel från urklippet (Ctrl+V)",
+  "addCancel": "Avbryt (Esc)",
+  "addTitle": "Ny nyckel från urklippet",
+  "addProjects": "Projekt, kommaseparerade (valfritt)",
+  "addProvider": "Leverantör (kunde inte kännas igen från nyckeln)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Okänd leverantör",
+  "addHint": "Enter sparar den, sedan lämnar nyckeln urklippet och dess historik. Esc avbryter.",
+  "notAKey": "Urklippet innehåller ingen API-nyckel. Kopiera en först.",
+  "clipboardEmpty": "Urklippet är tomt. Kopiera en nyckel först.",
+  "badProjects": "Projekt är namn som inkling eller my-app, kommaseparerade",
+  "needProvider": "Skriv leverantören, t.ex. DeepSeek",
+  "saveFailed": "Det gick inte att spara: %1",
+  "saved": "Sparade %1",
+  "savedBody": "I GNOME Keyring, och borta från urklippet och dess historik",
+  "savedHistory": "Urklippshistoriken registrerade den när du kopierade den: öppna den med Super+Ctrl+V och ta bort posten",
+  "searchCount": {
+    "one": "Sök i %1 nyckel…",
+    "other": "Sök i %1 nycklar…"
+  },
+  "pastedKey": "Det såg ut som en nyckel, så den rensades. Ctrl+V lägger till nyckeln från urklippet.",
+  "expiresToday": "Går ut idag",
+  "expiresIn": {
+    "one": "Går ut om %1 dag",
+    "other": "Går ut om %1 dagar"
+  },
+  "checking": "Frågar %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Det gick inte att kontrollera %1",
+  "checkInvalid": "%1 nekade den",
+  "checkRefused": "Ingen %1-nyckel, skickades inte",
+  "testTooltip": "Testa med %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 nyckel nekad",
+    "other": "%1 nycklar nekade"
+  },
+  "metaExpired": {
+    "one": "%1 nyckel utgången",
+    "other": "%1 nycklar utgångna"
+  },
+  "metaSoon": {
+    "one": "%1 nyckel går snart ut",
+    "other": "%1 nycklar går snart ut"
+  }
+}

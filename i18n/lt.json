@@ -1,0 +1,71 @@
+{
+  "tooltip": "API raktai",
+  "title": "API raktai",
+  "phrase1": "Saugo paslaptis",
+  "phrase2": "Slepia žetonus",
+  "phrase3": "Prižiūri raktų pakabuką",
+  "phrase4": "Tyli",
+  "phrase5": "Nieko nekeičia",
+  "phrase6": "Užrakina stalčius",
+  "phrase7": "Slepiasi akivaizdžiai",
+  "phrase8": "Pamiršta pagal komandą",
+  "search": "Ieškoti raktų…",
+  "empty": "Raktų dar nėra. Nukopijuokite raktą iš paslaugos teikėjo, tada paspauskite Ctrl+V, kad jį pridėtumėte.",
+  "emptyCommand": "Arba terminale: keys add -c",
+  "noMatches": "Atitinkančių raktų nėra",
+  "loading": "Atveriamas raktų pakabukas…",
+  "listFailed": "Nepavyko perskaityti raktų pakabuko: %1",
+  "copyFailed": "Nepavyko nukopijuoti %1: %2",
+  "copied": "Nukopijuota: %1",
+  "clears": "%1 · iš iškarpinės pašalinamas po 30 sekundžių",
+  "expired": "Nebegalioja",
+  "addTooltip": "Pridėti raktą iš iškarpinės (Ctrl+V)",
+  "addCancel": "Atšaukti (Esc)",
+  "addTitle": "Naujas raktas iš iškarpinės",
+  "addProjects": "Projektai, atskirti kableliais (neprivaloma)",
+  "addProvider": "Paslaugos teikėjas (nenustatytas pagal raktą)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Nežinomas paslaugos teikėjas",
+  "addHint": "Enter jį išsaugo, tada raktas pašalinamas iš iškarpinės ir jos istorijos. Esc atšaukia.",
+  "notAKey": "Iškarpinėje nėra API rakto. Pirmiausia nukopijuokite raktą.",
+  "clipboardEmpty": "Iškarpinė tuščia. Pirmiausia nukopijuokite raktą.",
+  "badProjects": "Projektai – tai pavadinimai, pvz., inkling arba my-app, atskirti kableliais",
+  "needProvider": "Įveskite paslaugos teikėją, pvz., DeepSeek",
+  "saveFailed": "Nepavyko išsaugoti: %1",
+  "saved": "Išsaugota: %1",
+  "savedBody": "GNOME Keyring, ir pašalinta iš iškarpinės bei jos istorijos",
+  "savedHistory": "Iškarpinės istorija įrašė jį kopijuojant: atidarykite ją su Super+Ctrl+V ir ištrinkite tą įrašą",
+  "searchCount": {
+    "one": "Ieškoti tarp %1 rakto…",
+    "few": "Ieškoti tarp %1 raktų…",
+    "other": "Ieškoti tarp %1 raktų…"
+  },
+  "pastedKey": "Tai atrodė kaip raktas, todėl jis išvalytas. Ctrl+V pridės iškarpinėje esantį raktą.",
+  "expiresToday": "Baigia galioti šiandien",
+  "expiresIn": {
+    "one": "Baigia galioti po %1 dienos",
+    "few": "Baigia galioti po %1 dienų",
+    "other": "Baigia galioti po %1 dienų"
+  },
+  "checking": "Klausiama: %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Nepavyko patikrinti: %1",
+  "checkInvalid": "%1 jį atmetė",
+  "checkRefused": "Ne %1 raktas, neišsiųstas",
+  "testTooltip": "Išbandyti su %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 raktas atmestas",
+    "few": "%1 raktai atmesti",
+    "other": "%1 raktų atmesta"
+  },
+  "metaExpired": {
+    "one": "%1 raktas nebegalioja",
+    "few": "%1 raktai nebegalioja",
+    "other": "%1 raktų nebegalioja"
+  },
+  "metaSoon": {
+    "one": "%1 raktas greitai baigs galioti",
+    "few": "%1 raktai greitai baigs galioti",
+    "other": "%1 raktų greitai baigs galioti"
+  }
+}

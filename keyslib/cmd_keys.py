@@ -7,7 +7,7 @@ import os
 import sys
 
 from . import clipboard, detect, sysclip
-from .model import (KeysError, entry, format_projects, mask, parse_projects, validate_date, validate_name,
+from .model import (KeysError, display_provider, entry, format_projects, mask, parse_projects, validate_date, validate_name,
                     validate_provider, validate_var)
 from .ui import say, warn
 
@@ -34,9 +34,9 @@ def cmd_add(store, args):
         if args.name in taken and not args.force:
             raise KeysError("a key named %r already exists (use --force to replace it)" % args.name)
     provider = validate_provider(args.provider) if args.provider else ""
-    projects = parse_projects(args.project)
+    projects = parse_projects(args.project) if args.project is not None else None
     var = validate_var(args.var) if args.var else ""
-    expires = validate_date(args.expires)
+    expires = validate_date(args.expires) if args.expires is not None else ""
 
     secret = sysclip.read() if args.from_clipboard else read_secret()
     if args.from_clipboard and not detect.looks_like_key(secret):
@@ -45,8 +45,21 @@ def cmd_add(store, args):
         raise KeysError("the clipboard changed since it was checked; copy the key again")
 
     detected = detect.provider_for(secret)
+    old = store.get(args.name) if args.name in taken else None
+    if old:
+        # Replacing (a rotated key): what the key is for stays, unless the
+        # command says otherwise. The expiry belonged to the old secret.
+        provider = provider or old.get("provider", "")
+        if projects is None:
+            projects = parse_projects(old.get("project", ""), strict=False)
+        var = var or old.get("var", "")
+        if detected and not args.provider and display_provider(detected) != display_provider(provider):
+            warn("the new key looks like %s, but %s is filed under %s; kept %s "
+                 "(change it with keys edit %s --provider %s)" % (detected, args.name, provider, provider,
+                                                                   args.name, detected))
     if not provider:
         provider = detected or ask_provider()
+    projects = projects or []
     name = args.name or detect.suggest_name(provider, taken)
     existing = name in taken
 
@@ -71,6 +84,9 @@ def cmd_add(store, args):
         say("  Projects: %s" % ", ".join(projects))
     if not args.name:
         say("  Rename it with: keys edit %s --rename NEW_NAME" % name)
+    if old and old.get("expires") and not expires:
+        say("  The old key's expiry (%s) was cleared; if this one expires: keys edit %s --expires YYYY-MM-DD"
+            % (old["expires"], name))
 
     if args.from_clipboard:
         removed, clip = sysclip.scrub(secret)
@@ -108,6 +124,8 @@ def public(e, checked=None):
     `keys check` result (status, detail, date), when there is one."""
     out = {k: e[k] for k in ("name", "provider", "projects", "project", "var",
                              "created", "expires", "expiry", "hint")}
+    from .check import can_check
+    out["checkable"] = can_check(e["provider"])
     result = (checked or {}).get(e["name"])
     if isinstance(result, dict) and result.get("status") in ("ok", "invalid", "refused"):
         out["check"] = {k: str(result.get(k, ""))[:120] for k in ("status", "detail", "checked")}

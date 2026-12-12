@@ -1,0 +1,66 @@
+{
+  "tooltip": "API-nøkler",
+  "title": "API-nøkler",
+  "phrase1": "Vokter hemmeligheter",
+  "phrase2": "Skjuler tokens",
+  "phrase3": "Passer nøkkelringen",
+  "phrase4": "Holder tett",
+  "phrase5": "Roterer ingenting",
+  "phrase6": "Låser skuffene",
+  "phrase7": "Gjemt i åpen dag",
+  "phrase8": "Glemmer på kommando",
+  "search": "Søk etter nøkler…",
+  "empty": "Ingen nøkler ennå. Kopier en fra leverandøren din, trykk deretter Ctrl+V for å legge den til.",
+  "emptyCommand": "Eller i en terminal: keys add -c",
+  "noMatches": "Ingen treff",
+  "loading": "Åpner nøkkelringen…",
+  "listFailed": "Kunne ikke lese nøkkelringen: %1",
+  "copyFailed": "Kunne ikke kopiere %1: %2",
+  "copied": "Kopierte %1",
+  "clears": "%1 · forlater utklippstavlen om 30 sekunder",
+  "expired": "Utløpt",
+  "addTooltip": "Legg til en nøkkel fra utklippstavlen (Ctrl+V)",
+  "addCancel": "Avbryt (Esc)",
+  "addTitle": "Ny nøkkel fra utklippstavlen",
+  "addProjects": "Prosjekter, kommaseparert (valgfritt)",
+  "addProvider": "Leverandør (ikke gjenkjent fra nøkkelen)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Ukjent leverandør",
+  "addHint": "Enter lagrer den, og nøkkelen forlater utklippstavlen og historikken. Esc avbryter.",
+  "notAKey": "Utklippstavlen inneholder ingen API-nøkkel. Kopier en først.",
+  "clipboardEmpty": "Utklippstavlen er tom. Kopier en nøkkel først.",
+  "badProjects": "Prosjekter er navn som inkling eller my-app, kommaseparert",
+  "needProvider": "Skriv inn leverandøren, f.eks. DeepSeek",
+  "saveFailed": "Kunne ikke lagre: %1",
+  "saved": "Lagret %1",
+  "savedBody": "I GNOME Keyring, og borte fra utklippstavlen og historikken",
+  "savedHistory": "Utklippshistorikken registrerte den da du kopierte den: åpne den med Super+Ctrl+V og slett oppføringen",
+  "searchCount": {
+    "one": "Søk i %1 nøkkel…",
+    "other": "Søk i %1 nøkler…"
+  },
+  "pastedKey": "Det så ut som en nøkkel, så den ble tømt. Ctrl+V legger til nøkkelen på utklippstavlen.",
+  "expiresToday": "Utløper i dag",
+  "expiresIn": {
+    "one": "Utløper om %1 dag",
+    "other": "Utløper om %1 dager"
+  },
+  "checking": "Spør %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Kunne ikke sjekke %1",
+  "checkInvalid": "%1 avviste den",
+  "checkRefused": "Ikke en %1-nøkkel, ikke sendt",
+  "testTooltip": "Test med %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 nøkkel avvist",
+    "other": "%1 nøkler avvist"
+  },
+  "metaExpired": {
+    "one": "%1 nøkkel utløpt",
+    "other": "%1 nøkler utløpt"
+  },
+  "metaSoon": {
+    "one": "%1 nøkkel utløper snart",
+    "other": "%1 nøkler utløper snart"
+  }
+}

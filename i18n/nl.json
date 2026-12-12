@@ -1,0 +1,66 @@
+{
+  "tooltip": "API-sleutels",
+  "title": "API-sleutels",
+  "phrase1": "Bewaakt geheimen",
+  "phrase2": "Verbergt tokens",
+  "phrase3": "Let op de sleutelbos",
+  "phrase4": "Houdt zich stil",
+  "phrase5": "Roteert niets",
+  "phrase6": "Sluit de lades",
+  "phrase7": "Verstopt zich in het zicht",
+  "phrase8": "Vergeet op commando",
+  "search": "Sleutels zoeken…",
+  "empty": "Nog geen sleutels. Kopieer er een bij je provider en druk daarna op Ctrl+V om hem toe te voegen.",
+  "emptyCommand": "Of in een terminal: keys add -c",
+  "noMatches": "Geen overeenkomende sleutels",
+  "loading": "Sleutelbos openen…",
+  "listFailed": "Kan de sleutelbos niet lezen: %1",
+  "copyFailed": "Kan %1 niet kopiëren: %2",
+  "copied": "%1 gekopieerd",
+  "clears": "%1 · verdwijnt over 30 seconden van het klembord",
+  "expired": "Verlopen",
+  "addTooltip": "Sleutel toevoegen vanuit het klembord (Ctrl+V)",
+  "addCancel": "Annuleren (Esc)",
+  "addTitle": "Nieuwe sleutel vanuit het klembord",
+  "addProjects": "Projecten, gescheiden door komma's (optioneel)",
+  "addProvider": "Provider (niet herkend uit de sleutel)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Onbekende provider",
+  "addHint": "Enter slaat hem op, daarna verdwijnt de sleutel van het klembord en uit de geschiedenis. Esc annuleert.",
+  "notAKey": "Het klembord bevat geen API-sleutel. Kopieer er eerst een.",
+  "clipboardEmpty": "Het klembord is leeg. Kopieer eerst een sleutel.",
+  "badProjects": "Projecten zijn namen zoals inkling of my-app, gescheiden door komma's",
+  "needProvider": "Typ de provider, bijvoorbeeld DeepSeek",
+  "saveFailed": "Opslaan mislukt: %1",
+  "saved": "%1 opgeslagen",
+  "savedBody": "In GNOME Keyring, en verwijderd van het klembord en uit de geschiedenis",
+  "savedHistory": "De klembordgeschiedenis heeft hem bij het kopiëren vastgelegd: open die met Super+Ctrl+V en verwijder dat item",
+  "searchCount": {
+    "one": "%1 sleutel doorzoeken…",
+    "other": "%1 sleutels doorzoeken…"
+  },
+  "pastedKey": "Dat leek op een sleutel, dus is hij gewist. Ctrl+V voegt de sleutel op het klembord toe.",
+  "expiresToday": "Verloopt vandaag",
+  "expiresIn": {
+    "one": "Verloopt over %1 dag",
+    "other": "Verloopt over %1 dagen"
+  },
+  "checking": "%1 vragen…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Kan %1 niet controleren",
+  "checkInvalid": "%1 heeft hem geweigerd",
+  "checkRefused": "Geen %1-sleutel, niet verzonden",
+  "testTooltip": "Testen met %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 sleutel geweigerd",
+    "other": "%1 sleutels geweigerd"
+  },
+  "metaExpired": {
+    "one": "%1 sleutel verlopen",
+    "other": "%1 sleutels verlopen"
+  },
+  "metaSoon": {
+    "one": "%1 sleutel verloopt binnenkort",
+    "other": "%1 sleutels verlopen binnenkort"
+  }
+}

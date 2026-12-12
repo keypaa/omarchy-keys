@@ -1,0 +1,61 @@
+{
+  "tooltip": "Kunci API",
+  "title": "Kunci API",
+  "phrase1": "Menjaga rahasia",
+  "phrase2": "Menyembunyikan token",
+  "phrase3": "Menjaga keyring",
+  "phrase4": "Diam saja",
+  "phrase5": "Tidak merotasi apa pun",
+  "phrase6": "Mengunci laci",
+  "phrase7": "Bersembunyi di depan mata",
+  "phrase8": "Lupa saat diperintah",
+  "search": "Cari kunci…",
+  "empty": "Belum ada kunci. Salin satu dari penyedia Anda, lalu tekan Ctrl+V untuk menambahkannya.",
+  "emptyCommand": "Atau di terminal: keys add -c",
+  "noMatches": "Tidak ada kunci yang cocok",
+  "loading": "Membuka keyring…",
+  "listFailed": "Tidak dapat membaca keyring: %1",
+  "copyFailed": "Tidak dapat menyalin %1: %2",
+  "copied": "Disalin %1",
+  "clears": "%1 · keluar dari clipboard dalam 30 detik",
+  "expired": "Kedaluwarsa",
+  "addTooltip": "Tambah kunci dari clipboard (Ctrl+V)",
+  "addCancel": "Batal (Esc)",
+  "addTitle": "Kunci baru dari clipboard",
+  "addProjects": "Proyek, dipisahkan koma (opsional)",
+  "addProvider": "Penyedia (tidak dikenali dari kunci)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Penyedia tidak dikenal",
+  "addHint": "Enter menyimpannya, lalu kunci keluar dari clipboard dan riwayatnya. Esc membatalkan.",
+  "notAKey": "Clipboard tidak berisi kunci API. Salin satu terlebih dulu.",
+  "clipboardEmpty": "Clipboard kosong. Salin kunci terlebih dulu.",
+  "badProjects": "Proyek berupa nama seperti inkling atau my-app, dipisahkan koma",
+  "needProvider": "Ketik penyedianya, misalnya DeepSeek",
+  "saveFailed": "Gagal menyimpan: %1",
+  "saved": "Tersimpan %1",
+  "savedBody": "Di GNOME Keyring, dan dihapus dari clipboard serta riwayatnya",
+  "savedHistory": "Riwayat clipboard mencatatnya saat Anda menyalin: buka dengan Super+Ctrl+V lalu hapus entri itu",
+  "searchCount": {
+    "other": "Cari dari %1 kunci…"
+  },
+  "pastedKey": "Itu tampak seperti kunci, jadi dihapus. Ctrl+V menambahkan kunci di clipboard.",
+  "expiresToday": "Kedaluwarsa hari ini",
+  "expiresIn": {
+    "other": "Kedaluwarsa dalam %1 hari"
+  },
+  "checking": "Menanyakan %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Tidak dapat memeriksa %1",
+  "checkInvalid": "%1 menolaknya",
+  "checkRefused": "Bukan kunci %1, tidak dikirim",
+  "testTooltip": "Uji dengan %1 (Ctrl+T)",
+  "metaInvalid": {
+    "other": "%1 kunci ditolak"
+  },
+  "metaExpired": {
+    "other": "%1 kunci kedaluwarsa"
+  },
+  "metaSoon": {
+    "other": "%1 kunci segera kedaluwarsa"
+  }
+}

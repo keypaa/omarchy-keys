@@ -18,8 +18,7 @@
   "copyFailed": "Couldn't copy %1: %2",
   "copied": "Copied %1",
   "clears": "%1 · leaves the clipboard in 30 seconds",
-  "expired": "expired",
-  "hint": "↑↓ select · Enter copy · Ctrl+T test · Ctrl+V add · Esc close",
+  "expired": "Expired",
   "addTooltip": "Add a key from the clipboard (Ctrl+V)",
   "addCancel": "Cancel (Esc)",
   "addTitle": "New key from the clipboard",
@@ -27,7 +26,7 @@
   "addProvider": "Provider (not recognised from the key)",
   "addAs": "%1 · %2",
   "unknownProvider": "Unknown provider",
-  "addHint": "Enter save · Esc cancel · then the key leaves the clipboard",
+  "addHint": "Enter saves it, then the key leaves the clipboard and its history. Esc cancels.",
   "notAKey": "The clipboard doesn't hold an API key. Copy one first.",
   "clipboardEmpty": "The clipboard is empty. Copy a key first.",
   "badProjects": "Projects are names like inkling or my-app, separated by commas",
@@ -41,14 +40,27 @@
     "other": "Search %1 keys…"
   },
   "pastedKey": "That looked like a key, so it was cleared. Ctrl+V adds the key on the clipboard.",
-  "expiresToday": "expires today",
+  "expiresToday": "Expires today",
   "expiresIn": {
-    "one": "expires in %1 day",
-    "other": "expires in %1 days"
+    "one": "Expires in %1 day",
+    "other": "Expires in %1 days"
   },
-  "checking": "Asking %1's provider…",
+  "checking": "Asking %1…",
   "checkResult": "%1: %2",
   "checkFailed": "Couldn't check %1",
-  "checkInvalid": "invalid",
-  "checkRefused": "provider mismatch"
+  "checkInvalid": "%1 refused it",
+  "checkRefused": "Not a %1 key, not sent",
+  "testTooltip": "Test with %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 key refused",
+    "other": "%1 keys refused"
+  },
+  "metaExpired": {
+    "one": "%1 key expired",
+    "other": "%1 keys expired"
+  },
+  "metaSoon": {
+    "one": "%1 key expiring soon",
+    "other": "%1 keys expiring soon"
+  }
 }

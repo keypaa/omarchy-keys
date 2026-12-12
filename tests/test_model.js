@@ -132,6 +132,7 @@ test("check results: validated, shortened, shown under the name", () => {
     { name: "ex", check: "ok" }]))
   assert.deepStrictEqual(ok.check, { status: "ok", detail: "1,007 credits left" })
   assert.strictEqual(M.subtitle(ok), "Firecrawl · ✓ 1,007 credits left")
+  assert.strictEqual(M.subtitle({ provider: "Groq", projects: ["x"], check: null }, true), "x")
   assert.strictEqual(M.subtitle({ provider: "Exa", projects: [], check: { status: "ok", detail: "" } }), "Exa · ✓ works")
   assert.strictEqual(bad.check, null)
   assert.strictEqual(none.check, null)
@@ -148,6 +149,30 @@ test("daysLeft", () => {
   assert.strictEqual(M.daysLeft("2027-02-28", today), -1)
   assert.strictEqual(M.daysLeft("2027-04-01", today), 31)  // across a DST change
   assert.strictEqual(M.daysLeft("", today), null)
+})
+
+test("attention and summary", () => {
+  const today = new Date(2027, 2, 1)
+  const e = (expires, check, checkable) => ({ name: "k", provider: "P", projects: [], expires: expires || "",
+                                       check: check || null, checkable: !!checkable })
+  assert.deepStrictEqual(M.attention(e("2027-02-28"), today), { kind: "expired", days: -1 })
+  assert.deepStrictEqual(M.attention(e("2027-03-01"), today), { kind: "today", days: 0 })
+  assert.strictEqual(M.attention(e("2027-03-15"), today).kind, "soon")
+  assert.strictEqual(M.attention(e("2027-03-16"), today).kind, "")
+  assert.strictEqual(M.attention(e("2027-03-05", { status: "invalid", detail: "" }), today).kind, "invalid")
+  assert.strictEqual(M.attention(e("", { status: "refused", detail: "" }), today).kind, "refused")
+  assert.deepStrictEqual(M.summary([e("2027-02-01"), e("2027-03-02"), e("", { status: "invalid" }), e()], today),
+    { invalid: 1, expired: 1, soon: 1 })
+  assert.strictEqual(M.parseEntries('[{"name": "a", "checkable": true}, {"name": "b", "checkable": "yes"}]')
+    .map(x => x.checkable).join(), "true,false")
+})
+
+test("byAttention: refused, expired, expiring first; the rest in order", () => {
+  const today = new Date(2027, 2, 1)
+  const e = (name, expires, status) => ({ name, provider: "", projects: [], expires: expires || "",
+                                         check: status ? { status, detail: "" } : null })
+  const list = [e("a"), e("b", "2027-03-05"), e("c"), e("d", "", "invalid"), e("f", "2027-01-01")]
+  assert.deepStrictEqual(M.byAttention(list, today).map(x => x.name), ["d", "f", "b", "a", "c"])
 })
 
 console.log(`${passed} passed`)

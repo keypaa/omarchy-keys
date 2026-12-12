@@ -18,8 +18,7 @@
   "copyFailed": "Impossible de copier %1 : %2",
   "copied": "%1 copiée",
   "clears": "%1 · quitte le presse-papiers dans 30 secondes",
-  "expired": "expirée",
-  "hint": "↑↓ choisir · Entrée copier · Ctrl+T tester · Ctrl+V ajouter · Échap fermer",
+  "expired": "Expirée",
   "addTooltip": "Ajouter une clé depuis le presse-papiers (Ctrl+V)",
   "addCancel": "Annuler (Échap)",
   "addTitle": "Nouvelle clé depuis le presse-papiers",
@@ -27,7 +26,7 @@
   "addProvider": "Fournisseur (non reconnu d'après la clé)",
   "addAs": "%1 · %2",
   "unknownProvider": "Fournisseur inconnu",
-  "addHint": "Entrée enregistrer · Échap annuler · puis la clé quitte le presse-papiers",
+  "addHint": "Entrée l'enregistre, puis la clé quitte le presse-papiers et son historique. Échap annule.",
   "notAKey": "Le presse-papiers ne contient pas de clé API. Copiez-en une d'abord.",
   "clipboardEmpty": "Le presse-papiers est vide. Copiez d'abord une clé.",
   "badProjects": "Des noms comme inkling ou mon-app, séparés par des virgules",
@@ -38,17 +37,35 @@
   "savedHistory": "L'historique du presse-papiers l'a enregistrée à la copie : ouvrez-le avec Super+Ctrl+V et supprimez cette entrée",
   "searchCount": {
     "one": "Rechercher parmi %1 clé…",
+    "many": "Rechercher parmi %1 de clés…",
     "other": "Rechercher parmi %1 clés…"
   },
   "pastedKey": "Ça ressemblait à une clé, alors c'est effacé. Ctrl+V ajoute la clé copiée.",
-  "expiresToday": "expire aujourd'hui",
+  "expiresToday": "Expire aujourd'hui",
   "expiresIn": {
-    "one": "expire dans %1 jour",
-    "other": "expire dans %1 jours"
+    "one": "Expire dans %1 jour",
+    "many": "Expire dans %1 de jours",
+    "other": "Expire dans %1 jours"
   },
-  "checking": "Vérification de %1 auprès du fournisseur…",
+  "checking": "Demande à %1…",
   "checkResult": "%1 : %2",
   "checkFailed": "Impossible de vérifier %1",
-  "checkInvalid": "invalide",
-  "checkRefused": "fournisseur incohérent"
+  "checkInvalid": "Refusée par %1",
+  "checkRefused": "Pas une clé %1, non envoyée",
+  "testTooltip": "Tester auprès de %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 clé refusée",
+    "many": "%1 de clés refusées",
+    "other": "%1 clés refusées"
+  },
+  "metaExpired": {
+    "one": "%1 clé expirée",
+    "many": "%1 de clés expirées",
+    "other": "%1 clés expirées"
+  },
+  "metaSoon": {
+    "one": "%1 clé expire bientôt",
+    "many": "%1 de clés expirent bientôt",
+    "other": "%1 clés expirent bientôt"
+  }
 }

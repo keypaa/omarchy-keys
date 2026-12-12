@@ -1,0 +1,71 @@
+{
+  "tooltip": "API ključevi",
+  "title": "API ključevi",
+  "phrase1": "Čuva tajne",
+  "phrase2": "Skriva tokene",
+  "phrase3": "Pazi na privjesak s ključevima",
+  "phrase4": "Šuti",
+  "phrase5": "Ništa ne rotira",
+  "phrase6": "Zaključava ladice",
+  "phrase7": "Skriven na vidiku",
+  "phrase8": "Zaboravlja na zapovijed",
+  "search": "Pretraži ključeve…",
+  "empty": "Još nema ključeva. Kopirajte jedan od svog pružatelja, zatim pritisnite Ctrl+V za dodavanje.",
+  "emptyCommand": "Ili u terminalu: keys add -c",
+  "noMatches": "Nema odgovarajućih ključeva",
+  "loading": "Otvaranje privjeska s ključevima…",
+  "listFailed": "Privjesak s ključevima nije moguće pročitati: %1",
+  "copyFailed": "Nije moguće kopirati %1: %2",
+  "copied": "Kopirano: %1",
+  "clears": "%1 · nestaje iz međuspremnika za 30 sekundi",
+  "expired": "Istekao",
+  "addTooltip": "Dodaj ključ iz međuspremnika (Ctrl+V)",
+  "addCancel": "Odustani (Esc)",
+  "addTitle": "Novi ključ iz međuspremnika",
+  "addProjects": "Projekti, odvojeni zarezima (neobavezno)",
+  "addProvider": "Pružatelj (nije prepoznat iz ključa)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Nepoznat pružatelj",
+  "addHint": "Enter ga sprema, a ključ nestaje iz međuspremnika i njegove povijesti. Esc odustaje.",
+  "notAKey": "Međuspremnik ne sadrži API ključ. Prvo ga kopirajte.",
+  "clipboardEmpty": "Međuspremnik je prazan. Prvo kopirajte ključ.",
+  "badProjects": "Projekti su nazivi poput inkling ili my-app, odvojeni zarezima",
+  "needProvider": "Upišite pružatelja, npr. DeepSeek",
+  "saveFailed": "Spremanje nije uspjelo: %1",
+  "saved": "Spremljen %1",
+  "savedBody": "U GNOME Keyring, a uklonjen iz međuspremnika i njegove povijesti",
+  "savedHistory": "Povijest međuspremnika ga je zabilježila kad ste kopirali: otvorite je s Super+Ctrl+V i izbrišite taj unos",
+  "searchCount": {
+    "one": "Pretraži %1 ključ…",
+    "few": "Pretraži %1 ključa…",
+    "other": "Pretraži %1 ključeva…"
+  },
+  "pastedKey": "Izgledalo je kao ključ, pa je izbrisan. Ctrl+V dodaje ključ iz međuspremnika.",
+  "expiresToday": "Istječe danas",
+  "expiresIn": {
+    "one": "Istječe za %1 dan",
+    "few": "Istječe za %1 dana",
+    "other": "Istječe za %1 dana"
+  },
+  "checking": "Pitam %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Nije moguće provjeriti %1",
+  "checkInvalid": "%1 ga je odbio",
+  "checkRefused": "Nije ključ za %1, nije poslan",
+  "testTooltip": "Testiraj s %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 ključ odbijen",
+    "few": "%1 ključa odbijena",
+    "other": "%1 ključeva odbijeno"
+  },
+  "metaExpired": {
+    "one": "%1 ključ istekao",
+    "few": "%1 ključa istekla",
+    "other": "%1 ključeva isteklo"
+  },
+  "metaSoon": {
+    "one": "%1 ključ uskoro istječe",
+    "few": "%1 ključa uskoro istječu",
+    "other": "%1 ključeva uskoro istječe"
+  }
+}

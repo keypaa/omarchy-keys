@@ -1,0 +1,71 @@
+{
+  "tooltip": "Claus d'API",
+  "title": "Claus d'API",
+  "phrase1": "Guarda secrets",
+  "phrase2": "Amaga tokens",
+  "phrase3": "Vetlla el clauer",
+  "phrase4": "Calla i no diu res",
+  "phrase5": "No roda res",
+  "phrase6": "Tanca els calaixos",
+  "phrase7": "Amagat a la vista",
+  "phrase8": "Oblida a la primera",
+  "search": "Cerca claus…",
+  "empty": "Encara no hi ha claus. Copia'n una del proveïdor i després prem Ctrl+V per afegir-la.",
+  "emptyCommand": "O en un terminal: keys add -c",
+  "noMatches": "Cap clau coincident",
+  "loading": "Obrint el clauer…",
+  "listFailed": "No s'ha pogut llegir el clauer: %1",
+  "copyFailed": "No s'ha pogut copiar %1: %2",
+  "copied": "S'ha copiat %1",
+  "clears": "%1 · surt del porta-retalls d'aquí a 30 segons",
+  "expired": "Caducada",
+  "addTooltip": "Afegeix una clau del porta-retalls (Ctrl+V)",
+  "addCancel": "Cancel·la (Esc)",
+  "addTitle": "Clau nova del porta-retalls",
+  "addProjects": "Projectes, separats per comes (opcional)",
+  "addProvider": "Proveïdor (no reconegut per la clau)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Proveïdor desconegut",
+  "addHint": "Enter la desa i després la clau surt del porta-retalls i del seu historial. Esc cancel·la.",
+  "notAKey": "El porta-retalls no conté cap clau API. Copia'n una primer.",
+  "clipboardEmpty": "El porta-retalls és buit. Copia primer una clau.",
+  "badProjects": "Els projectes són noms com inkling o my-app, separats per comes",
+  "needProvider": "Escriu el proveïdor, p. ex. DeepSeek",
+  "saveFailed": "No s'ha pogut desar: %1",
+  "saved": "S'ha desat %1",
+  "savedBody": "Al GNOME Keyring, i ha desaparegut del porta-retalls i del seu historial",
+  "savedHistory": "L'historial del porta-retalls la va registrar en copiar-la: obre'l amb Super+Ctrl+V i suprimeix aquesta entrada",
+  "searchCount": {
+    "one": "Cerca en %1 clau…",
+    "many": "Cerca en %1 claus…",
+    "other": "Cerca en %1 claus…"
+  },
+  "pastedKey": "Semblava una clau, així que s'ha esborrat. Ctrl+V afegeix la clau del porta-retalls.",
+  "expiresToday": "Caduca avui",
+  "expiresIn": {
+    "one": "Caduca d'aquí a %1 dia",
+    "many": "Caduca d'aquí a %1 dies",
+    "other": "Caduca d'aquí a %1 dies"
+  },
+  "checking": "Preguntant a %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "No s'ha pogut comprovar %1",
+  "checkInvalid": "%1 l'ha refusada",
+  "checkRefused": "No és una clau de %1, no s'ha enviat",
+  "testTooltip": "Prova-ho amb %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 clau refusada",
+    "many": "%1 claus refusades",
+    "other": "%1 claus refusades"
+  },
+  "metaExpired": {
+    "one": "%1 clau caducada",
+    "many": "%1 claus caducades",
+    "other": "%1 claus caducades"
+  },
+  "metaSoon": {
+    "one": "%1 clau que caducarà aviat",
+    "many": "%1 claus que caducaran aviat",
+    "other": "%1 claus que caducaran aviat"
+  }
+}

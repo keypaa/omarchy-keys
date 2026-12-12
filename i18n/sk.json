@@ -1,0 +1,71 @@
+{
+  "tooltip": "Kľúče API",
+  "title": "Kľúče API",
+  "phrase1": "Chráni tajomstvá",
+  "phrase2": "Skrýva tokeny",
+  "phrase3": "Stráží kľúčenku",
+  "phrase4": "Mlčí ako hrob",
+  "phrase5": "Nič nerotuje",
+  "phrase6": "Zamyká zásuvky",
+  "phrase7": "Skrytý na očiach",
+  "phrase8": "Zabúda na povel",
+  "search": "Hľadať kľúče…",
+  "empty": "Zatiaľ žiadne kľúče. Skopírujte si jeden od poskytovateľa a potom stlačte Ctrl+V, aby sa pridal.",
+  "emptyCommand": "Alebo v termináli: keys add -c",
+  "noMatches": "Žiadne zodpovedajúce kľúče",
+  "loading": "Otváranie kľúčenky…",
+  "listFailed": "Kľúčenku nie je možné načítať: %1",
+  "copyFailed": "%1 nie je možné skopírovať: %2",
+  "copied": "Skopírované: %1",
+  "clears": "%1 · o 30 sekúnd zmizne zo schránky",
+  "expired": "Vypršalo",
+  "addTooltip": "Pridať kľúč zo schránky (Ctrl+V)",
+  "addCancel": "Zrušiť (Esc)",
+  "addTitle": "Nový kľúč zo schránky",
+  "addProjects": "Projekty oddelené čiarkami (voliteľné)",
+  "addProvider": "Poskytovateľ (z kľúča nerozpoznaný)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Neznámy poskytovateľ",
+  "addHint": "Enter ho uloží, potom kľúč zmizne zo schránky aj z jej histórie. Esc zruší.",
+  "notAKey": "Schránka neobsahuje kľúč API. Najprv nejaký skopírujte.",
+  "clipboardEmpty": "Schránka je prázdna. Najprv skopírujte kľúč.",
+  "badProjects": "Projekty sú názvy ako inkling alebo my-app, oddelené čiarkami",
+  "needProvider": "Napíšte poskytovateľa, napr. DeepSeek",
+  "saveFailed": "Uloženie zlyhalo: %1",
+  "saved": "Uložený %1",
+  "savedBody": "V GNOME Keyring a odstránený zo schránky aj z jej histórie",
+  "savedHistory": "História schránky ho zaznamenala pri kopírovaní: otvorte ju cez Super+Ctrl+V a zmažte túto položku",
+  "searchCount": {
+    "one": "Hľadať medzi %1 kľúčom…",
+    "few": "Hľadať medzi %1 kľúčmi…",
+    "other": "Hľadať medzi %1 kľúčmi…"
+  },
+  "pastedKey": "Vyzeralo to ako kľúč, preto bol vymazaný. Ctrl+V pridá kľúč zo schránky.",
+  "expiresToday": "Vyprší dnes",
+  "expiresIn": {
+    "one": "Vyprší o %1 deň",
+    "few": "Vyprší o %1 dni",
+    "other": "Vyprší o %1 dní"
+  },
+  "checking": "Pýtam sa %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "%1 sa nepodarilo overiť",
+  "checkInvalid": "%1 ho odmietol",
+  "checkRefused": "Nie je to kľúč %1, neodoslané",
+  "testTooltip": "Otestovať s %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 kľúč odmietnutý",
+    "few": "%1 kľúče odmietnuté",
+    "other": "%1 kľúčov odmietnutých"
+  },
+  "metaExpired": {
+    "one": "%1 kľúč vypršal",
+    "few": "%1 kľúče vypršali",
+    "other": "%1 kľúčov vypršalo"
+  },
+  "metaSoon": {
+    "one": "%1 kľúč čoskoro vyprší",
+    "few": "%1 kľúče čoskoro vypršia",
+    "other": "%1 kľúčov čoskoro vyprší"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "tooltip": "API-kulcsok",
+  "title": "API-kulcsok",
+  "phrase1": "Titkokat őriz",
+  "phrase2": "Tokeneket takar",
+  "phrase3": "Vigyáz a kulcstartóra",
+  "phrase4": "Csendben marad",
+  "phrase5": "Semmit sem forgat",
+  "phrase6": "Fiókokat zár",
+  "phrase7": "Szem előtt rejtőzik",
+  "phrase8": "Parancsra felejt",
+  "search": "Kulcsok keresése…",
+  "empty": "Még nincs kulcs. Másolj egyet a szolgáltatódtól, majd nyomd meg a Ctrl+V-t a hozzáadáshoz.",
+  "emptyCommand": "Vagy terminálban: keys add -c",
+  "noMatches": "Nincs találat",
+  "loading": "Kulcstartó megnyitása…",
+  "listFailed": "A kulcstartót nem sikerült olvasni: %1",
+  "copyFailed": "A(z) %1 másolása nem sikerült: %2",
+  "copied": "Másolva: %1",
+  "clears": "%1 · 30 másodperc múlva kikerül a vágólapról",
+  "expired": "Lejárt",
+  "addTooltip": "Kulcs hozzáadása a vágólapról (Ctrl+V)",
+  "addCancel": "Mégse (Esc)",
+  "addTitle": "Új kulcs a vágólapról",
+  "addProjects": "Projektek, vesszővel elválasztva (opcionális)",
+  "addProvider": "Szolgáltató (a kulcsból nem felismerhető)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Ismeretlen szolgáltató",
+  "addHint": "Az Enter elmenti, utána a kulcs kikerül a vágólapról és az előzményekből. Az Esc megszakít.",
+  "notAKey": "A vágólapon nincs API-kulcs. Előbb másolj egyet.",
+  "clipboardEmpty": "A vágólap üres. Előbb másolj egy kulcsot.",
+  "badProjects": "A projektek olyan nevek, mint az inkling vagy a my-app, vesszővel elválasztva",
+  "needProvider": "Írd be a szolgáltatót, pl. DeepSeek",
+  "saveFailed": "Nem sikerült menteni: %1",
+  "saved": "Mentve: %1",
+  "savedBody": "A GNOME Keyringben, és eltűnt a vágólapról és az előzményekből",
+  "savedHistory": "A vágólap-előzmények rögzítették a másoláskor: nyisd meg a Super+Ctrl+V billentyűkkel, és töröld a bejegyzést",
+  "searchCount": {
+    "one": "Keresés %1 kulcsban…",
+    "other": "Keresés %1 kulcsban…"
+  },
+  "pastedKey": "Kulcsnak tűnt, ezért törölve lett. A Ctrl+V a vágólapon lévő kulcsot adja hozzá.",
+  "expiresToday": "Ma lejár",
+  "expiresIn": {
+    "one": "%1 nap múlva lejár",
+    "other": "%1 nap múlva lejár"
+  },
+  "checking": "Kérdezés: %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "A(z) %1 ellenőrzése nem sikerült",
+  "checkInvalid": "A(z) %1 elutasította",
+  "checkRefused": "Nem %1-kulcs, nem lett elküldve",
+  "testTooltip": "Tesztelés a(z) %1 szolgáltatóval (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 kulcs elutasítva",
+    "other": "%1 kulcs elutasítva"
+  },
+  "metaExpired": {
+    "one": "%1 kulcs lejárt",
+    "other": "%1 kulcs lejárt"
+  },
+  "metaSoon": {
+    "one": "%1 kulcs hamarosan lejár",
+    "other": "%1 kulcs hamarosan lejár"
+  }
+}

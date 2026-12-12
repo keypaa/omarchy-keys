@@ -1,0 +1,66 @@
+{
+  "tooltip": "Mga API key",
+  "title": "Mga API key",
+  "phrase1": "Nagbabantay ng sekreto",
+  "phrase2": "Tinatakpan ang tokens",
+  "phrase3": "Nag-iingat sa keyring",
+  "phrase4": "Tahimik lang",
+  "phrase5": "Walang inire-rotate",
+  "phrase6": "Nilalock ang mga drawer",
+  "phrase7": "Nagtatago sa paningin",
+  "phrase8": "Nakakalimot kapag kailangan",
+  "search": "Maghanap ng key…",
+  "empty": "Wala pang key. Kopyahin ang isa mula sa provider mo, tapos pindutin ang Ctrl+V para idagdag ito.",
+  "emptyCommand": "O sa terminal: keys add -c",
+  "noMatches": "Walang tugmang key",
+  "loading": "Binubuksan ang keyring…",
+  "listFailed": "Hindi mabasa ang keyring: %1",
+  "copyFailed": "Hindi makopya ang %1: %2",
+  "copied": "Nakopya ang %1",
+  "clears": "%1 · mawawala sa clipboard sa loob ng 30 segundo",
+  "expired": "Expired",
+  "addTooltip": "Magdagdag ng key mula sa clipboard (Ctrl+V)",
+  "addCancel": "Kanselahin (Esc)",
+  "addTitle": "Bagong key mula sa clipboard",
+  "addProjects": "Mga project, hiwalay ng kuwit (opsyonal)",
+  "addProvider": "Provider (hindi natukoy mula sa key)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Hindi kilalang provider",
+  "addHint": "Sine-save ito ng Enter, saka mawawala sa clipboard at sa kasaysayan nito ang key. Kakanselahin ng Esc.",
+  "notAKey": "Walang API key sa clipboard. Kopyahin muna ang isa.",
+  "clipboardEmpty": "Walang laman ang clipboard. Kopyahin muna ang key.",
+  "badProjects": "Mga pangalan tulad ng inkling o my-app ang project, hiwalay ng kuwit",
+  "needProvider": "I-type ang provider, hal. DeepSeek",
+  "saveFailed": "Hindi na-save: %1",
+  "saved": "Na-save ang %1",
+  "savedBody": "Nasa GNOME Keyring na, at wala na sa clipboard at sa kasaysayan nito",
+  "savedHistory": "Naitala ito ng clipboard history nang kopyahin mo: buksan ito gamit ang Super+Ctrl+V at burahin ang entry na iyon",
+  "searchCount": {
+    "one": "Maghanap sa %1 key…",
+    "other": "Maghanap sa %1 key…"
+  },
+  "pastedKey": "Mukhang key iyon, kaya binura. Idinaragdag ng Ctrl+V ang key sa clipboard.",
+  "expiresToday": "Mag-e-expire ngayong araw",
+  "expiresIn": {
+    "one": "Mag-e-expire sa loob ng %1 araw",
+    "other": "Mag-e-expire sa loob ng %1 araw"
+  },
+  "checking": "Tinatanong ang %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Hindi ma-check ang %1",
+  "checkInvalid": "Tinanggihan ng %1",
+  "checkRefused": "Hindi key ng %1, hindi ipinadala",
+  "testTooltip": "Subukan sa %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 key ang tinanggihan",
+    "other": "%1 key ang tinanggihan"
+  },
+  "metaExpired": {
+    "one": "%1 key ang expired",
+    "other": "%1 key ang expired"
+  },
+  "metaSoon": {
+    "one": "%1 key na malapit nang mag-expire",
+    "other": "%1 key na malapit nang mag-expire"
+  }
+}

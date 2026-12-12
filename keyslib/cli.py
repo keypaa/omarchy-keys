@@ -58,10 +58,10 @@ def parser():
     a.add_argument("-c", "--from-clipboard", action="store_true",
                    help="read the key from the clipboard, then clear it")
     a.add_argument("--expect-hint", help=argparse.SUPPRESS)
-    a.add_argument("--project", default="", help="comma-separated projects that use the key")
+    a.add_argument("--project", help="comma-separated projects that use the key (with --force: replaces the old key's)")
     a.add_argument("--var", help="environment variable name (default: from the provider)")
-    a.add_argument("--expires", default="", metavar="YYYY-MM-DD")
-    a.add_argument("--force", action="store_true", help="replace an existing key")
+    a.add_argument("--expires", metavar="YYYY-MM-DD")
+    a.add_argument("--force", action="store_true", help="replace an existing key, keeping its provider, projects and variable")
 
     ls = sub.add_parser("list", aliases=["ls"], help="list keys, masked")
     ls.add_argument("--json", action="store_true", help="machine-readable output")

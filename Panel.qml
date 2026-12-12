@@ -44,7 +44,8 @@ Panel {
   property int selectedIndex: 0
   // For "expires in 5 days": the date the panel was opened on.
   property var today: new Date()
-  readonly property var matches: Model.filter(entries, query)
+  // Keys that need attention (refused, expired, expiring) come first.
+  readonly property var matches: Model.filter(Model.byAttention(entries, today), query)
   readonly property var selected: matches.length > 0
     ? matches[Util.clamp(selectedIndex, 0, matches.length - 1)] : null
 
@@ -61,13 +62,29 @@ Panel {
   property int phraseIndex: 0
   readonly property var phrases: [strings.t("phrase1"), strings.t("phrase2"), strings.t("phrase3"),
     strings.t("phrase4"), strings.t("phrase5"), strings.t("phrase6"), strings.t("phrase7"), strings.t("phrase8")]
-  readonly property string heroMeta: adding ? strings.t("addTitle") : phrases[phraseIndex % phrases.length]
+  // Unless something needs attention: then the header says what, and stays.
+  readonly property var attentionCounts: Model.summary(entries, today)
+  readonly property string attentionText: {
+    var parts = []
+    var c = attentionCounts
+    if (c.invalid) parts.push(strings.tn("metaInvalid", c.invalid).arg(Commons.I18n.formatNumber(c.invalid)))
+    if (c.expired) parts.push(strings.tn("metaExpired", c.expired).arg(Commons.I18n.formatNumber(c.expired)))
+    if (c.soon) parts.push(strings.tn("metaSoon", c.soon).arg(Commons.I18n.formatNumber(c.soon)))
+    return parts.join(" · ")
+  }
+  readonly property string heroMeta: adding ? strings.t("addTitle")
+    : attentionText !== "" ? attentionText : phrases[phraseIndex % phrases.length]
 
   // `bar` is injected by the shell after creation, so guard against null.
   readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color dim: Qt.darker(foreground, 1.55)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
-  readonly property int visibleRows: 7
+  readonly property int visibleRows: 6
+  // Two lines (name and hint; provider, projects, status) like Omarchy's
+  // own list panels.
+  readonly property int rowHeight: Math.round((Style.font.body + Style.font.caption) * 1.35 + Style.spacing.rowPaddingX)
+  // The key being tested, while its provider answers.
+  property string checkingName: ""
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
@@ -157,9 +174,10 @@ Panel {
   // Ask the key's provider whether it still works. Only on Ctrl+T, never
   // in the background: it's the one thing keys does over the network.
   function checkSelected() {
-    if (!selected || checkProc.running) return
+    if (!selected || !selected.checkable || checkProc.running) return
     checkProc.entry = selected
-    notice = strings.t("checking").arg(selected.name)
+    notice = ""
+    checkingName = selected.name
     checkProc.command = [keysBin, "check", selected.name, "--json"]
     checkProc.running = true
   }
@@ -314,8 +332,11 @@ Panel {
     function settle() {
       if (!outDone || !exited) return
       var r = Model.parseCheckResult(checkOut.text)
-      root.notice = r === null ? strings.t("checkFailed").arg(entry.name)
-        : strings.t("checkResult").arg(entry.name).arg(r.detail)
+      root.checkingName = ""
+      // ok, invalid and refused show on the row itself; the rest says why here.
+      if (r === null) root.notice = strings.t("checkFailed").arg(entry.name)
+      else if (r.status === "error" || r.status === "unsupported")
+        root.notice = strings.t("checkResult").arg(entry.name).arg(r.detail)
       root.pendingSelect = entry.name
       root.refresh()
     }
@@ -360,7 +381,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: panel.loadedContent
-    contentWidth: panel.fittedContentWidth(Style.space(520))
+    contentWidth: panel.fittedContentWidth(Style.space(380))
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight)
 
     // A FocusScope hands the focus it receives to its child marked
@@ -423,7 +444,7 @@ Panel {
       // The phrase under the title fades out, changes, fades back in.
       Timer {
         interval: 2800
-        running: root.opened && !root.adding
+        running: root.opened && !root.adding && root.attentionText === ""
         repeat: true
         onTriggered: phraseSwap.restart()
       }
@@ -547,7 +568,7 @@ Panel {
         ListView {
           id: list
           width: parent.width
-          height: Math.min(count, root.visibleRows) * (Style.spacing.popupRowHeight + spacing)
+          height: Math.min(count, root.visibleRows) * (root.rowHeight + spacing)
           visible: count > 0 && !root.adding
           clip: true
           spacing: Style.space(2)
@@ -556,138 +577,46 @@ Panel {
           currentIndex: root.selectedIndex
           onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
 
-          delegate: CursorSurface {
+          delegate: KeyRow {
             id: row
             required property var modelData
             required property int index
+            readonly property var alert: Model.attention(modelData, root.today)
+            readonly property bool checking: root.checkingName === modelData.name
 
             width: ListView.view.width
-            height: Style.spacing.popupRowHeight
-            foreground: root.foreground
             hasCursor: index === root.selectedIndex
+            name: modelData.name
+            hint: modelData.hint
+            glyph: alert.kind !== "" ? "\u{F1983}" : "\u{F0306}"
+            glyphColor: alert.kind === "" ? (modelData.check && modelData.check.status === "ok" ? root.foreground : root.dim)
+              : root.alertColor(alert.kind)
+            status: checking ? strings.t("checking").arg(modelData.provider) : root.alertText(alert, modelData)
+            statusColor: checking ? root.foreground : root.alertColor(alert.kind)
+            // The status already names the provider when it refused the key.
+            details: Model.subtitle(modelData, alert.kind === "invalid" || alert.kind === "refused")
+            canTest: modelData.checkable && (hasCursor || hovered) && !checking
+            testTip: strings.t("testTooltip").arg(modelData.provider)
 
-            Row {
-              anchors.left: parent.left
-              anchors.leftMargin: Style.spacing.xl
-              anchors.right: right.left
-              anchors.rightMargin: Style.spacing.lg
-              anchors.verticalCenter: parent.verticalCenter
-              spacing: Style.spacing.md
-              clip: true
-
-              PlainText {
-                id: nameText
-                text: row.modelData.name
-                font.pixelSize: Style.font.bodySmall
-                font.bold: true
-              }
-              PlainText {
-                anchors.baseline: nameText.baseline
-                width: Math.max(0, parent.width - nameText.width - parent.spacing)
-                text: Model.subtitle(row.modelData)
-                color: root.dim
-                font.pixelSize: Style.font.caption
-                elide: Text.ElideRight
-              }
-            }
-
-            Row {
-              id: right
-              anchors.right: parent.right
-              anchors.rightMargin: Style.spacing.xl
-              anchors.verticalCenter: parent.verticalCenter
-              spacing: Style.spacing.md
-
-              // "expires in 5 days" within two weeks, "expired" after.
-              PlainText {
-                readonly property var days: Model.daysLeft(row.modelData.expires, root.today)
-                anchors.verticalCenter: parent.verticalCenter
-                visible: days !== null && days <= 14
-                text: days === null ? "" : days < 0 ? strings.t("expired")
-                  : days === 0 ? strings.t("expiresToday")
-                  : strings.tn("expiresIn", days).arg(Commons.I18n.formatNumber(days))
-                color: days !== null && days < 0 ? Commons.Color.urgent : Commons.Color.warning
-                font.pixelSize: Style.font.caption
-              }
-              // The last check, when it failed: the provider refused the key.
-              PlainText {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: row.modelData.check !== null && row.modelData.check.status !== "ok"
-                text: row.modelData.check && row.modelData.check.status === "invalid"
-                  ? strings.t("checkInvalid") : strings.t("checkRefused")
-                color: Commons.Color.urgent
-                font.pixelSize: Style.font.caption
-              }
-              PlainText {
-                anchors.verticalCenter: parent.verticalCenter
-                text: row.modelData.hint
-                color: root.dim
-                font.pixelSize: Style.font.bodySmall
-              }
-            }
-
-            // Moving the pointer selects; resting doesn't, so the list
-            // rebuilding under a still pointer can't steal the selection.
-            MouseArea {
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onPositionChanged: root.selectedIndex = row.index
-              onClicked: { root.selectedIndex = row.index; root.copySelected() }
-            }
+            onPointed: root.selectedIndex = row.index
+            onActivated: { root.selectedIndex = row.index; root.copySelected() }
+            onTested: { root.selectedIndex = row.index; root.checkSelected() }
           }
         }
 
         // Saving: the key as it will appear in the list, with what it'll be
         // called. Only the provider and masked hint, as `keys _sniff` said.
-        CursorSurface {
-          id: pending
+        KeyRow {
           width: parent.width
-          height: Style.spacing.popupRowHeight
           visible: root.adding && root.sniffed !== null
-          foreground: root.foreground
           hasCursor: true
-
-          Row {
-            anchors.left: parent.left
-            anchors.leftMargin: Style.spacing.xl
-            anchors.right: pendingHint.left
-            anchors.rightMargin: Style.spacing.lg
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: Style.spacing.md
-            clip: true
-
-            PlainText {
-              id: pendingName
-              text: root.sniffed ? (root.sniffed.provider ? root.sniffed.name : strings.t("unknownProvider")) : ""
-              font.pixelSize: Style.font.bodySmall
-              font.bold: true
-            }
-            PlainText {
-              anchors.baseline: pendingName.baseline
-              width: Math.max(0, parent.width - pendingName.width - parent.spacing)
-              text: root.sniffed && root.sniffed.provider
-                ? strings.t("addAs").arg(root.sniffed.provider).arg(root.sniffed.variable) : ""
-              color: root.dim
-              font.pixelSize: Style.font.caption
-              elide: Text.ElideRight
-            }
-          }
-          MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.saveAdd()
-          }
-
-          PlainText {
-            id: pendingHint
-            anchors.right: parent.right
-            anchors.rightMargin: Style.spacing.xl
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.sniffed ? root.sniffed.hint : ""
-            color: root.dim
-            font.pixelSize: Style.font.bodySmall
-          }
+          name: root.sniffed ? (root.sniffed.provider ? root.sniffed.name : strings.t("unknownProvider")) : ""
+          hint: root.sniffed ? root.sniffed.hint : ""
+          glyph: "\u{F0309}"
+          glyphColor: root.foreground
+          details: root.sniffed && root.sniffed.provider
+            ? strings.t("addAs").arg(root.sniffed.provider).arg(root.sniffed.variable) : ""
+          onActivated: root.saveAdd()
         }
 
         // Empty, loading, no-match and error states.
@@ -715,16 +644,144 @@ Panel {
           text: strings.t("emptyCommand")
         }
 
-        // Footer: what the keys do.
+        // While saving: what Enter does, and what happens to the clipboard.
         PlainText {
           width: parent.width
-          visible: root.entries.length > 0 || root.adding
-          text: root.adding ? strings.t("addHint") : strings.t("hint")
+          visible: root.adding
+          text: strings.t("addHint")
+          color: root.dim
+          font.pixelSize: Style.font.caption
+          wrapMode: Text.Wrap
+        }
+      }
+    }
+  }
+
+  function alertColor(kind) {
+    return kind === "invalid" || kind === "refused" || kind === "expired" ? Commons.Color.urgent
+      : kind === "today" || kind === "soon" ? Commons.Color.warning : root.dim
+  }
+
+  function alertText(alert, entry) {
+    switch (alert.kind) {
+    case "invalid": return strings.t("checkInvalid").arg(entry.provider)
+    case "refused": return strings.t("checkRefused").arg(entry.provider)
+    case "expired": return strings.t("expired")
+    case "today": return strings.t("expiresToday")
+    case "soon": return strings.tn("expiresIn", alert.days).arg(Commons.I18n.formatNumber(alert.days))
+    }
+    return ""
+  }
+
+  // A key in the list: a glyph tinted by its state; the name and masked
+  // hint; under them what needs attention, then provider, projects and the
+  // last check. A stethoscope tests it with its provider (Ctrl+T).
+  component KeyRow: CursorSurface {
+    id: keyRow
+    property string name: ""
+    property string hint: ""
+    property string glyph: "\u{F0306}"
+    property color glyphColor: root.dim
+    property string status: ""
+    property color statusColor: root.dim
+    property string details: ""
+    property bool canTest: false
+    property string testTip: ""
+    readonly property bool hovered: mouse.containsMouse
+    signal pointed()
+    signal activated()
+    signal tested()
+
+    height: root.rowHeight
+    foreground: root.foreground
+
+    MouseArea {
+      id: mouse
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      // Moving the pointer selects; resting doesn't, so the list rebuilding
+      // under a still pointer can't steal the selection.
+      onPositionChanged: keyRow.pointed()
+      onClicked: keyRow.activated()
+    }
+
+    // A fixed box, so a wider or narrower glyph never shifts the text.
+    PlainText {
+      id: glyphText
+      anchors.left: parent.left
+      anchors.leftMargin: Style.space(8)
+      anchors.verticalCenter: parent.verticalCenter
+      width: Math.round(Style.font.heading * 1.3)
+      horizontalAlignment: Text.AlignHCenter
+      text: keyRow.glyph
+      color: keyRow.glyphColor
+      font.pixelSize: Style.font.heading
+    }
+
+    Column {
+      anchors.left: glyphText.right
+      anchors.leftMargin: Style.space(10)
+      anchors.right: testButton.visible ? testButton.left : parent.right
+      anchors.rightMargin: Style.space(10)
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: Style.space(1)
+
+      Item {
+        width: parent.width
+        height: nameText.implicitHeight
+        PlainText {
+          id: nameText
+          anchors.left: parent.left
+          anchors.right: hintText.left
+          anchors.rightMargin: Style.space(8)
+          text: keyRow.name
+          font.pixelSize: Style.font.body
+          elide: Text.ElideRight
+        }
+        PlainText {
+          id: hintText
+          anchors.right: parent.right
+          anchors.baseline: nameText.baseline
+          text: keyRow.hint
+          color: root.dim
+          font.pixelSize: Style.font.caption
+        }
+      }
+
+      Row {
+        width: parent.width
+        spacing: Style.space(6)
+        PlainText {
+          id: statusText
+          visible: keyRow.status !== ""
+          text: keyRow.status
+          color: keyRow.statusColor
+          font.pixelSize: Style.font.caption
+        }
+        PlainText {
+          width: Math.max(0, parent.width - (statusText.visible ? statusText.width + parent.spacing : 0))
+          visible: keyRow.details !== ""
+          text: (statusText.visible ? "· " : "") + keyRow.details
           color: root.dim
           font.pixelSize: Style.font.caption
           elide: Text.ElideRight
         }
       }
+    }
+
+    PanelActionButton {
+      id: testButton
+      anchors.right: parent.right
+      anchors.rightMargin: Style.space(6)
+      anchors.verticalCenter: parent.verticalCenter
+      visible: keyRow.canTest
+      iconText: "\u{F04D9}"
+      tooltipText: keyRow.testTip
+      foreground: root.foreground
+      hoverColor: root.foreground
+      fontFamily: root.fontFamily
+      onClicked: keyRow.tested()
     }
   }
 

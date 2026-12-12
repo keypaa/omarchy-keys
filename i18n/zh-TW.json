@@ -1,0 +1,61 @@
+{
+  "tooltip": "API 金鑰",
+  "title": "API 金鑰",
+  "phrase1": "守護機密",
+  "phrase2": "隱藏權杖",
+  "phrase3": "看管鑰匙圈",
+  "phrase4": "保持沉默",
+  "phrase5": "從不輪替",
+  "phrase6": "鎖上抽屜",
+  "phrase7": "大隱於市",
+  "phrase8": "隨叫隨忘",
+  "search": "搜尋金鑰…",
+  "empty": "還沒有金鑰。從服務商複製一把，然後按 Ctrl+V 新增。",
+  "emptyCommand": "或在終端機中執行：keys add -c",
+  "noMatches": "沒有符合的金鑰",
+  "loading": "正在開啟鑰匙圈…",
+  "listFailed": "無法讀取鑰匙圈：%1",
+  "copyFailed": "無法複製 %1：%2",
+  "copied": "已複製 %1",
+  "clears": "%1 · 30 秒後從剪貼簿移除",
+  "expired": "已過期",
+  "addTooltip": "從剪貼簿新增金鑰 (Ctrl+V)",
+  "addCancel": "取消 (Esc)",
+  "addTitle": "從剪貼簿新增金鑰",
+  "addProjects": "專案，以逗號分隔（選填）",
+  "addProvider": "服務商（無法從金鑰辨識）",
+  "addAs": "%1 · %2",
+  "unknownProvider": "未知服務商",
+  "addHint": "按 Return 儲存，金鑰隨即從剪貼簿及其歷史中移除。按 Esc 取消。",
+  "notAKey": "剪貼簿中沒有 API 金鑰。請先複製一把。",
+  "clipboardEmpty": "剪貼簿是空的。請先複製金鑰。",
+  "badProjects": "專案名稱如 inkling 或 my-app，以逗號分隔",
+  "needProvider": "輸入服務商，例如 DeepSeek",
+  "saveFailed": "儲存失敗：%1",
+  "saved": "已儲存 %1",
+  "savedBody": "已存入 GNOME Keyring，並已從剪貼簿及其歷史中移除",
+  "savedHistory": "複製時剪貼簿歷史已記錄它：用 Super+Ctrl+V 開啟並刪除該項目",
+  "searchCount": {
+    "other": "在 %1 把金鑰中搜尋…"
+  },
+  "pastedKey": "看起來像金鑰，已清除。Ctrl+V 可新增剪貼簿中的金鑰。",
+  "expiresToday": "今天到期",
+  "expiresIn": {
+    "other": "%1 天後到期"
+  },
+  "checking": "正在詢問 %1…",
+  "checkResult": "%1：%2",
+  "checkFailed": "無法檢查 %1",
+  "checkInvalid": "%1 拒絕了它",
+  "checkRefused": "不是 %1 金鑰，未傳送",
+  "testTooltip": "用 %1 測試 (Ctrl+T)",
+  "metaInvalid": {
+    "other": "%1 把金鑰被拒絕"
+  },
+  "metaExpired": {
+    "other": "%1 把金鑰已過期"
+  },
+  "metaSoon": {
+    "other": "%1 把金鑰即將到期"
+  }
+}

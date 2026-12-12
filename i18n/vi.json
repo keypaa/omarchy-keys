@@ -1,0 +1,61 @@
+{
+  "tooltip": "Khóa API",
+  "title": "Khóa API",
+  "phrase1": "Giữ bí mật",
+  "phrase2": "Che token",
+  "phrase3": "Canh chùm khóa",
+  "phrase4": "Lặng lẽ giữ im",
+  "phrase5": "Không xoay vòng gì",
+  "phrase6": "Khóa ngăn kéo",
+  "phrase7": "Ẩn ngay trước mắt",
+  "phrase8": "Quên theo lệnh",
+  "search": "Tìm khóa…",
+  "empty": "Chưa có khóa nào. Sao chép một khóa từ nhà cung cấp, rồi nhấn Ctrl+V để thêm.",
+  "emptyCommand": "Hoặc trong terminal: keys add -c",
+  "noMatches": "Không có khóa khớp",
+  "loading": "Đang mở chùm khóa…",
+  "listFailed": "Không đọc được chùm khóa: %1",
+  "copyFailed": "Không sao chép được %1: %2",
+  "copied": "Đã sao chép %1",
+  "clears": "%1 · sẽ rời clipboard sau 30 giây",
+  "expired": "Đã hết hạn",
+  "addTooltip": "Thêm khóa từ clipboard (Ctrl+V)",
+  "addCancel": "Hủy (Esc)",
+  "addTitle": "Khóa mới từ clipboard",
+  "addProjects": "Dự án, cách nhau bằng dấu phẩy (không bắt buộc)",
+  "addProvider": "Nhà cung cấp (không nhận ra từ khóa)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Nhà cung cấp không rõ",
+  "addHint": "Enter lưu khóa, sau đó khóa rời clipboard và lịch sử của nó. Esc hủy.",
+  "notAKey": "Clipboard không có khóa API. Hãy sao chép một khóa trước.",
+  "clipboardEmpty": "Clipboard trống. Hãy sao chép khóa trước.",
+  "badProjects": "Dự án là tên như inkling hoặc my-app, cách nhau bằng dấu phẩy",
+  "needProvider": "Nhập nhà cung cấp, ví dụ DeepSeek",
+  "saveFailed": "Không lưu được: %1",
+  "saved": "Đã lưu %1",
+  "savedBody": "Trong GNOME Keyring, và đã xóa khỏi clipboard cùng lịch sử",
+  "savedHistory": "Lịch sử clipboard đã ghi lại khi bạn sao chép: mở bằng Super+Ctrl+V và xóa mục đó",
+  "searchCount": {
+    "other": "Tìm trong %1 khóa…"
+  },
+  "pastedKey": "Trông giống khóa nên đã bị xóa. Ctrl+V sẽ thêm khóa trên clipboard.",
+  "expiresToday": "Hết hạn hôm nay",
+  "expiresIn": {
+    "other": "Hết hạn sau %1 ngày"
+  },
+  "checking": "Đang hỏi %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Không kiểm tra được %1",
+  "checkInvalid": "%1 đã từ chối",
+  "checkRefused": "Không phải khóa %1, chưa gửi",
+  "testTooltip": "Thử với %1 (Ctrl+T)",
+  "metaInvalid": {
+    "other": "%1 khóa bị từ chối"
+  },
+  "metaExpired": {
+    "other": "%1 khóa đã hết hạn"
+  },
+  "metaSoon": {
+    "other": "%1 khóa sắp hết hạn"
+  }
+}

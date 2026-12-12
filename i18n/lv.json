@@ -1,0 +1,71 @@
+{
+  "tooltip": "API atslēgas",
+  "title": "API atslēgas",
+  "phrase1": "Sargā noslēpumus",
+  "phrase2": "Maskē marķierus",
+  "phrase3": "Pārrauga atslēgu saišķi",
+  "phrase4": "Klusē",
+  "phrase5": "Neko nerotē",
+  "phrase6": "Aizslēdz atvilktnes",
+  "phrase7": "Slēpjas acu priekšā",
+  "phrase8": "Aizmirst pēc pavēles",
+  "search": "Meklēt atslēgas…",
+  "empty": "Atslēgu vēl nav. Nokopējiet kādu no sava pakalpojumu sniedzēja un pēc tam nospiediet Ctrl+V, lai to pievienotu.",
+  "emptyCommand": "Vai termināļa logā: keys add -c",
+  "noMatches": "Nav atbilstošu atslēgu",
+  "loading": "Atver atslēgu saišķi…",
+  "listFailed": "Nevar nolasīt atslēgu saišķi: %1",
+  "copyFailed": "Nevar nokopēt %1: %2",
+  "copied": "Nokopēta: %1",
+  "clears": "%1 · pazudīs no starpliktuves pēc 30 sekundēm",
+  "expired": "Derīgums beidzies",
+  "addTooltip": "Pievienot atslēgu no starpliktuves (Ctrl+V)",
+  "addCancel": "Atcelt (Esc)",
+  "addTitle": "Jauna atslēga no starpliktuves",
+  "addProjects": "Projekti, atdalīti ar komatiem (neobligāti)",
+  "addProvider": "Pakalpojumu sniedzējs (nav atpazīts pēc atslēgas)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Nezināms pakalpojumu sniedzējs",
+  "addHint": "Enter saglabā to, un atslēga pazūd no starpliktuves un tās vēstures. Esc atceļ.",
+  "notAKey": "Starpliktuvē nav API atslēgas. Vispirms nokopējiet to.",
+  "clipboardEmpty": "Starpliktuve ir tukša. Vispirms nokopējiet atslēgu.",
+  "badProjects": "Projekti ir nosaukumi, piemēram, inkling vai my-app, atdalīti ar komatiem",
+  "needProvider": "Ierakstiet pakalpojumu sniedzēju, piemēram, DeepSeek",
+  "saveFailed": "Nevar saglabāt: %1",
+  "saved": "Saglabāta: %1",
+  "savedBody": "GNOME Keyring, un pazudusi no starpliktuves un tās vēstures",
+  "savedHistory": "Starpliktuves vēsture to ierakstīja, kad kopējāt: atveriet to ar Super+Ctrl+V un dzēsiet šo ierakstu",
+  "searchCount": {
+    "zero": "Meklēt starp %1 atslēgām…",
+    "one": "Meklēt starp %1 atslēgu…",
+    "other": "Meklēt starp %1 atslēgām…"
+  },
+  "pastedKey": "Tas izskatījās pēc atslēgas, tāpēc tas tika notīrīts. Ctrl+V pievieno starpliktuvē esošo atslēgu.",
+  "expiresToday": "Beidzas šodien",
+  "expiresIn": {
+    "zero": "Beidzas pēc %1 dienām",
+    "one": "Beidzas pēc %1 dienas",
+    "other": "Beidzas pēc %1 dienām"
+  },
+  "checking": "Jautā %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Nevar pārbaudīt %1",
+  "checkInvalid": "%1 to noraidīja",
+  "checkRefused": "Nav %1 atslēga, nav nosūtīta",
+  "testTooltip": "Pārbaudīt ar %1 (Ctrl+T)",
+  "metaInvalid": {
+    "zero": "%1 atslēgas noraidītas",
+    "one": "%1 atslēga noraidīta",
+    "other": "%1 atslēgas noraidītas"
+  },
+  "metaExpired": {
+    "zero": "%1 atslēgu derīgums beidzies",
+    "one": "%1 atslēgas derīgums beidzies",
+    "other": "%1 atslēgu derīgums beidzies"
+  },
+  "metaSoon": {
+    "zero": "%1 atslēgu derīgums drīz beigsies",
+    "one": "%1 atslēgas derīgums drīz beigsies",
+    "other": "%1 atslēgu derīgums drīz beigsies"
+  }
+}

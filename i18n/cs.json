@@ -1,0 +1,71 @@
+{
+  "tooltip": "Klíče API",
+  "title": "Klíče API",
+  "phrase1": "Chrání tajemství",
+  "phrase2": "Skrývá tokeny",
+  "phrase3": "Hlídá klíčenku",
+  "phrase4": "Mlčí jako hrob",
+  "phrase5": "Nic neotáčí",
+  "phrase6": "Zamyká zásuvky",
+  "phrase7": "Schovaný na očích",
+  "phrase8": "Zapomíná na povel",
+  "search": "Hledat klíče…",
+  "empty": "Zatím žádné klíče. Zkopírujte si jeden od poskytovatele a potom stiskněte Ctrl+V, aby se přidal.",
+  "emptyCommand": "Nebo v terminálu: keys add -c",
+  "noMatches": "Žádné odpovídající klíče",
+  "loading": "Otevírání klíčenky…",
+  "listFailed": "Klíčenku nelze načíst: %1",
+  "copyFailed": "%1 nelze zkopírovat: %2",
+  "copied": "Zkopírováno: %1",
+  "clears": "%1 · za 30 sekund zmizí ze schránky",
+  "expired": "Vypršelo",
+  "addTooltip": "Přidat klíč ze schránky (Ctrl+V)",
+  "addCancel": "Zrušit (Esc)",
+  "addTitle": "Nový klíč ze schránky",
+  "addProjects": "Projekty oddělené čárkami (volitelné)",
+  "addProvider": "Poskytovatel (z klíče nerozpoznán)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Neznámý poskytovatel",
+  "addHint": "Enter jej uloží, poté klíč zmizí ze schránky i z její historie. Esc zruší.",
+  "notAKey": "Schránka neobsahuje klíč API. Nejdřív nějaký zkopírujte.",
+  "clipboardEmpty": "Schránka je prázdná. Nejdřív zkopírujte klíč.",
+  "badProjects": "Projekty jsou názvy jako inkling nebo my-app, oddělené čárkami",
+  "needProvider": "Napište poskytovatele, např. DeepSeek",
+  "saveFailed": "Uložení selhalo: %1",
+  "saved": "Uložen %1",
+  "savedBody": "V GNOME Keyring a odstraněn ze schránky i z její historie",
+  "savedHistory": "Historie schránky jej zaznamenala při kopírování: otevřete ji přes Super+Ctrl+V a smažte tuto položku",
+  "searchCount": {
+    "one": "Hledat mezi %1 klíčem…",
+    "few": "Hledat mezi %1 klíči…",
+    "other": "Hledat mezi %1 klíči…"
+  },
+  "pastedKey": "Vypadalo to jako klíč, a tak bylo vymazáno. Ctrl+V přidá klíč ze schránky.",
+  "expiresToday": "Vyprší dnes",
+  "expiresIn": {
+    "one": "Vyprší za %1 den",
+    "few": "Vyprší za %1 dny",
+    "other": "Vyprší za %1 dní"
+  },
+  "checking": "Dotaz na %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "%1 nelze ověřit",
+  "checkInvalid": "%1 jej odmítl",
+  "checkRefused": "Není to klíč %1, neodesláno",
+  "testTooltip": "Otestovat s %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 klíč odmítnut",
+    "few": "%1 klíče odmítnuty",
+    "other": "%1 klíčů odmítnuto"
+  },
+  "metaExpired": {
+    "one": "%1 klíč vypršel",
+    "few": "%1 klíče vypršely",
+    "other": "%1 klíčů vypršelo"
+  },
+  "metaSoon": {
+    "one": "%1 klíč brzy vyprší",
+    "few": "%1 klíče brzy vyprší",
+    "other": "%1 klíčů brzy vyprší"
+  }
+}

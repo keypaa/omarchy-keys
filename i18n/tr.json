@@ -1,0 +1,66 @@
+{
+  "tooltip": "API anahtarları",
+  "title": "API anahtarları",
+  "phrase1": "Sırları koruyor",
+  "phrase2": "Token'ları gizliyor",
+  "phrase3": "Anahtarlığa göz kulak oluyor",
+  "phrase4": "Sessizce bekliyor",
+  "phrase5": "Hiçbir şeyi döndürmüyor",
+  "phrase6": "Çekmeceleri kilitliyor",
+  "phrase7": "Gözün önünde saklanıyor",
+  "phrase8": "Emredince unutuyor",
+  "search": "Anahtarlarda ara…",
+  "empty": "Henüz anahtar yok. Sağlayıcınızdan birini kopyalayın, sonra eklemek için Ctrl+V'ye basın.",
+  "emptyCommand": "Ya da bir terminalde: keys add -c",
+  "noMatches": "Eşleşen anahtar yok",
+  "loading": "Anahtarlık açılıyor…",
+  "listFailed": "Anahtarlık okunamadı: %1",
+  "copyFailed": "%1 kopyalanamadı: %2",
+  "copied": "%1 kopyalandı",
+  "clears": "%1 · 30 saniye içinde panodan çıkar",
+  "expired": "Süresi doldu",
+  "addTooltip": "Panodan anahtar ekle (Ctrl+V)",
+  "addCancel": "İptal (Esc)",
+  "addTitle": "Panodan yeni anahtar",
+  "addProjects": "Projeler, virgülle ayrılmış (isteğe bağlı)",
+  "addProvider": "Sağlayıcı (anahtardan tanınmadı)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Bilinmeyen sağlayıcı",
+  "addHint": "Enter kaydeder, ardından anahtar panodan ve geçmişinden silinir. Esc iptal eder.",
+  "notAKey": "Pano bir API anahtarı içermiyor. Önce bir anahtar kopyalayın.",
+  "clipboardEmpty": "Pano boş. Önce bir anahtar kopyalayın.",
+  "badProjects": "Projeler inkling veya my-app gibi adlardır, virgülle ayrılmalıdır",
+  "needProvider": "Sağlayıcıyı yazın, ör. DeepSeek",
+  "saveFailed": "Kaydedilemedi: %1",
+  "saved": "%1 kaydedildi",
+  "savedBody": "GNOME Keyring'de; panodan ve geçmişinden kaldırıldı",
+  "savedHistory": "Pano geçmişi kopyalarken kaydetti: Super+Ctrl+V ile açıp o girişi silin",
+  "searchCount": {
+    "one": "%1 anahtarda ara…",
+    "other": "%1 anahtarda ara…"
+  },
+  "pastedKey": "Anahtar gibi göründü, bu yüzden temizlendi. Ctrl+V panodaki anahtarı ekler.",
+  "expiresToday": "Bugün sona erer",
+  "expiresIn": {
+    "one": "%1 gün içinde sona erer",
+    "other": "%1 gün içinde sona erer"
+  },
+  "checking": "%1 soruluyor…",
+  "checkResult": "%1: %2",
+  "checkFailed": "%1 kontrol edilemedi",
+  "checkInvalid": "%1 reddetti",
+  "checkRefused": "%1 anahtarı değil, gönderilmedi",
+  "testTooltip": "%1 ile test et (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 anahtar reddedildi",
+    "other": "%1 anahtar reddedildi"
+  },
+  "metaExpired": {
+    "one": "%1 anahtarın süresi doldu",
+    "other": "%1 anahtarın süresi doldu"
+  },
+  "metaSoon": {
+    "one": "%1 anahtarın süresi yakında dolacak",
+    "other": "%1 anahtarın süresi yakında dolacak"
+  }
+}

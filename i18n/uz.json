@@ -1,0 +1,66 @@
+{
+  "tooltip": "API kalitlari",
+  "title": "API kalitlari",
+  "phrase1": "Sirlarni saqlaydi",
+  "phrase2": "Tokenlarni yashiradi",
+  "phrase3": "Kalitlar halqasini kuzatadi",
+  "phrase4": "Jim turadi",
+  "phrase5": "Hech narsani aylantirmaydi",
+  "phrase6": "Tortmalarni qulflaydi",
+  "phrase7": "Ochiq joyda yashiradi",
+  "phrase8": "Buyruq bilan unutadi",
+  "search": "Kalitlarni qidirish…",
+  "empty": "Hali kalit yo‘q. Provayderingizdan birini nusxalab, so‘ng Ctrl+V tugmasini bosing.",
+  "emptyCommand": "Yoki terminalda: keys add -c",
+  "noMatches": "Mos kalit topilmadi",
+  "loading": "Kalitlar halqasi ochilmoqda…",
+  "listFailed": "Kalitlar halqasini o‘qib bo‘lmadi: %1",
+  "copyFailed": "%1 nusxalanmadi: %2",
+  "copied": "%1 nusxalandi",
+  "clears": "%1 · 30 soniyadan so‘ng buferdan chiqadi",
+  "expired": "Muddati tugagan",
+  "addTooltip": "Buferdan kalit qo‘shish (Ctrl+V)",
+  "addCancel": "Bekor qilish (Esc)",
+  "addTitle": "Buferdagi yangi kalit",
+  "addProjects": "Loyihalar, vergul bilan ajratilgan (ixtiyoriy)",
+  "addProvider": "Provayder (kalitdan aniqlanmadi)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Noma’lum provayder",
+  "addHint": "Enter saqlaydi, so‘ng kalit buferdan va uning tarixidan chiqadi. Esc bekor qiladi.",
+  "notAKey": "Buferda API kalit yo‘q. Avval birini nusxalang.",
+  "clipboardEmpty": "Bufer bo‘sh. Avval kalitni nusxalang.",
+  "badProjects": "Loyihalar inkling yoki my-app kabi nomlar bo‘lib, vergul bilan ajratiladi",
+  "needProvider": "Provayderni kiriting, masalan DeepSeek",
+  "saveFailed": "Saqlab bo‘lmadi: %1",
+  "saved": "%1 saqlandi",
+  "savedBody": "GNOME Keyring’da, buferdan va uning tarixidan olib tashlandi",
+  "savedHistory": "Nusxalashda bufer tarixi uni qayd etdi: Super+Ctrl+V bilan oching va o‘sha yozuvni o‘chiring",
+  "searchCount": {
+    "one": "%1 ta kalit ichida qidirish…",
+    "other": "%1 ta kalit ichida qidirish…"
+  },
+  "pastedKey": "Bu kalitga o‘xshadi, shuning uchun tozalandi. Ctrl+V buferdagi kalitni qo‘shadi.",
+  "expiresToday": "Bugun muddati tugaydi",
+  "expiresIn": {
+    "one": "%1 kundan so‘ng muddati tugaydi",
+    "other": "%1 kundan so‘ng muddati tugaydi"
+  },
+  "checking": "%1 so‘ralmoqda…",
+  "checkResult": "%1: %2",
+  "checkFailed": "%1 tekshirib bo‘lmadi",
+  "checkInvalid": "%1 uni rad etdi",
+  "checkRefused": "%1 kaliti emas, yuborilmadi",
+  "testTooltip": "%1 bilan sinash (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 ta kalit rad etildi",
+    "other": "%1 ta kalit rad etildi"
+  },
+  "metaExpired": {
+    "one": "%1 ta kalitning muddati tugagan",
+    "other": "%1 ta kalitning muddati tugagan"
+  },
+  "metaSoon": {
+    "one": "%1 ta kalitning muddati tez orada tugaydi",
+    "other": "%1 ta kalitning muddati tez orada tugaydi"
+  }
+}

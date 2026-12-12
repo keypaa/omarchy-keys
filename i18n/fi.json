@@ -1,0 +1,66 @@
+{
+  "tooltip": "API-avaimet",
+  "title": "API-avaimet",
+  "phrase1": "Vartioi salaisuuksia",
+  "phrase2": "Peittää tunnukset",
+  "phrase3": "Valvoo avainnippua",
+  "phrase4": "Pysyy hiljaa",
+  "phrase5": "Ei kierrätä mitään",
+  "phrase6": "Lukitsee laatikot",
+  "phrase7": "Piilossa näkyvissä",
+  "phrase8": "Unohtaa käskystä",
+  "search": "Hae avaimia…",
+  "empty": "Ei avaimia vielä. Kopioi avain palveluntarjoajalta ja lisää se painamalla Ctrl+V.",
+  "emptyCommand": "Tai terminaalissa: keys add -c",
+  "noMatches": "Ei vastaavia avaimia",
+  "loading": "Avataan avainnippua…",
+  "listFailed": "Avainnipun lukeminen epäonnistui: %1",
+  "copyFailed": "Kohteen %1 kopiointi epäonnistui: %2",
+  "copied": "Kopioitu: %1",
+  "clears": "%1 · poistuu leikepöydältä 30 sekunnin kuluttua",
+  "expired": "Vanhentunut",
+  "addTooltip": "Lisää avain leikepöydältä (Ctrl+V)",
+  "addCancel": "Peru (Esc)",
+  "addTitle": "Uusi avain leikepöydältä",
+  "addProjects": "Projektit, pilkulla erotettuina (valinnainen)",
+  "addProvider": "Palveluntarjoaja (ei tunnistettu avaimesta)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Tuntematon palveluntarjoaja",
+  "addHint": "Return tallentaa avaimen, jonka jälkeen se poistuu leikepöydältä ja sen historiasta. Esc peruu.",
+  "notAKey": "Leikepöydällä ei ole API-avainta. Kopioi ensin avain.",
+  "clipboardEmpty": "Leikepöytä on tyhjä. Kopioi ensin avain.",
+  "badProjects": "Projektit ovat nimiä, kuten inkling tai my-app, pilkulla erotettuina",
+  "needProvider": "Kirjoita palveluntarjoaja, esim. DeepSeek",
+  "saveFailed": "Tallennus epäonnistui: %1",
+  "saved": "Tallennettu: %1",
+  "savedBody": "GNOME Keyringiin, ja poistettu leikepöydältä ja sen historiasta",
+  "savedHistory": "Leikepöydän historia tallensi avaimen kopioidessa: avaa se näppäimillä Super+Ctrl+V ja poista merkintä",
+  "searchCount": {
+    "one": "Hae %1 avaimesta…",
+    "other": "Hae %1 avaimesta…"
+  },
+  "pastedKey": "Se näytti avaimelta, joten se tyhjennettiin. Ctrl+V lisää leikepöydän avaimen.",
+  "expiresToday": "Vanhenee tänään",
+  "expiresIn": {
+    "one": "Vanhenee %1 päivän kuluttua",
+    "other": "Vanhenee %1 päivän kuluttua"
+  },
+  "checking": "Kysytään: %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Kohdetta %1 ei voitu tarkistaa",
+  "checkInvalid": "%1 hylkäsi avaimen",
+  "checkRefused": "Ei %1-avain, ei lähetetty",
+  "testTooltip": "Testaa palvelulla %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 avain hylätty",
+    "other": "%1 avainta hylätty"
+  },
+  "metaExpired": {
+    "one": "%1 avain vanhentunut",
+    "other": "%1 avainta vanhentunut"
+  },
+  "metaSoon": {
+    "one": "%1 avain vanhenee pian",
+    "other": "%1 avainta vanhenee pian"
+  }
+}

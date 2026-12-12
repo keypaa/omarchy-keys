@@ -1,0 +1,71 @@
+{
+  "tooltip": "Chaves de API",
+  "title": "Chaves de API",
+  "phrase1": "Guardando segredos",
+  "phrase2": "Ocultando tokens",
+  "phrase3": "Vigiando o chaveiro",
+  "phrase4": "Guardando silêncio",
+  "phrase5": "Não rotaciona nada",
+  "phrase6": "Trancando gavetas",
+  "phrase7": "Escondida à vista de todos",
+  "phrase8": "Esquecendo na hora certa",
+  "search": "Pesquisar chaves…",
+  "empty": "Ainda sem chaves. Copie uma do seu fornecedor e depois prima Ctrl+V para a adicionar.",
+  "emptyCommand": "Ou num terminal: keys add -c",
+  "noMatches": "Nenhuma chave corresponde",
+  "loading": "A abrir o chaveiro…",
+  "listFailed": "Não foi possível ler o chaveiro: %1",
+  "copyFailed": "Não foi possível copiar %1: %2",
+  "copied": "Copiada %1",
+  "clears": "%1 · sai da área de transferência em 30 segundos",
+  "expired": "Expirada",
+  "addTooltip": "Adicionar uma chave da área de transferência (Ctrl+V)",
+  "addCancel": "Cancelar (Esc)",
+  "addTitle": "Nova chave da área de transferência",
+  "addProjects": "Projetos, separados por vírgulas (opcional)",
+  "addProvider": "Fornecedor (não reconhecido pela chave)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Fornecedor desconhecido",
+  "addHint": "Enter guarda-a; depois a chave sai da área de transferência e do histórico. Esc cancela.",
+  "notAKey": "A área de transferência não tem uma chave API. Copie uma primeiro.",
+  "clipboardEmpty": "A área de transferência está vazia. Copie uma chave primeiro.",
+  "badProjects": "Os projetos são nomes como inkling ou my-app, separados por vírgulas",
+  "needProvider": "Escreva o fornecedor, por exemplo DeepSeek",
+  "saveFailed": "Não foi possível guardar: %1",
+  "saved": "%1 guardada",
+  "savedBody": "No GNOME Keyring, e removida da área de transferência e do histórico",
+  "savedHistory": "O histórico da área de transferência registou-a ao copiar: abra-o com Super+Ctrl+V e apague essa entrada",
+  "searchCount": {
+    "one": "Pesquisar em %1 chave…",
+    "many": "Pesquisar em %1 chaves…",
+    "other": "Pesquisar em %1 chaves…"
+  },
+  "pastedKey": "Parecia uma chave, por isso foi apagada. Ctrl+V adiciona a chave da área de transferência.",
+  "expiresToday": "Expira hoje",
+  "expiresIn": {
+    "one": "Expira em %1 dia",
+    "many": "Expira em %1 dias",
+    "other": "Expira em %1 dias"
+  },
+  "checking": "A perguntar a %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Não foi possível verificar %1",
+  "checkInvalid": "%1 recusou-a",
+  "checkRefused": "Não é uma chave %1, não foi enviada",
+  "testTooltip": "Testar com %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 chave recusada",
+    "many": "%1 chaves recusadas",
+    "other": "%1 chaves recusadas"
+  },
+  "metaExpired": {
+    "one": "%1 chave expirada",
+    "many": "%1 chaves expiradas",
+    "other": "%1 chaves expiradas"
+  },
+  "metaSoon": {
+    "one": "%1 chave a expirar",
+    "many": "%1 chaves a expirar",
+    "other": "%1 chaves a expirar"
+  }
+}

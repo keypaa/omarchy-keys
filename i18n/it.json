@@ -1,0 +1,71 @@
+{
+  "tooltip": "Chiavi API",
+  "title": "Chiavi API",
+  "phrase1": "Custodisce i segreti",
+  "phrase2": "Nasconde i token",
+  "phrase3": "Veglia sul portachiavi",
+  "phrase4": "Resta in silenzio",
+  "phrase5": "Non ruota nulla",
+  "phrase6": "Chiude i cassetti",
+  "phrase7": "Nascosta in piena vista",
+  "phrase8": "Dimentica a comando",
+  "search": "Cerca chiavi…",
+  "empty": "Nessuna chiave. Copiane una dal tuo provider, poi premi Ctrl+V per aggiungerla.",
+  "emptyCommand": "Oppure in un terminale: keys add -c",
+  "noMatches": "Nessuna chiave corrispondente",
+  "loading": "Apertura del portachiavi…",
+  "listFailed": "Impossibile leggere il portachiavi: %1",
+  "copyFailed": "Impossibile copiare %1: %2",
+  "copied": "Copiata %1",
+  "clears": "%1 · esce dagli appunti tra 30 secondi",
+  "expired": "Scaduta",
+  "addTooltip": "Aggiungi una chiave dagli appunti (Ctrl+V)",
+  "addCancel": "Annulla (Esc)",
+  "addTitle": "Nuova chiave dagli appunti",
+  "addProjects": "Progetti, separati da virgole (facoltativo)",
+  "addProvider": "Provider (non riconosciuto dalla chiave)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Provider sconosciuto",
+  "addHint": "Invio la salva, poi la chiave esce dagli appunti e dalla loro cronologia. Esc annulla.",
+  "notAKey": "Gli appunti non contengono una chiave API. Copiane prima una.",
+  "clipboardEmpty": "Gli appunti sono vuoti. Copia prima una chiave.",
+  "badProjects": "I progetti sono nomi come inkling o my-app, separati da virgole",
+  "needProvider": "Scrivi il provider, ad esempio DeepSeek",
+  "saveFailed": "Salvataggio non riuscito: %1",
+  "saved": "Salvata %1",
+  "savedBody": "In GNOME Keyring, e rimossa da appunti e cronologia",
+  "savedHistory": "La cronologia degli appunti l'ha registrata quando l'hai copiata: aprila con Super+Ctrl+V ed elimina quella voce",
+  "searchCount": {
+    "one": "Cerca in %1 chiave…",
+    "many": "Cerca in %1 chiavi…",
+    "other": "Cerca in %1 chiavi…"
+  },
+  "pastedKey": "Sembrava una chiave, quindi è stata cancellata. Ctrl+V aggiunge la chiave negli appunti.",
+  "expiresToday": "Scade oggi",
+  "expiresIn": {
+    "one": "Scade tra %1 giorno",
+    "many": "Scade tra %1 giorni",
+    "other": "Scade tra %1 giorni"
+  },
+  "checking": "Richiesta a %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Impossibile verificare %1",
+  "checkInvalid": "Rifiutata da %1",
+  "checkRefused": "Non è una chiave %1, non inviata",
+  "testTooltip": "Prova con %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 chiave rifiutata",
+    "many": "%1 chiavi rifiutate",
+    "other": "%1 chiavi rifiutate"
+  },
+  "metaExpired": {
+    "one": "%1 chiave scaduta",
+    "many": "%1 chiavi scadute",
+    "other": "%1 chiavi scadute"
+  },
+  "metaSoon": {
+    "one": "%1 chiave in scadenza",
+    "many": "%1 chiavi in scadenza",
+    "other": "%1 chiavi in scadenza"
+  }
+}

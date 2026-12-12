@@ -136,6 +136,14 @@ the way Omarchy links its own), or `--project` into one repo.
 - Expiry reminders, a daily systemd user timer, with `keys remind off`.
 - Panel: Ctrl+T to test, ✓ and credit under keys, "expires in N days".
 
+### v3.1.0: at a glance (shipped)
+
+- Replacing a key (`add --force`) keeps its provider, projects and variable.
+- `keys check` records the expiry a provider reports (GitHub).
+- Panel redesigned on Omarchy's list-panel pattern: narrower, two-line rows,
+  attention first, a header that counts what needs it, a test button.
+- The panel in Omarchy's languages.
+
 ## Later
 
 - Switch to a `forget(text)` IPC method on Omarchy's clipboard manager once
@@ -144,5 +152,7 @@ the way Omarchy links its own), or `--project` into one repo.
   https://github.com/omacom/omarchy/discussions/22979 (related:
   omacom/omarchy#22778, #22788, #22567, discussion #17993).
 
+- A mark on the bar icon when a key is refused or expired (off with
+  reminders).
 - More providers in `keys check` as they publish a read-only key endpoint
   (Exa only has one for admin keys today).

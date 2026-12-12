@@ -1,0 +1,66 @@
+{
+  "tooltip": "Funguo za API",
+  "title": "Funguo za API",
+  "phrase1": "Kulinda siri",
+  "phrase2": "Kuficha tokeni",
+  "phrase3": "Kulinda keyring",
+  "phrase4": "Kimya kimya",
+  "phrase5": "Hakuna kinachobadilishwa",
+  "phrase6": "Kufunga droo",
+  "phrase7": "Kujificha waziwazi",
+  "phrase8": "Husahau kwa amri",
+  "search": "Tafuta funguo…",
+  "empty": "Bado hakuna funguo. Nakili moja kutoka kwa mtoa huduma wako, kisha bonyeza Ctrl+V ili kuiongeza.",
+  "emptyCommand": "Au kwenye terminal: keys add -c",
+  "noMatches": "Hakuna funguo zinazolingana",
+  "loading": "Inafungua keyring…",
+  "listFailed": "Imeshindwa kusoma keyring: %1",
+  "copyFailed": "Imeshindwa kunakili %1: %2",
+  "copied": "Imenakiliwa %1",
+  "clears": "%1 · itatoka kwenye ubao wa kunakili baada ya sekunde 30",
+  "expired": "Imeisha muda",
+  "addTooltip": "Ongeza funguo kutoka ubao wa kunakili (Ctrl+V)",
+  "addCancel": "Ghairi (Esc)",
+  "addTitle": "Funguo mpya kutoka ubao wa kunakili",
+  "addProjects": "Miradi, zilizotenganishwa kwa koma (si lazima)",
+  "addProvider": "Mtoa huduma (hajatambuliwa kutoka kwenye funguo)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Mtoa huduma asiyejulikana",
+  "addHint": "Enter inaihifadhi, kisha funguo inatoka kwenye ubao wa kunakili na historia yake. Esc inaghairi.",
+  "notAKey": "Ubao wa kunakili hauna funguo ya API. Nakili kwanza.",
+  "clipboardEmpty": "Ubao wa kunakili ni tupu. Nakili funguo kwanza.",
+  "badProjects": "Miradi ni majina kama inkling au my-app, yametenganishwa kwa koma",
+  "needProvider": "Andika mtoa huduma, k.m. DeepSeek",
+  "saveFailed": "Imeshindwa kuhifadhi: %1",
+  "saved": "Imehifadhiwa %1",
+  "savedBody": "Kwenye GNOME Keyring, na imeondolewa kwenye ubao wa kunakili na historia yake",
+  "savedHistory": "Historia ya ubao wa kunakili iliirekodi ulipoinakili: ifungue kwa Super+Ctrl+V na ufute ingizo hilo",
+  "searchCount": {
+    "one": "Tafuta funguo %1…",
+    "other": "Tafuta funguo %1…"
+  },
+  "pastedKey": "Ilionekana kama funguo, kwa hiyo ilifutwa. Ctrl+V huongeza funguo iliyo kwenye ubao wa kunakili.",
+  "expiresToday": "Inaisha leo",
+  "expiresIn": {
+    "one": "Inaisha baada ya siku %1",
+    "other": "Inaisha baada ya siku %1"
+  },
+  "checking": "Inamuuliza %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Imeshindwa kukagua %1",
+  "checkInvalid": "%1 imeikataa",
+  "checkRefused": "Si funguo ya %1, haikutumwa",
+  "testTooltip": "Jaribu na %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "Funguo %1 imekataliwa",
+    "other": "Funguo %1 zimekataliwa"
+  },
+  "metaExpired": {
+    "one": "Funguo %1 imeisha muda",
+    "other": "Funguo %1 zimeisha muda"
+  },
+  "metaSoon": {
+    "one": "Funguo %1 inakaribia kuisha",
+    "other": "Funguo %1 zinakaribia kuisha"
+  }
+}

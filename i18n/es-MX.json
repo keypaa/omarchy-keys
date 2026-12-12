@@ -1,0 +1,71 @@
+{
+  "tooltip": "Claves API",
+  "title": "Claves API",
+  "phrase1": "Guardando secretos",
+  "phrase2": "Ocultando tokens",
+  "phrase3": "Cuidando el llavero",
+  "phrase4": "Guardando silencio",
+  "phrase5": "Sin rotar nada",
+  "phrase6": "Cerrando cajones",
+  "phrase7": "Escondidas a la vista",
+  "phrase8": "Olvidando a la orden",
+  "search": "Buscar claves…",
+  "empty": "Aún no hay claves. Copia una de tu proveedor y luego presiona Ctrl+V para agregarla.",
+  "emptyCommand": "O en una terminal: keys add -c",
+  "noMatches": "No hay claves que coincidan",
+  "loading": "Abriendo el llavero…",
+  "listFailed": "No se pudo leer el llavero: %1",
+  "copyFailed": "No se pudo copiar %1: %2",
+  "copied": "Se copió %1",
+  "clears": "%1 · sale del portapapeles en 30 segundos",
+  "expired": "Vencida",
+  "addTooltip": "Agregar una clave desde el portapapeles (Ctrl+V)",
+  "addCancel": "Cancelar (Esc)",
+  "addTitle": "Nueva clave desde el portapapeles",
+  "addProjects": "Proyectos, separados por comas (opcional)",
+  "addProvider": "Proveedor (no reconocido por la clave)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Proveedor desconocido",
+  "addHint": "Enter la guarda y luego la clave sale del portapapeles y de su historial. Esc cancela.",
+  "notAKey": "El portapapeles no tiene una clave API. Copia una primero.",
+  "clipboardEmpty": "El portapapeles está vacío. Copia una clave primero.",
+  "badProjects": "Los proyectos son nombres como inkling o mi-app, separados por comas",
+  "needProvider": "Escribe el proveedor, por ejemplo DeepSeek",
+  "saveFailed": "No se pudo guardar: %1",
+  "saved": "Se guardó %1",
+  "savedBody": "En GNOME Keyring, y eliminada del portapapeles y de su historial",
+  "savedHistory": "El historial del portapapeles la registró al copiarla: ábrelo con Super+Ctrl+V y borra esa entrada",
+  "searchCount": {
+    "one": "Buscar en %1 clave…",
+    "many": "Buscar en %1 claves…",
+    "other": "Buscar en %1 claves…"
+  },
+  "pastedKey": "Parecía una clave, así que se borró. Ctrl+V agrega la clave del portapapeles.",
+  "expiresToday": "Vence hoy",
+  "expiresIn": {
+    "one": "Vence en %1 día",
+    "many": "Vence en %1 días",
+    "other": "Vence en %1 días"
+  },
+  "checking": "Consultando a %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "No se pudo verificar %1",
+  "checkInvalid": "%1 la rechazó",
+  "checkRefused": "No es una clave de %1, no se envió",
+  "testTooltip": "Probar con %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 clave rechazada",
+    "many": "%1 claves rechazadas",
+    "other": "%1 claves rechazadas"
+  },
+  "metaExpired": {
+    "one": "%1 clave vencida",
+    "many": "%1 claves vencidas",
+    "other": "%1 claves vencidas"
+  },
+  "metaSoon": {
+    "one": "%1 clave por vencer",
+    "many": "%1 claves por vencer",
+    "other": "%1 claves por vencer"
+  }
+}

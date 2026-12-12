@@ -1,0 +1,61 @@
+{
+  "tooltip": "API 密钥",
+  "title": "API 密钥",
+  "phrase1": "守护机密",
+  "phrase2": "隐藏令牌",
+  "phrase3": "看管钥匙环",
+  "phrase4": "保持沉默",
+  "phrase5": "从不轮换",
+  "phrase6": "锁上抽屉",
+  "phrase7": "大隐于市",
+  "phrase8": "随叫随忘",
+  "search": "搜索密钥…",
+  "empty": "还没有密钥。从服务商复制一个，然后按 Ctrl+V 添加。",
+  "emptyCommand": "或在终端中运行：keys add -c",
+  "noMatches": "没有匹配的密钥",
+  "loading": "正在打开钥匙环…",
+  "listFailed": "无法读取钥匙环：%1",
+  "copyFailed": "无法复制 %1：%2",
+  "copied": "已复制 %1",
+  "clears": "%1 · 30 秒后从剪贴板移除",
+  "expired": "已过期",
+  "addTooltip": "从剪贴板添加密钥 (Ctrl+V)",
+  "addCancel": "取消 (Esc)",
+  "addTitle": "从剪贴板新建密钥",
+  "addProjects": "项目，用逗号分隔（可选）",
+  "addProvider": "服务商（无法从密钥识别）",
+  "addAs": "%1 · %2",
+  "unknownProvider": "未知服务商",
+  "addHint": "按 Enter 保存，密钥随即从剪贴板及其历史中移除。按 Esc 取消。",
+  "notAKey": "剪贴板中没有 API 密钥。请先复制一个。",
+  "clipboardEmpty": "剪贴板为空。请先复制一个密钥。",
+  "badProjects": "项目名称如 inkling 或 my-app，用逗号分隔",
+  "needProvider": "输入服务商，例如 DeepSeek",
+  "saveFailed": "保存失败：%1",
+  "saved": "已保存 %1",
+  "savedBody": "已存入 GNOME Keyring，并已从剪贴板及其历史中移除",
+  "savedHistory": "复制时剪贴板历史已记录它：用 Super+Ctrl+V 打开并删除该条目",
+  "searchCount": {
+    "other": "在 %1 个密钥中搜索…"
+  },
+  "pastedKey": "看起来像密钥，已清除。Ctrl+V 可添加剪贴板中的密钥。",
+  "expiresToday": "今天到期",
+  "expiresIn": {
+    "other": "%1 天后到期"
+  },
+  "checking": "正在询问 %1…",
+  "checkResult": "%1：%2",
+  "checkFailed": "无法检查 %1",
+  "checkInvalid": "%1 拒绝了该密钥",
+  "checkRefused": "不是 %1 密钥，未发送",
+  "testTooltip": "用 %1 测试 (Ctrl+T)",
+  "metaInvalid": {
+    "other": "%1 个密钥被拒绝"
+  },
+  "metaExpired": {
+    "other": "%1 个密钥已过期"
+  },
+  "metaSoon": {
+    "other": "%1 个密钥即将过期"
+  }
+}

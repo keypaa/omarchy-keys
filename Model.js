@@ -26,7 +26,8 @@ function parseEntries(text) {
       hint: displayHint(raw.hint),
       expires: /^\d{4}-\d{2}-\d{2}$/.test(field(raw.expires)) ? raw.expires : "",
       expiry: ["", "ok", "soon", "expired"].indexOf(raw.expiry) >= 0 ? raw.expiry : "",
-      check: parseCheck(raw.check)
+      check: parseCheck(raw.check),
+      checkable: raw.checkable === true
     })
   }
   return out
@@ -61,6 +62,40 @@ function daysLeft(expires, today) {
   return Math.round((end - now) / 86400000)
 }
 
+// What needs the user's attention on a key, most serious first:
+// {kind: "invalid"|"refused"|"expired"|"today"|"soon"|"", days}.
+var SOON_DAYS = 14
+function attention(entry, today) {
+  var days = daysLeft(entry.expires, today)
+  if (entry.check && entry.check.status === "invalid") return { kind: "invalid", days: days }
+  if (entry.check && entry.check.status === "refused") return { kind: "refused", days: days }
+  if (days !== null && days < 0) return { kind: "expired", days: days }
+  if (days === 0) return { kind: "today", days: 0 }
+  if (days !== null && days <= SOON_DAYS) return { kind: "soon", days: days }
+  return { kind: "", days: days }
+}
+
+// For the header: how many keys need attention, by kind.
+function summary(entries, today) {
+  var out = { invalid: 0, expired: 0, soon: 0 }
+  for (var i = 0; i < entries.length; i++) {
+    var k = attention(entries[i], today).kind
+    if (k === "invalid" || k === "refused") out.invalid++
+    else if (k === "expired") out.expired++
+    else if (k === "today" || k === "soon") out.soon++
+  }
+  return out
+}
+
+// The list with keys that need attention first, most serious first; the
+// rest keep their order.
+var ATTENTION_RANK = { invalid: 0, refused: 0, expired: 1, today: 2, soon: 3, "": 4 }
+function byAttention(entries, today) {
+  return entries.map(function(e, i) { return { e: e, i: i, r: ATTENTION_RANK[attention(e, today).kind] } })
+    .sort(function(a, b) { return a.r - b.r || a.i - b.i })
+    .map(function(x) { return x.e })
+}
+
 // keys >= 1.1 sends a `projects` list; 1.0 sent one `project` string.
 function projects(raw) {
   var list = Array.isArray(raw.projects) ? raw.projects : field(raw.project).split(",")
@@ -73,9 +108,9 @@ function projects(raw) {
 }
 
 // What a row says under the name: "OpenRouter · inkling, detector".
-function subtitle(entry) {
+function subtitle(entry, withoutProvider) {
   var parts = []
-  if (entry.provider) parts.push(entry.provider)
+  if (entry.provider && !withoutProvider) parts.push(entry.provider)
   if (entry.projects.length) parts.push(entry.projects.join(", "))
   // A key its provider accepted at the last `keys check`: ✓ and what it said.
   if (entry.check && entry.check.status === "ok") parts.push("✓ " + (entry.check.detail || "works"))
@@ -230,5 +265,6 @@ if (typeof module !== "undefined") {
                      moveSelection: moveSelection, localPath: localPath, parseSniff: parseSniff,
                      cleanProjects: cleanProjects, cleanProvider: cleanProvider, addCommand: addCommand,
                      savedName: savedName, displayHint: displayHint, looksLikeKey: looksLikeKey,
-                     parseCheck: parseCheck, parseCheckResult: parseCheckResult, daysLeft: daysLeft }
+                     parseCheck: parseCheck, parseCheckResult: parseCheckResult, daysLeft: daysLeft,
+                     attention: attention, summary: summary, byAttention: byAttention }
 }

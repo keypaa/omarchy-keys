@@ -1,0 +1,71 @@
+{
+  "tooltip": "Chei API",
+  "title": "Chei API",
+  "phrase1": "Păzește secrete",
+  "phrase2": "Ascunde token-uri",
+  "phrase3": "Veghează trusa de chei",
+  "phrase4": "Stă tăcut",
+  "phrase5": "Nu rotește nimic",
+  "phrase6": "Încuie sertarele",
+  "phrase7": "Ascunsă la vedere",
+  "phrase8": "Uită la comandă",
+  "search": "Caută chei…",
+  "empty": "Nicio cheie încă. Copiază una de la furnizor, apoi apasă Ctrl+V ca s-o adaugi.",
+  "emptyCommand": "Sau într-un terminal: keys add -c",
+  "noMatches": "Nicio cheie potrivită",
+  "loading": "Se deschide trusa de chei…",
+  "listFailed": "Nu s-a putut citi trusa de chei: %1",
+  "copyFailed": "Nu s-a putut copia %1: %2",
+  "copied": "%1 copiată",
+  "clears": "%1 · iese din clipboard în 30 de secunde",
+  "expired": "Expirată",
+  "addTooltip": "Adaugă o cheie din clipboard (Ctrl+V)",
+  "addCancel": "Anulează (Esc)",
+  "addTitle": "Cheie nouă din clipboard",
+  "addProjects": "Proiecte, separate prin virgulă (opțional)",
+  "addProvider": "Furnizor (nu a fost recunoscut din cheie)",
+  "addAs": "%1 · %2",
+  "unknownProvider": "Furnizor necunoscut",
+  "addHint": "Enter o salvează, apoi cheia iese din clipboard și din istoricul lui. Esc anulează.",
+  "notAKey": "Clipboardul nu conține o cheie API. Copiază mai întâi una.",
+  "clipboardEmpty": "Clipboardul este gol. Copiază mai întâi o cheie.",
+  "badProjects": "Proiectele sunt nume ca inkling sau my-app, separate prin virgulă",
+  "needProvider": "Scrie furnizorul, de ex. DeepSeek",
+  "saveFailed": "Nu s-a putut salva: %1",
+  "saved": "%1 salvată",
+  "savedBody": "În GNOME Keyring și scoasă din clipboard și din istoric",
+  "savedHistory": "Istoricul clipboardului a înregistrat-o când ai copiat-o: deschide-l cu Super+Ctrl+V și șterge intrarea",
+  "searchCount": {
+    "one": "Caută în %1 cheie…",
+    "few": "Caută în %1 chei…",
+    "other": "Caută în %1 de chei…"
+  },
+  "pastedKey": "Arăta a cheie, așa că a fost ștearsă. Ctrl+V adaugă cheia din clipboard.",
+  "expiresToday": "Expiră azi",
+  "expiresIn": {
+    "one": "Expiră în %1 zi",
+    "few": "Expiră în %1 zile",
+    "other": "Expiră în %1 de zile"
+  },
+  "checking": "Se întreabă %1…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Nu s-a putut verifica %1",
+  "checkInvalid": "%1 a refuzat-o",
+  "checkRefused": "Nu e o cheie %1, nu a fost trimisă",
+  "testTooltip": "Testează cu %1 (Ctrl+T)",
+  "metaInvalid": {
+    "one": "%1 cheie refuzată",
+    "few": "%1 chei refuzate",
+    "other": "%1 de chei refuzate"
+  },
+  "metaExpired": {
+    "one": "%1 cheie expirată",
+    "few": "%1 chei expirate",
+    "other": "%1 de chei expirate"
+  },
+  "metaSoon": {
+    "one": "%1 cheie expiră curând",
+    "few": "%1 chei expiră curând",
+    "other": "%1 de chei expiră curând"
+  }
+}
