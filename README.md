@@ -4,14 +4,16 @@
 
 **Your API keys, one keystroke away, and never in a plaintext file.**
 
-Most providers show an API key once, at creation. `keys` saves it then, in
-GNOME Keyring, and from then on it is:
+Most providers show an API key once, at creation. Copy it, press Ctrl+V in
+the panel (or run `keys add -c`), and `keys` saves it in GNOME Keyring,
+recognising the provider. From then on it is:
 
 - **copied** from a bar panel on Omarchy: Super+Ctrl+Alt+K, type a few
   letters, Enter. The clipboard clears itself 30 seconds later;
 - **injected** into a command: `keys run inkling -- python train.py`;
 - **written** into a `.env` when a tool insists on one, `0600` and never
-  where git would commit it.
+  where git would commit it;
+- **used by coding agents** without them ever seeing it (`keys skill install`).
 
 ```console
 $ keys list
@@ -45,6 +47,8 @@ For the hotkey, add to `~/.config/hypr/bindings.lua`:
 
 ```lua
 o.bind("SUPER + CTRL + ALT + K", "API keys", { panel = "keypaa.keys" })
+-- optional: save the key you just copied, in one keystroke
+o.bind("SUPER + CTRL + ALT + SHIFT + K", "Save copied API key", "omarchy-shell keypaa.keys add")
 ```
 
 ## Save and copy keys
@@ -85,8 +89,19 @@ secret.
 
 Click the key icon or press Super+Ctrl+Alt+K, then type to fuzzy-search by
 name, provider, project or variable. ↑/↓ (or Ctrl+J/K) choose, Enter copies,
-Esc clears the search and then closes. The panel never sees a secret: it
-lists keys through `keys list --json` and copies through `keys copy`.
+Esc clears the search and then closes.
+
+To save a key you've just copied on a provider's site, press Ctrl+V in the
+panel or click +. The panel shows the key as it will be listed (name,
+provider, variable, masked hint); type projects if you like, then Enter. The
+clipboard is emptied afterwards, and if Omarchy's clipboard history recorded
+the key when you copied it, a notification says how to delete it there.
+Paste never reaches the search line, so a key can't land there in plain text.
+
+The panel never sees a secret: it lists keys through `keys list --json`,
+copies through `keys copy`, asks `keys _sniff` only for the provider and
+masked hint of what's on the clipboard, and saves through
+`keys add --from-clipboard`, which reads the clipboard itself.
 
 ## Run a command with keys
 

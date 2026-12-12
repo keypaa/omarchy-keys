@@ -83,4 +83,30 @@ test("localPath", () => {
   assert.strictEqual(M.localPath("file:///home/u/My%20Work/bin/keys"), "/home/u/My Work/bin/keys")
 })
 
+test("parseSniff: hint and shape only, validated", () => {
+  const ok = M.parseSniff('{"ok": true, "provider": "OpenRouter", "hint": "sk-…a3f2", "name": "openrouter", "var": "OPENROUTER_API_KEY"}')
+  assert.deepStrictEqual(ok, { ok: true, provider: "OpenRouter", name: "openrouter", variable: "OPENROUTER_API_KEY", hint: "sk-…a3f2" })
+  assert.deepStrictEqual(M.parseSniff('{"ok": false, "reason": "not-a-key"}'), { ok: false, reason: "not-a-key" })
+  assert.deepStrictEqual(M.parseSniff('{"ok": false, "reason": "<b>x</b>"}'), { ok: false, reason: "empty" })
+  assert.strictEqual(M.parseSniff('{"ok": true, "hint": "a whole secret that is far too long"}'), null)
+  assert.strictEqual(M.parseSniff("nope"), null)
+  assert.strictEqual(M.parseSniff('{"ok": true, "provider": "<img src=x>", "hint": "sk-…a3f2"}').provider, "")
+})
+
+test("addCommand: projects for a known provider, a provider otherwise", () => {
+  const known = { provider: "OpenRouter", hint: "sk-…a3f2" }
+  assert.deepStrictEqual(M.addCommand("/k", known, ""), ["/k", "add", "--from-clipboard", "--expect-hint", "sk-…a3f2"])
+  assert.deepStrictEqual(M.addCommand("/k", known, " inkling, detector "),
+    ["/k", "add", "--from-clipboard", "--expect-hint", "sk-…a3f2", "--project", "inkling,detector"])
+  assert.strictEqual(M.addCommand("/k", known, "in;rm -rf"), null)
+  const unknown = { provider: "", hint: "sk-…a3f2" }
+  assert.strictEqual(M.addCommand("/k", unknown, ""), null)
+  assert.deepStrictEqual(M.addCommand("/k", unknown, "DeepSeek").slice(-2), ["--provider", "DeepSeek"])
+})
+
+test("savedName", () => {
+  assert.strictEqual(M.savedName("Added openrouter-2: OpenRouter (recognised from the key), sk-…a3f2\n"), "openrouter-2")
+  assert.strictEqual(M.savedName("something else"), "")
+})
+
 console.log(`${passed} passed`)

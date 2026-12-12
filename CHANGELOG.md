@@ -4,6 +4,28 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.5.0] - 2026-12-12
+
+### Added
+
+- The panel opens with the header of Omarchy's own panels: the key icon, a
+  title, a phrase that changes every few seconds ("Guarding secrets",
+  "Rotating nothing", …), and the key count.
+- Save the copied key from the panel: Ctrl+V or +. It shows the key as it
+  will be listed (name, provider, variable, masked hint) and takes optional
+  projects, or the provider when the key's prefix doesn't say. Enter saves
+  through `keys add --from-clipboard`; the clipboard is emptied, and a
+  notification says if the clipboard history recorded the key.
+- `omarchy-shell keypaa.keys add` opens the panel straight on saving, for a
+  hotkey of its own.
+
+### Security
+
+- Paste never reaches the search line, where a key would show in plain text.
+- The panel still never holds a secret: `keys _sniff` gives it the provider
+  and the masked hint only, and `--expect-hint` makes the save refuse if the
+  clipboard changed after the panel looked.
+
 ## [2.4.0] - 2026-12-12
 
 ### Added
@@ -139,6 +161,7 @@ All notable changes to `keys`. The format follows
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[2.5.0]: https://github.com/keypaa/keys/releases/tag/v2.5.0
 [2.4.0]: https://github.com/keypaa/keys/releases/tag/v2.4.0
 [2.3.0]: https://github.com/keypaa/keys/releases/tag/v2.3.0
 [2.2.0]: https://github.com/keypaa/keys/releases/tag/v2.2.0

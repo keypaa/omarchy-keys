@@ -102,7 +102,7 @@ Pi, Gemini, Hermes) to use keys: discover with `keys vars`, wire with
 for a key in the chat. User-wide (linked into every harness's skills folder,
 the way Omarchy links its own), or `--project` into one repo.
 
-### v2.5.0: panel
+### v2.5.0: panel (shipped)
 
 - The hero header of Omarchy's own panels, with rotating phrases.
 - A `+` that saves the key on the clipboard. The panel shows only the

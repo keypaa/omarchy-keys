@@ -112,6 +112,67 @@ function moveSelection(index, delta, count) {
   return Math.max(0, Math.min(count - 1, index + delta))
 }
 
+// ---- Saving the copied key.
+//
+// `keys _sniff` says what the clipboard holds as a would-be key: provider,
+// suggested name, variable, masked hint. Never the key: the panel doesn't
+// hold secrets, and `keys add -c` reads the clipboard itself.
+function parseSniff(text) {
+  var data
+  try { data = JSON.parse(String(text || "")) } catch (e) { return null }
+  if (!data || typeof data !== "object") return null
+  if (data.ok !== true) {
+    return { ok: false, reason: data.reason === "not-a-key" ? "not-a-key" : "empty" }
+  }
+  var hint = field(data.hint)
+  if (!/^[^\s]{1,12}$/.test(hint)) return null
+  var provider = field(data.provider)
+  return {
+    ok: true,
+    provider: /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,31}$/.test(provider) ? provider : "",
+    name: /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(field(data.name)) ? data.name : "",
+    variable: /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(field(data["var"])) ? data["var"] : "",
+    hint: hint
+  }
+}
+
+// What the user typed in the save form, cleaned: comma-separated tags for
+// projects, or a provider name. Returns null when it can't be valid, so the
+// panel says so before running anything.
+function cleanProjects(text) {
+  var tags = String(text || "").split(/[,\s]+/).filter(function(t) { return t !== "" })
+  for (var i = 0; i < tags.length; i++)
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(tags[i])) return null
+  return tags.join(",")
+}
+
+function cleanProvider(text) {
+  var p = String(text || "").trim()
+  return /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,31}$/.test(p) ? p : null
+}
+
+// The argv for saving. --expect-hint makes `keys` refuse if the clipboard
+// changed since it was sniffed, so what's saved is what the panel showed.
+function addCommand(bin, sniff, input) {
+  var argv = [bin, "add", "--from-clipboard", "--expect-hint", sniff.hint]
+  if (!sniff.provider) {
+    var provider = cleanProvider(input)
+    if (provider === null) return null
+    argv.push("--provider", provider)
+  } else {
+    var tags = cleanProjects(input)
+    if (tags === null) return null
+    if (tags !== "") argv.push("--project", tags)
+  }
+  return argv
+}
+
+// "Added openrouter: OpenRouter …" -> "openrouter"
+function savedName(stdout) {
+  var m = /^(?:Added|Replaced) ([A-Za-z0-9][A-Za-z0-9._-]{0,63}):/m.exec(String(stdout || ""))
+  return m ? m[1] : ""
+}
+
 // The local path of a file in this plugin, from Qt.resolvedUrl's file:// URL.
 function localPath(url) {
   return decodeURIComponent(String(url).replace(/^file:\/\//, ""))
@@ -119,5 +180,7 @@ function localPath(url) {
 
 if (typeof module !== "undefined") {
   module.exports = { parseEntries: parseEntries, fuzzyScore: fuzzyScore, filter: filter, subtitle: subtitle,
-                     moveSelection: moveSelection, localPath: localPath }
+                     moveSelection: moveSelection, localPath: localPath, parseSniff: parseSniff,
+                     cleanProjects: cleanProjects, cleanProvider: cleanProvider, addCommand: addCommand,
+                     savedName: savedName }
 }

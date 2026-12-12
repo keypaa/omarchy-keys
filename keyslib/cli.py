@@ -468,6 +468,8 @@ def sniff():
         secret = sysclip.read()
     except KeysError as e:
         return {"ok": False, "reason": "empty", "message": str(e)}
+    if not secret:
+        return {"ok": False, "reason": "empty"}
     if not detect.looks_like_key(secret):
         return {"ok": False, "reason": "not-a-key"}
     provider = detect.provider_for(secret) or ""

@@ -221,6 +221,10 @@ class SniffTest(unittest.TestCase):
                                 "name": "openrouter", "var": "OPENROUTER_API_KEY"})
         self.assertNotIn(SECRET, r.out)
 
+    def test_sniff_empty(self):
+        with mock.patch.object(sysclip, "read", return_value=""):
+            self.assertEqual(json.loads(run(None, "_sniff").out)["reason"], "empty")
+
     def test_sniff_not_a_key(self):
         with mock.patch.object(sysclip, "read", return_value="just some text"):
             self.assertEqual(json.loads(run(None, "_sniff").out)["reason"], "not-a-key")

@@ -9,10 +9,12 @@ import "Model.js" as Model
 // API keys: a key icon in the bar that opens a keyboard-driven panel.
 //
 // Type to fuzzy-search by name, provider or project; Up/Down (or Ctrl+J/K)
-// move; Enter copies; Esc clears the search, then closes. The panel never
-// sees a secret: it lists keys with `keys list --json` (names, providers and
-// masked hints only) and copies with `keys copy NAME`, which takes the secret
-// from GNOME Keyring straight to the clipboard and clears it 30s later.
+// move; Enter copies; Esc clears the search, then closes. Ctrl+V (or +)
+// saves the key on the clipboard. The panel never sees a secret: it lists
+// keys with `keys list --json` (names, providers and masked hints only),
+// copies with `keys copy NAME`, which takes the secret from GNOME Keyring
+// straight to the clipboard and clears it 30s later, and saves with
+// `keys add --from-clipboard`, which reads the clipboard itself.
 //
 // `Panel` (qs.Ui) is both the bar widget and the panel's controller: it
 // gives us `opened`, open()/close()/toggle(), and an IPC target, so
@@ -21,6 +23,10 @@ Panel {
   id: root
   moduleName: "keypaa.keys"
   ipcTarget: "keypaa.keys"
+  // The panel answers its IPC target itself, to add `add` to the usual
+  // open/close/toggle: `omarchy-shell shell call keypaa.keys add` opens it
+  // straight on "save the copied key", for a hotkey of its own.
+  manageIpc: false
 
   // bin/keys sits next to this file in the repo, so the panel runs the CLI
   // from the same checkout and never depends on the shell's PATH.
@@ -31,11 +37,28 @@ Panel {
   property var entries: []
   property bool loaded: false
   property string errorText: ""
+  // A passing remark ("the clipboard holds no key"), gone at the next keystroke.
+  property string notice: ""
   property string query: ""
   property int selectedIndex: 0
   readonly property var matches: Model.filter(entries, query)
   readonly property var selected: matches.length > 0
     ? matches[Util.clamp(selectedIndex, 0, matches.length - 1)] : null
+
+  // Saving the copied key: "" (not saving), "checking" (asking `keys _sniff`
+  // what the clipboard holds), "confirm" (showing it), "saving".
+  property string addStage: ""
+  property var sniffed: null
+  property string addInput: ""
+  property string pendingSelect: ""
+  readonly property bool adding: addStage !== ""
+
+  // The hero's line under the title, like Omarchy's own panels: a phrase
+  // that changes every few seconds while the panel is open.
+  property int phraseIndex: 0
+  readonly property var phrases: [strings.t("phrase1"), strings.t("phrase2"), strings.t("phrase3"),
+    strings.t("phrase4"), strings.t("phrase5"), strings.t("phrase6"), strings.t("phrase7"), strings.t("phrase8")]
+  readonly property string heroMeta: adding ? strings.t("addTitle") : phrases[phraseIndex % phrases.length]
 
   // `bar` is injected by the shell after creation, so guard against null.
   readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
@@ -55,10 +78,32 @@ Panel {
     query = ""
     selectedIndex = 0
     errorText = ""
-    if (panel.loadedContent) panel.loadedContent.reset()
+    notice = ""
+    addStage = ""
+    sniffed = null
+    clearSearch()
     refresh()
   }
-  onQueryChanged: selectedIndex = 0
+  onQueryChanged: { selectedIndex = 0; notice = "" }
+
+  ShellIpc {
+    target: "keypaa.keys"
+
+    function open(): void { root.open() }
+    function close(): void { root.close() }
+    function show(): void { root.open() }
+    function hide(): void { root.close() }
+    function toggle(): void { root.toggle() }
+    function add(): void {
+      if (!root.opened) root.open()
+      // After onOpenedChanged has reset the panel.
+      Qt.callLater(root.startAdd)
+    }
+  }
+
+  function clearSearch() {
+    if (panel.loadedContent) panel.loadedContent.reset()
+  }
 
   function refresh() {
     if (!listProc.running) listProc.running = true
@@ -66,6 +111,34 @@ Panel {
 
   function move(delta) {
     selectedIndex = Model.moveSelection(selectedIndex, delta, matches.length)
+  }
+
+  function startAdd() {
+    if (adding || sniffProc.running) return
+    errorText = ""
+    notice = ""
+    addStage = "checking"
+    sniffProc.running = true
+  }
+
+  function cancelAdd() {
+    addStage = ""
+    sniffed = null
+    errorText = ""
+    clearSearch()
+  }
+
+  function saveAdd() {
+    if (addStage !== "confirm" || addProc.running) return
+    var argv = Model.addCommand(keysBin, sniffed, addInput)
+    if (argv === null) {
+      errorText = sniffed.provider ? strings.t("badProjects") : strings.t("needProvider")
+      return
+    }
+    errorText = ""
+    addStage = "saving"
+    addProc.command = argv
+    addProc.running = true
   }
 
   function copySelected() {
@@ -106,6 +179,82 @@ Panel {
       }
       root.entries = parsed
       root.loaded = true
+      if (root.pendingSelect !== "") {
+        for (var i = 0; i < root.matches.length; i++)
+          if (root.matches[i].name === root.pendingSelect) root.selectedIndex = i
+        root.pendingSelect = ""
+      }
+    }
+  }
+
+  // What's on the clipboard, as a would-be key: provider, name, masked hint.
+  Process {
+    id: sniffProc
+    command: [root.keysBin, "_sniff"]
+    property bool outDone: false
+    property bool exited: false
+    onRunningChanged: if (running) { outDone = false; exited = false }
+    stdout: StdioCollector {
+      id: sniffOut
+      waitForEnd: true
+      onStreamFinished: { sniffProc.outDone = true; sniffProc.settle() }
+    }
+    onExited: function(code) { exited = true; settle() }
+
+    function settle() {
+      if (!outDone || !exited || root.addStage !== "checking") return
+      var result = Model.parseSniff(sniffOut.text)
+      if (result === null || !result.ok) {
+        root.addStage = ""
+        root.notice = result && result.reason === "not-a-key" ? strings.t("notAKey") : strings.t("clipboardEmpty")
+        return
+      }
+      root.sniffed = result
+      root.addStage = "confirm"
+      root.clearSearch()
+    }
+  }
+
+  // `keys add --from-clipboard`: the CLI reads the clipboard, saves, empties it.
+  Process {
+    id: addProc
+    property bool outDone: false
+    property bool errDone: false
+    property bool exited: false
+    property int exitCode: -1
+    onRunningChanged: if (running) { outDone = false; errDone = false; exited = false }
+    stdout: StdioCollector {
+      id: addOut
+      waitForEnd: true
+      onStreamFinished: { addProc.outDone = true; addProc.settle() }
+    }
+    stderr: StdioCollector {
+      id: addErr
+      waitForEnd: true
+      onStreamFinished: { addProc.errDone = true; addProc.settle() }
+    }
+    onExited: function(code) { exitCode = code; exited = true; settle() }
+
+    function settle() {
+      if (!outDone || !errDone || !exited || root.addStage !== "saving") return
+      var err = String(addErr.text || "").replace(/^keys: /gm, "").trim()
+      if (exitCode !== 0) {
+        root.addStage = "confirm"
+        root.errorText = strings.t("saveFailed").arg(err.slice(0, 200) || "exit " + exitCode)
+        return
+      }
+      var name = Model.savedName(addOut.text) || root.sniffed.name
+      // The browser that copied the key didn't mark it sensitive, so the
+      // clipboard history may hold it: that notification stays until read.
+      var inHistory = /clipboard history/.test(err)
+      Quickshell.execDetached(["omarchy-notification-send"].concat(inHistory ? [] : ["--transient"]).concat([
+        "-g", "\u{F0306}", strings.t("saved").arg(name),
+        inHistory ? strings.t("savedHistory") : strings.t("savedBody")]))
+      root.addStage = ""
+      root.sniffed = null
+      root.pendingSelect = name
+      root.clearSearch()
+      root.refresh()
     }
   }
 
@@ -168,6 +317,22 @@ Panel {
         id: keyHandler
         Keys.onPressed: function(event) {
           var ctrl = (event.modifiers & Qt.ControlModifier) !== 0
+          // Paste never reaches the search line: a key pasted there would
+          // show in plain text. Ctrl+V means "save the copied key" instead.
+          if ((ctrl && event.key === Qt.Key_V) || ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
+            root.startAdd()
+            event.accepted = true
+            return
+          }
+          if (root.adding) {
+            if (event.key === Qt.Key_Escape) root.cancelAdd()
+            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.saveAdd()
+            else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
+              root.switchPanel(event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1)
+            else return
+            event.accepted = true
+            return
+          }
           if (event.key === Qt.Key_Escape) {
             if (search.text !== "") search.text = ""
             else root.close()
@@ -190,10 +355,62 @@ Panel {
         }
       }
 
+      // The phrase under the title fades out, changes, fades back in.
+      Timer {
+        interval: 2800
+        running: root.opened && !root.adding
+        repeat: true
+        onTriggered: phraseSwap.restart()
+      }
+      SequentialAnimation {
+        id: phraseSwap
+        PropertyAnimation {
+          target: hero; property: "metaOpacity"
+          to: 0.0; duration: Style.duration(150); easing.type: Easing.OutCubic
+        }
+        ScriptAction { script: root.phraseIndex = (root.phraseIndex + 1) % root.phrases.length }
+        PropertyAnimation {
+          target: hero; property: "metaOpacity"
+          to: 1.0; duration: Style.duration(200); easing.type: Easing.OutCubic
+        }
+      }
+
       Column {
         id: column
         width: parent.width
         spacing: Style.spacing.md
+
+        // The header every Omarchy panel has: icon, title, a changing
+        // phrase, the key count in a pill, and + to save the copied key.
+        PanelHero {
+          id: hero
+          width: parent.width
+          title: strings.t("title")
+          meta: root.heroMeta
+          detail: root.loaded && root.entries.length > 0
+            ? strings.tn("count", root.entries.length).arg(Commons.I18n.formatNumber(root.entries.length)) : ""
+          foreground: root.foreground
+          fontFamily: root.fontFamily
+          iconComponent: Component {
+            Text {
+              textFormat: Text.PlainText
+              text: "\u{F0306}"
+              color: root.foreground
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.display
+            }
+          }
+          trailingControl: Component {
+            HeroButton {
+              fontFamily: root.fontFamily
+              glyph: root.adding ? "\u{F0156}" : "\u{F0415}"
+              tooltip: root.adding ? strings.t("addCancel") : strings.t("addTooltip")
+              onClicked: root.adding ? root.cancelAdd() : root.startAdd()
+            }
+          }
+        }
+
+        PanelSeparator { width: parent.width }
 
         // Search line, with its placeholder drawn underneath while empty.
         Item {
@@ -208,7 +425,7 @@ Panel {
             color: root.foreground
             font.family: root.fontFamily
             font.pixelSize: Style.font.heading
-            onTextChanged: root.query = text
+            onTextChanged: if (root.adding) root.addInput = text; else root.query = text
             // FilterInput hides the caret (the panel owns Left/Right, so it
             // always sits at the end). A thin blinking bar shows that typing
             // goes here; with animations turned off it stays solid.
@@ -239,7 +456,8 @@ Panel {
             anchors.fill: parent
             verticalAlignment: Text.AlignVCenter
             visible: search.text === "" && !search.preeditText
-            text: strings.t("search")
+            text: !root.adding ? strings.t("search")
+              : root.sniffed && !root.sniffed.provider ? strings.t("addProvider") : strings.t("addProjects")
             color: root.foreground
             opacity: 0.58
             font.pixelSize: Style.font.heading
@@ -252,7 +470,7 @@ Panel {
           id: list
           width: parent.width
           height: Math.min(count, root.visibleRows) * (Style.spacing.popupRowHeight + spacing)
-          visible: count > 0
+          visible: count > 0 && !root.adding
           clip: true
           spacing: Style.space(2)
           model: root.matches
@@ -330,48 +548,91 @@ Panel {
           }
         }
 
+        // Saving: the key as it will appear in the list, with what it'll be
+        // called. Only the provider and masked hint, as `keys _sniff` said.
+        CursorSurface {
+          id: pending
+          width: parent.width
+          height: Style.spacing.popupRowHeight
+          visible: root.adding && root.sniffed !== null
+          foreground: root.foreground
+          hasCursor: true
+
+          Row {
+            anchors.left: parent.left
+            anchors.leftMargin: Style.spacing.xl
+            anchors.right: pendingHint.left
+            anchors.rightMargin: Style.spacing.lg
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Style.spacing.md
+            clip: true
+
+            PlainText {
+              id: pendingName
+              text: root.sniffed ? (root.sniffed.provider ? root.sniffed.name : strings.t("unknownProvider")) : ""
+              font.pixelSize: Style.font.bodySmall
+              font.bold: true
+            }
+            PlainText {
+              anchors.baseline: pendingName.baseline
+              width: Math.max(0, parent.width - pendingName.width - parent.spacing)
+              text: root.sniffed && root.sniffed.provider
+                ? strings.t("addAs").arg(root.sniffed.provider).arg(root.sniffed.variable) : ""
+              color: root.dim
+              font.pixelSize: Style.font.caption
+              elide: Text.ElideRight
+            }
+          }
+          MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.saveAdd()
+          }
+
+          PlainText {
+            id: pendingHint
+            anchors.right: parent.right
+            anchors.rightMargin: Style.spacing.xl
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.sniffed ? root.sniffed.hint : ""
+            color: root.dim
+            font.pixelSize: Style.font.bodySmall
+          }
+        }
+
         // Empty, loading, no-match and error states.
         PlainText {
           width: parent.width
-          visible: list.count === 0 || root.errorText !== ""
+          visible: root.errorText !== "" || root.notice !== "" || (!root.adding && list.count === 0)
           horizontalAlignment: Text.AlignHCenter
           wrapMode: Text.Wrap
           topPadding: Style.spacing.md
           color: root.errorText !== "" ? Commons.Color.urgent : root.dim
           font.pixelSize: Style.font.bodySmall
           text: root.errorText !== "" ? root.errorText
+            : root.notice !== "" ? root.notice
+            : root.adding ? ""
             : !root.loaded ? strings.t("loading")
             : root.entries.length === 0 ? strings.t("empty")
             : strings.t("noMatches")
         }
         PlainText {
           width: parent.width
-          visible: root.loaded && root.entries.length === 0 && root.errorText === ""
+          visible: root.loaded && root.entries.length === 0 && root.errorText === "" && !root.adding
           horizontalAlignment: Text.AlignHCenter
           color: root.foreground
           font.pixelSize: Style.font.bodySmall
           text: strings.t("emptyCommand")
         }
 
-        // Footer: what the keys do, and how many keys there are.
-        Item {
+        // Footer: what the keys do.
+        PlainText {
           width: parent.width
-          height: footerHint.implicitHeight
-          visible: root.entries.length > 0
-
-          PlainText {
-            id: footerHint
-            anchors.left: parent.left
-            text: strings.t("hint")
-            color: root.dim
-            font.pixelSize: Style.font.caption
-          }
-          PlainText {
-            anchors.right: parent.right
-            text: strings.tn("count", root.entries.length).arg(Commons.I18n.formatNumber(root.entries.length))
-            color: root.dim
-            font.pixelSize: Style.font.caption
-          }
+          visible: root.entries.length > 0 || root.adding
+          text: root.adding ? strings.t("addHint") : strings.t("hint")
+          color: root.dim
+          font.pixelSize: Style.font.caption
+          elide: Text.ElideRight
         }
       }
     }
