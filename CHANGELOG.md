@@ -4,6 +4,14 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [3.1.1] - 2026-12-12
+
+### Changed
+
+- The panel's search is a softly tinted, rounded field with a magnifier (a
+  pencil while naming a new key), instead of a line between two rules. Its
+  text is body-sized and lines up with the key names below.
+
 ## [3.1.0] - 2026-12-12
 
 ### Added
@@ -381,6 +389,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[3.1.1]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.1.1
 [3.1.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.1.0
 [3.0.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.0.0
 [2.9.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.9.0

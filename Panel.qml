@@ -494,21 +494,42 @@ Panel {
           }
         }
 
-        PanelSeparator { width: parent.width }
-
-        // Search line, with its placeholder drawn underneath while empty.
-        Item {
+        // The search field: a softly tinted, rounded well with a magnifier
+        // (a pencil while naming a new key), the placeholder drawn under the
+        // input while it's empty. No rules above and below: the well itself
+        // sets the search apart from the header and the list.
+        Rectangle {
           width: parent.width
-          height: search.implicitHeight
+          height: search.implicitHeight + Style.space(12)
+          radius: Style.cornerRadius
+          color: Style.hoverFillFor(root.foreground, Commons.Color.accent)
+
+          PlainText {
+            id: searchGlyph
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            // The same box as the rows' key glyph, so the text lines up with
+            // the key names below.
+            anchors.leftMargin: Style.space(8)
+            width: Math.round(Style.font.heading * 1.3)
+            horizontalAlignment: Text.AlignHCenter
+            text: root.adding ? "\u{F0CB6}" : "\u{F0349}"
+            color: root.dim
+            font.pixelSize: Style.font.heading
+          }
 
           FilterInput {
             id: search
-            anchors.fill: parent
+            anchors.left: searchGlyph.right
+            anchors.leftMargin: Style.space(10)
+            anchors.right: parent.right
+            anchors.rightMargin: Style.space(10)
+            anchors.verticalCenter: parent.verticalCenter
             focus: true
             keyHandler: keyHandler
             color: root.foreground
             font.family: root.fontFamily
-            font.pixelSize: Style.font.heading
+            font.pixelSize: Style.font.body
             onTextChanged: {
               // Paste is refused (see keyHandler), but a middle-click or an
               // input method can still put a key here: never keep it on screen.
@@ -549,7 +570,7 @@ Panel {
           }
 
           PlainText {
-            anchors.fill: parent
+            anchors.fill: search
             verticalAlignment: Text.AlignVCenter
             visible: search.text === "" && !search.preeditText
             // "Search 3 keys…": the count lives here rather than in a pill.
@@ -557,13 +578,10 @@ Panel {
                 ? strings.tn("searchCount", root.entries.length).arg(Commons.I18n.formatNumber(root.entries.length))
                 : strings.t("search"))
               : root.sniffed && !root.sniffed.provider ? strings.t("addProvider") : strings.t("addProjects")
-            color: root.foreground
-            opacity: 0.58
-            font.pixelSize: Style.font.heading
+            color: root.dim
+            font.pixelSize: Style.font.body
           }
         }
-
-        PanelSeparator { width: parent.width }
 
         ListView {
           id: list
