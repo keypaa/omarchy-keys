@@ -139,7 +139,7 @@ def cmd_list(store, args):
         if args.project:
             say("No keys in project %r. Tag one with: keys edit NAME --add-project %s" % (args.project, args.project))
         else:
-            say("No keys yet. Add one with: keys add NAME --provider PROVIDER")
+            say("No keys yet. Copy one from your provider, then: keys add -c")
         return
     rows = [{
         "name": e["name"], "provider": e["provider"], "projects": ", ".join(e["projects"]),
