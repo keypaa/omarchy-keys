@@ -1,0 +1,16 @@
+{
+  "tooltip": "Clés API",
+  "search": "Rechercher une clé…",
+  "empty": "Aucune clé. Ajoutez-en une dans un terminal :",
+  "emptyCommand": "keys add NOM --provider FOURNISSEUR",
+  "noMatches": "Aucune clé ne correspond",
+  "loading": "Ouverture du trousseau…",
+  "listFailed": "Impossible de lire le trousseau : %1",
+  "copyFailed": "Impossible de copier %1 : %2",
+  "copied": "%1 copiée",
+  "clears": "%1 · le presse-papiers sera vidé dans 30 secondes",
+  "expired": "expirée",
+  "expiresSoon": "expire le %1",
+  "hint": "↑↓ choisir · Entrée copier · Échap fermer",
+  "count": { "one": "%1 clé", "other": "%1 clés" }
+}

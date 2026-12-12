@@ -1,0 +1,16 @@
+{
+  "tooltip": "API keys",
+  "search": "Search keys…",
+  "empty": "No keys yet. Add one in a terminal:",
+  "emptyCommand": "keys add NAME --provider PROVIDER",
+  "noMatches": "No matching keys",
+  "loading": "Opening the keyring…",
+  "listFailed": "Couldn't read the keyring: %1",
+  "copyFailed": "Couldn't copy %1: %2",
+  "copied": "Copied %1",
+  "clears": "%1 · the clipboard clears in 30 seconds",
+  "expired": "expired",
+  "expiresSoon": "expires %1",
+  "hint": "↑↓ select · Enter copy · Esc close",
+  "count": { "one": "%1 key", "other": "%1 keys" }
+}
