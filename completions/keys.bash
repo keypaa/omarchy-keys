@@ -13,7 +13,7 @@ _keys() {
   local cur prev words cword
   _init_completion -n = || return
 
-  local commands="add list ls copy cp edit run env init rm remove"
+  local commands="add list ls copy cp edit run env init vars projects rm remove"
 
   # The first word after `keys`.
   local i cmd="" cmd_index=0
@@ -55,6 +55,9 @@ _keys() {
     --expires)
       COMPREPLY=($(compgen -W "$(date -d '+1 year' +%F) $(date -d '+90 days' +%F)" -- "$cur"))
       return ;;
+    --key)
+      COMPREPLY=($(compgen -W "$(_keys_words names)" -- "$cur"))
+      return ;;
     --var | --rename | --timeout)
       return ;;
   esac
@@ -64,7 +67,7 @@ _keys() {
   for ((i = cmd_index + 1; i < cword; i++)); do
     case ${words[i]} in
       --provider | --project | --add-project | --remove-project | --var | --rename | \
-        --expires | --timeout | -o | --output) ((i++)) ;;
+        --expires | --timeout | --key | -o | --output) ((i++)) ;;
       -*) ;;
       *) ((positional++)) ;;
     esac
@@ -72,13 +75,14 @@ _keys() {
 
   local flags=""
   case $cmd in
-    add) flags="--provider --project --var --expires --force" ;;
+    add) flags="--from-clipboard --provider --project --var --expires --force" ;;
     list | ls) flags="--json --project" ;;
     copy | cp) flags="--timeout" ;;
     edit) flags="--rename --provider --project --add-project --remove-project --var --expires --no-expiry" ;;
     run) flags="--dry-run --quiet --" ;;
     env) flags="--output --remove --add-gitignore --force --dry-run" ;;
-    init) flags="--output --force" ;;
+    init) flags="--key --output --force" ;;
+    vars | projects) flags="--json" ;;
     rm | remove) flags="--yes" ;;
   esac
 
@@ -91,7 +95,7 @@ _keys() {
     case $cmd in
       copy | cp | edit | rm | remove)
         COMPREPLY=($(compgen -W "$(_keys_words names)" -- "$cur")) ;;
-      run | env | init)
+      run | env | init | vars)
         COMPREPLY=($(compgen -W "$(_keys_words projects)" -- "$cur")) ;;
     esac
   elif [[ $cmd == run ]]; then

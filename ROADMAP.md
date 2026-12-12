@@ -87,6 +87,27 @@ HF_TOKEN=hf-main
 - README rewritten around the workflows, with the security model spelled out.
 - CI: the tests run on GitHub Actions on every push.
 
+### v2.3.0: discoverable, for humans and agents (shipped)
+
+- `keys add` recognises the provider from the key and names it; `-c` saves
+  straight from the clipboard.
+- `keys vars` and `keys projects` answer "what can I use here?".
+- `keys init` guesses the project from the repo, or takes `--key`.
+
+### v2.4.0: an agent skill
+
+`keys skill install` teaches coding agents (Claude Code, Codex, OpenCode,
+Pi, Gemini, Hermes) to use keys: discover with `keys vars`, wire with
+`keys init`, run with `keys run`, never read or print a value, and never ask
+for a key in the chat. User-wide (linked into every harness's skills folder,
+the way Omarchy links its own), or `--project` into one repo.
+
+### v2.5.0: panel
+
+- The hero header of Omarchy's own panels, with rotating phrases.
+- A `+` that saves the key on the clipboard. The panel shows only the
+  provider and masked hint it was told, and never holds the secret.
+
 ## Later (v3 candidates)
 
 - Expiry reminders: a notification a week before a key expires.

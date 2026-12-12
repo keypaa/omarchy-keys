@@ -49,7 +49,19 @@ o.bind("SUPER + CTRL + ALT + K", "API keys", { panel = "keypaa.keys" })
 
 ## Save and copy keys
 
+The moment a provider shows you a new key, copy it, then:
+
 ```bash
+keys add -c --project inkling   # from the clipboard; provider and name recognised
+```
+
+`keys` recognises OpenRouter, Anthropic, OpenAI, Hugging Face, Groq, xAI,
+Gemini and other providers from the key's prefix, names the key after the
+provider, and empties the clipboard afterwards. If Omarchy's clipboard history
+recorded the key, it tells you how to delete it there. Otherwise:
+
+```bash
+keys add                        # paste at the hidden prompt
 keys add openrouter --provider OpenRouter --project inkling --expires 2027-06-30
 keys list                       # masked; --project X to filter, --json for scripts
 keys copy openrouter            # clipboard, cleared after 30s (--timeout N)
@@ -102,6 +114,17 @@ If git would commit it, `keys env` refuses: `--add-gitignore` ignores it
 first, and `--force` writes anyway. A `.env` git already tracks is refused
 even with `--add-gitignore`, since ignoring it wouldn't untrack it.
 
+## What can I use here?
+
+```bash
+keys vars             # in a repo with .keys: its variables; elsewhere: every key's
+keys vars inkling     # a project's
+keys vars --json      # for scripts and agents
+keys projects         # every project, its keys and variables
+```
+
+None of these reads a secret.
+
 ## Project files
 
 A repo can declare the keys it needs in a committed `.keys` file. It names
@@ -115,7 +138,9 @@ JUDGE_API_KEY=openrouter
 ```
 
 ```bash
+keys init                     # the project named like the repo, if there is one
 keys init inkling             # write .keys from the keys tagged "inkling"
+keys init --key openrouter --key hf-main=HF_TOKEN   # or pick keys directly
 keys run -- python train.py   # anywhere in the repo: uses the nearest .keys
 keys env                      # writes .env beside .keys, at the project root
 ```

@@ -69,6 +69,11 @@ class CompletionTest(unittest.TestCase):
     def test_providers(self):
         self.assertEqual(self.complete("keys add x --provider OpenR"), ["OpenRouter"])
 
+    def test_new_commands_and_init_keys(self):
+        self.assertEqual(self.complete("keys v"), ["vars"])
+        self.assertEqual(self.complete("keys init --key open"), ["openai", "openrouter"])
+        self.assertEqual(self.complete("keys vars in"), ["inkling"])
+
     def test_flags(self):
         self.assertEqual(self.complete("keys env --add"), ["--add-gitignore"])
 

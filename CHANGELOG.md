@@ -4,6 +4,31 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.3.0] - 2026-12-12
+
+### Added
+
+- `keys add` recognises the provider from the key's prefix (`sk-or-`
+  OpenRouter, `sk-ant-` Anthropic, `hf_` Hugging Face, and 12 more) and
+  names the key after it, so `keys add` alone is enough for most keys.
+  Ambiguous prefixes such as a bare `sk-` are never guessed.
+- `keys add --from-clipboard` (`-c`) saves the key you just copied on the
+  provider's site, then empties the clipboard. If Omarchy's clipboard
+  history recorded the key, it says so and how to delete it.
+- `keys vars [PROJECT]`: the variables available here, from the nearest
+  `.keys`, a project, or every key. `--json` for agents. Reads no secret.
+- `keys projects`: each project with its keys and variables.
+- `keys init` knows what to write without a project: the project named like
+  the repo, or `--key NAME[=VAR]` for any keys. It writes at the repo root,
+  and on an existing `.keys` it adds the new lines, never silently rebinding
+  a variable.
+
+### Fixed
+
+- Emptying the clipboard after saving from it: `wl-copy --clear` let
+  Omarchy's clipboard manager put the last history entry, the key, straight
+  back. `keys` now leaves an empty copy marked sensitive instead.
+
 ## [2.2.0] - 2026-12-12
 
 ### Added
@@ -100,6 +125,7 @@ All notable changes to `keys`. The format follows
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[2.3.0]: https://github.com/keypaa/keys/releases/tag/v2.3.0
 [2.2.0]: https://github.com/keypaa/keys/releases/tag/v2.2.0
 [2.1.0]: https://github.com/keypaa/keys/releases/tag/v2.1.0
 [2.0.0]: https://github.com/keypaa/keys/releases/tag/v2.0.0

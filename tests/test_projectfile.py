@@ -74,7 +74,9 @@ class ProjectTest(unittest.TestCase):
         self.assertNotIn(SECRET, text)
         self.assertIn("commit it", r.out)
         self.assertEqual(self.store.secret_reads, [])
-        self.assertEqual(run(self.store, "init", "inkling").code, 1)  # exists
+        again = run(self.store, "init", "inkling")  # exists: nothing new to add
+        self.assertEqual(again.code, 0)
+        self.assertIn("already has", again.out)
         self.assertEqual(run(self.store, "init", "inkling", "--force").code, 0)
 
     def test_find_searches_upward(self):

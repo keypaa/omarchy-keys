@@ -7,7 +7,7 @@ import json
 import os
 import sys
 
-from . import clipboard, dotenv, gitguard, inject, projectfile
+from . import clipboard, detect, dotenv, gitguard, inject, projectfile, sysclip
 from .model import (KeysError, PROVIDER_NAMES, VERSION, entry, format_projects, mask, parse_projects,
                     validate_date, validate_name, validate_provider, validate_var)
 
@@ -15,6 +15,8 @@ DEFAULT_TIMEOUT = 30
 LAUNCHER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bin", "keys")
 
 EPILOG = """examples:
+  keys add                                paste a key; provider and name are recognised
+  keys add --from-clipboard --project inkling   save the key you just copied
   keys add openrouter --provider OpenRouter --project inkling,detector
   keys list --project inkling
   keys copy openrouter
@@ -23,7 +25,8 @@ EPILOG = """examples:
 
   keys run inkling -- python train.py     run with the project's keys set
   keys env inkling                        write them into ./.env (0600)
-  keys init inkling                       write a .keys file naming them, then
+  keys vars                               which variables this repo can use
+  keys init --key openrouter              write a .keys file naming them, then
   keys run -- python train.py             ...use it from anywhere in the repo
 
 Secrets are read from a hidden prompt or stdin, never from arguments, and no
@@ -54,15 +57,28 @@ def read_secret():
 
 
 def cmd_add(store, args):
-    name = validate_name(args.name)
-    provider = validate_provider(args.provider)
+    taken = {a.get("name") for a in store.list()}
+    if args.name:
+        validate_name(args.name)
+        if args.name in taken and not args.force:
+            raise KeysError("a key named %r already exists (use --force to replace it)" % args.name)
+    provider = validate_provider(args.provider) if args.provider else ""
     projects = parse_projects(args.project)
     var = validate_var(args.var) if args.var else ""
     expires = validate_date(args.expires)
-    existing = store.get(name)
-    if existing and not args.force:
-        raise KeysError("a key named %r already exists (use --force to replace it)" % name)
-    secret = read_secret()
+
+    secret = sysclip.read() if args.from_clipboard else read_secret()
+    if args.from_clipboard and not detect.looks_like_key(secret):
+        raise KeysError("the clipboard doesn't look like an API key (one word, 16 to 512 characters)")
+    if args.expect_hint and mask(secret) != args.expect_hint:
+        raise KeysError("the clipboard changed since it was checked; copy the key again")
+
+    detected = detect.provider_for(secret)
+    if not provider:
+        provider = detected or ask_provider()
+    name = args.name or detect.suggest_name(provider, taken)
+    existing = name in taken
+
     attrs = {
         "name": name,
         "provider": provider,
@@ -76,9 +92,26 @@ def cmd_add(store, args):
         store.remove(name)
     store.store(attrs, secret)
     e = entry(attrs)
-    say("%s %s (%s) as %s" % ("Replaced" if existing else "Added", name, e["hint"], e["var"]))
-    if not var:
-        say("  The variable name comes from the provider; change it with: keys edit %s --var NAME" % name)
+    how = " (recognised from the key)" if detected and not args.provider else ""
+    say("%s %s: %s%s, %s, as %s" % ("Replaced" if existing else "Added", name, provider, how, e["hint"], e["var"]))
+    if projects:
+        say("  Projects: %s" % ", ".join(projects))
+    if not args.name:
+        say("  Rename it with: keys edit %s --rename NEW_NAME" % name)
+
+    if args.from_clipboard:
+        if sysclip.clear_if(secret):
+            say("  Cleared the clipboard")
+        if sysclip.in_history(secret):
+            warn("Omarchy's clipboard history recorded this key when you copied it. Open the history "
+                 "(Super+Ctrl+V), select the entry and press Delete.")
+
+
+def ask_provider():
+    if not sys.stdin.isatty():
+        raise KeysError("couldn't tell the provider from the key; pass --provider")
+    answer = input("Provider (not recognised from the key): ").strip()
+    return validate_provider(answer)
 
 
 def sorted_entries(store, project=None):
@@ -265,16 +298,160 @@ def cmd_env(store, args):
         say("  Tightened its permissions from %o to 600" % loose)
 
 
+def cmd_vars(store, args):
+    """Which variables are available here, and from which keys. Reads no secret."""
+    entries = {e["name"]: e for e in (entry(a) for a in store.list())}
+    keys_file = None
+    if args.project:
+        source = "project %s" % args.project
+        rows = [(b.var, entries[b.name]) for b in inject.from_project(store, args.project)]
+        missing = []
+    else:
+        keys_file = projectfile.find()
+        if keys_file:
+            source = os.path.relpath(keys_file)
+            pairs = projectfile.load(keys_file)
+            rows = [(v, entries[n]) for v, n in pairs if n in entries]
+            missing = [(v, n) for v, n in pairs if n not in entries]
+        else:
+            source = "all keys (no .keys file here or above)"
+            rows = sorted(((e["var"], e) for e in entries.values()), key=lambda r: (r[0], r[1]["name"]))
+            missing = []
+
+    if args.json:
+        json.dump({
+            "source": source,
+            "keys_file": keys_file,
+            "vars": [{"var": v, "key": e["name"], "provider": e["provider"], "projects": e["projects"],
+                      "hint": e["hint"], "expiry": e["expiry"]} for v, e in rows],
+            "missing": [{"var": v, "key": n} for v, n in missing],
+        }, sys.stdout, ensure_ascii=False)
+        sys.stdout.write("\n")
+        return
+
+    say("From %s:" % source)
+    if not rows and not missing:
+        say("  No keys yet. Add one with: keys add")
+        return
+    width = max([len(v) for v, _ in rows] + [len(v) for v, _ in missing] + [3])
+    for v, e in rows:
+        flag = {"expired": "  EXPIRED", "soon": "  expires soon"}.get(e["expiry"], "")
+        tags = "  [%s]" % ", ".join(e["projects"]) if not keys_file and not args.project and e["projects"] else ""
+        say("  %s  <- %s (%s)%s%s" % (v.ljust(width), e["name"], e["provider"], tags, flag))
+    for v, n in missing:
+        say("  %s  <- %s  MISSING: add it with keys add %s" % (v.ljust(width), n, n))
+    if not keys_file and not args.project:
+        say("Wire a repo to some of them with: keys init --key NAME [--key NAME=VAR ...]")
+
+
+def cmd_projects(store, args):
+    entries = [entry(a) for a in store.list()]
+    projects = {}
+    for e in entries:
+        for p in e["projects"]:
+            projects.setdefault(p, []).append(e)
+    names = sorted(projects, key=str.lower)
+    if args.json:
+        json.dump([{"project": p, "keys": sorted(e["name"] for e in projects[p]),
+                    "vars": sorted(e["var"] for e in projects[p])} for p in names], sys.stdout)
+        sys.stdout.write("\n")
+        return
+    if not names:
+        say("No projects yet. Tag a key with: keys edit NAME --add-project PROJECT")
+        return
+    width = max(len(p) for p in names)
+    for p in names:
+        say("%s  %s" % (p.ljust(width), ", ".join("%s (%s)" % (e["name"], e["var"])
+                                                   for e in sorted(projects[p], key=lambda e: e["var"]))))
+
+
+def repo_root():
+    top = gitguard._git(os.getcwd(), "rev-parse", "--show-toplevel")
+    return top.stdout.strip() if top is not None and top.returncode == 0 else os.getcwd()
+
+
+def init_bindings(store, args, root):
+    """The bindings `keys init` writes: a project, --key options, or a guess."""
+    entries = {e["name"]: e for e in (entry(a) for a in store.list())}
+    bindings = []
+    if args.project:
+        bindings += inject.from_project(store, args.project)
+    for spec in args.key or []:
+        name, _, var = spec.partition("=")
+        validate_name(name)
+        if name not in entries:
+            raise KeysError("no key named %r (see keys list)" % name)
+        e = entries[name]
+        var = validate_var(var) if var else e["var"]
+        bindings.append(inject.Binding(var, name, e["hint"], e["expiry"], e["expires"]))
+    if bindings:
+        return bindings, None
+
+    # Neither: a project named like the repo is almost certainly the one.
+    folder = os.path.basename(root)
+    known = sorted({p for e in entries.values() for p in e["projects"]}, key=str.lower)
+    match = next((p for p in known if p.lower() == folder.lower()), None)
+    if match:
+        return inject.from_project(store, match), match
+    raise KeysError("which keys does this project need? Either:\n"
+                    "  keys init PROJECT                 (projects: %s)\n"
+                    "  keys init --key NAME [--key NAME=VAR ...]   (see keys vars)"
+                    % (", ".join(known) or "none yet"))
+
+
 def cmd_init(store, args):
-    path = args.output
+    root = repo_root()
+    path = args.output or os.path.join(root, projectfile.FILENAME)
     shown = os.path.relpath(path)
+    bindings, guessed = init_bindings(store, args, root)
+    inject.check_conflicts(bindings)
+
     if os.path.exists(path) and not args.force:
-        raise KeysError("%s already exists (use --force to replace it)" % shown)
-    bindings = inject.from_project(store, args.project)
+        # Adding to an existing file: append what's new, never silently rebind.
+        current = dict(projectfile.load(path))
+        clashes = [b for b in bindings if b.var in current and current[b.var] != b.name]
+        if clashes:
+            raise KeysError("%s already binds %s; use --force to rewrite the file" % (
+                shown, ", ".join("%s to %s" % (b.var, current[b.var]) for b in clashes)))
+        new = [b for b in bindings if b.var not in current]
+        if not new:
+            say("%s already has %s" % (shown, ", ".join(b.var for b in bindings)))
+            return
+        with open(path, "a", encoding="utf-8") as f:
+            f.write("".join("%s=%s\n" % (b.var, b.name) for b in new))
+        say("Added to %s: %s" % (shown, ", ".join("%s=%s" % (b.var, b.name) for b in new)))
+        return
+
+    if guessed:
+        say("Using project %r, named like this folder" % guessed)
     with open(path, "w", encoding="utf-8") as f:
         f.write(projectfile.render(bindings))
     say("Wrote %s with %s" % (shown, ", ".join("%s=%s" % (b.var, b.name) for b in bindings)))
     say("  It names keys, never secrets: commit it. Then: keys run -- COMMAND, or keys env")
+
+
+def sniff():
+    """For the panel: what's on the clipboard, as a would-be key. No secret out.
+
+    {"ok": true, "provider": "OpenRouter", "name": "openrouter",
+     "hint": "sk-…a3f2", "var": "OPENROUTER_API_KEY"}, or {"ok": false, "reason": ...}
+    """
+    from .store import KeyringStore
+    try:
+        secret = sysclip.read()
+    except KeysError as e:
+        return {"ok": False, "reason": "empty", "message": str(e)}
+    if not detect.looks_like_key(secret):
+        return {"ok": False, "reason": "not-a-key"}
+    provider = detect.provider_for(secret) or ""
+    try:
+        taken = {a.get("name") for a in KeyringStore().list()}
+    except Exception:
+        taken = set()
+    from .model import default_var
+    return {"ok": True, "provider": provider, "hint": mask(secret),
+            "name": detect.suggest_name(provider, taken) if provider else "",
+            "var": default_var(provider) if provider else ""}
 
 
 # ---- parser -----------------------------------------------------------------
@@ -286,9 +463,12 @@ def parser():
     p.add_argument("--version", action="version", version="keys %s" % VERSION)
     sub = p.add_subparsers(dest="cmd", required=True, metavar="COMMAND")
 
-    a = sub.add_parser("add", help="save a key (secret from a hidden prompt or stdin)")
-    a.add_argument("name")
-    a.add_argument("--provider", required=True, help="e.g. OpenRouter, OpenAI, HuggingFace")
+    a = sub.add_parser("add", help="save a key (from a hidden prompt, stdin or the clipboard)")
+    a.add_argument("name", nargs="?", help="default: from the provider, e.g. openrouter")
+    a.add_argument("--provider", help="default: recognised from the key's prefix")
+    a.add_argument("-c", "--from-clipboard", action="store_true",
+                   help="read the key from the clipboard, then clear it")
+    a.add_argument("--expect-hint", help=argparse.SUPPRESS)
     a.add_argument("--project", default="", help="comma-separated projects that use the key")
     a.add_argument("--var", help="environment variable name (default: from the provider)")
     a.add_argument("--expires", default="", metavar="YYYY-MM-DD")
@@ -330,10 +510,19 @@ def parser():
     ev.add_argument("--force", action="store_true", help="write even where git would commit it")
     ev.add_argument("--dry-run", action="store_true", help="show what would be written, read no secret")
 
-    it = sub.add_parser("init", help="write a .keys project file from a project's keys")
-    it.add_argument("project")
-    it.add_argument("-o", "--output", default=projectfile.FILENAME, metavar="PATH", help="default: ./.keys")
-    it.add_argument("--force", action="store_true", help="replace an existing file")
+    it = sub.add_parser("init", help="write (or add to) this repo's .keys file")
+    it.add_argument("project", nargs="?", help="a project's keys (default: the project named like the repo)")
+    it.add_argument("--key", action="append", metavar="NAME[=VAR]",
+                    help="a key to bind, optionally to another variable (repeatable)")
+    it.add_argument("-o", "--output", metavar="PATH", help="default: .keys at the repo root")
+    it.add_argument("--force", action="store_true", help="rewrite an existing file instead of adding to it")
+
+    vs = sub.add_parser("vars", help="which variables are available here (no secrets)")
+    vs.add_argument("project", nargs="?", help="default: the nearest .keys, else every key")
+    vs.add_argument("--json", action="store_true")
+
+    pj = sub.add_parser("projects", help="list projects and their keys")
+    pj.add_argument("--json", action="store_true")
 
     r = sub.add_parser("rm", aliases=["remove"], help="remove a key")
     r.add_argument("name")
@@ -342,7 +531,7 @@ def parser():
 
 
 COMMANDS = {"add": cmd_add, "list": cmd_list, "ls": cmd_list, "copy": cmd_copy, "cp": cmd_copy,
-            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "rm": cmd_rm, "remove": cmd_rm}
+            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "vars": cmd_vars, "projects": cmd_projects, "rm": cmd_rm, "remove": cmd_rm}
 
 
 def complete(store, what):
@@ -391,6 +580,9 @@ def main(argv=None, store=None):
         return 0
     if argv[:1] == ["_complete"]:
         return complete(store, argv[1] if len(argv) > 1 else "")
+    if argv[:1] == ["_sniff"]:
+        print(json.dumps(sniff(), ensure_ascii=False))
+        return 0
     argv, command = split_command(argv)
     p = parser()
     args = p.parse_args(argv)
