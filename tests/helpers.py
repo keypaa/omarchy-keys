@@ -1,0 +1,76 @@
+"""Shared test helpers: an in-memory keyring and a way to run the CLI."""
+
+import contextlib
+import io
+import pathlib
+import sys
+from unittest import mock
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from keyslib import cli, model  # noqa: E402
+
+SECRET = "sk-or-v1-0123456789abcdefa3f2"
+
+
+class FakeStore:
+    """Behaves like KeyringStore: empty attributes are dropped, update keeps the secret."""
+
+    def __init__(self):
+        self.items = {}
+        self.secret_reads = []
+
+    @staticmethod
+    def _clean(attrs):
+        return {k: v for k, v in attrs.items() if k in model.ATTRS and v}
+
+    def list(self):
+        return [dict(a) for a, _ in self.items.values()]
+
+    def get(self, name):
+        item = self.items.get(name)
+        return dict(item[0]) if item else None
+
+    def secret(self, name):
+        if name not in self.items:
+            raise model.KeysError("no key named %r" % name)
+        self.secret_reads.append(name)
+        return self.items[name][1]
+
+    def store(self, attrs, secret):
+        self.items[attrs["name"]] = (self._clean(attrs), secret)
+
+    def update(self, name, attrs):
+        _, secret = self.items.pop(name)
+        attrs = self._clean(attrs)
+        self.items[attrs["name"]] = (attrs, secret)
+
+    def remove(self, name):
+        return self.items.pop(name, None) is not None
+
+
+class Result:
+    def __init__(self, code, out, err):
+        self.code, self.out, self.err = code, out, err
+
+    def __iter__(self):
+        return iter((self.code, self.out, self.err))
+
+
+def run(store, *argv, stdin=SECRET + "\n"):
+    out, err = io.StringIO(), io.StringIO()
+    fake_stdin = io.StringIO(stdin)
+    fake_stdin.isatty = lambda: False
+    with mock.patch("sys.stdin", fake_stdin), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            code = cli.main(list(argv), store=store)
+        except SystemExit as e:  # argparse errors and --help
+            code = e.code
+    return Result(code, out.getvalue(), err.getvalue())
+
+
+def add(store, name, provider="OpenRouter", *extra, secret=SECRET):
+    result = run(store, "add", name, "--provider", provider, *extra, stdin=secret + "\n")
+    assert result.code == 0, result.err
+    return result

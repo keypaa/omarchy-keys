@@ -1,0 +1,168 @@
+"""Pure logic: validation, masking, expiry, env var names, project tags.
+
+Nothing here touches the keyring, the clipboard or the filesystem, so all of
+it is unit-tested directly.
+"""
+
+import datetime as dt
+import re
+
+VERSION = "1.1.0"
+
+# The attributes stored on each keyring item. Order matters only for display.
+# `var` is stored only when it was set explicitly; otherwise it is derived from
+# the provider, so changing the provider changes the suggestion too.
+ATTRS = ("name", "provider", "project", "var", "created", "expires", "hint")
+
+NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
+PROVIDER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,63}$")
+VAR_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
+SOON_DAYS = 14
+
+
+class KeysError(Exception):
+    """A user-facing error: printed as `keys: <message>`, exit status 1."""
+
+
+# The variable each provider's own SDK and docs read. Keys are provider names
+# with everything but letters and digits removed, lowercased.
+PROVIDER_VARS = {
+    "anthropic": "ANTHROPIC_API_KEY",
+    "cerebras": "CEREBRAS_API_KEY",
+    "cohere": "CO_API_KEY",
+    "deepseek": "DEEPSEEK_API_KEY",
+    "elevenlabs": "ELEVENLABS_API_KEY",
+    "exa": "EXA_API_KEY",
+    "fireworks": "FIREWORKS_API_KEY",
+    "fireworksai": "FIREWORKS_API_KEY",
+    "gemini": "GEMINI_API_KEY",
+    "github": "GITHUB_TOKEN",
+    "google": "GEMINI_API_KEY",
+    "googleai": "GEMINI_API_KEY",
+    "groq": "GROQ_API_KEY",
+    "hf": "HF_TOKEN",
+    "huggingface": "HF_TOKEN",
+    "mistral": "MISTRAL_API_KEY",
+    "mistralai": "MISTRAL_API_KEY",
+    "nvidia": "NVIDIA_API_KEY",
+    "openai": "OPENAI_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
+    "perplexity": "PERPLEXITY_API_KEY",
+    "replicate": "REPLICATE_API_TOKEN",
+    "tavily": "TAVILY_API_KEY",
+    "together": "TOGETHER_API_KEY",
+    "togetherai": "TOGETHER_API_KEY",
+    "voyage": "VOYAGE_API_KEY",
+    "voyageai": "VOYAGE_API_KEY",
+    "wandb": "WANDB_API_KEY",
+    "weightsandbiases": "WANDB_API_KEY",
+    "xai": "XAI_API_KEY",
+}
+
+
+def mask(secret):
+    """A recognisable but useless hint: the vendor prefix and the last 4 chars.
+
+    `sk-proj-abc…` -> `sk-…a3f2`, `hf_xyz…` -> `hf_…9k2c`. Short secrets show
+    nothing at all, since 4 characters of an 8-character secret is half of it.
+    """
+    secret = secret.strip()
+    if len(secret) < 16:
+        return "••••"
+    prefix = re.match(r"^[A-Za-z]{1,4}[-_]", secret)
+    return (prefix.group(0) if prefix else "") + "…" + secret[-4:]
+
+
+def validate_name(name):
+    if not NAME_RE.match(name or ""):
+        raise KeysError("invalid name %r: use letters, digits, '.', '_' or '-' (max 64)" % name)
+    return name
+
+
+def validate_provider(value):
+    if not value or not PROVIDER_RE.match(value):
+        raise KeysError("invalid provider %r" % value)
+    return value
+
+
+def validate_var(value):
+    if not VAR_RE.match(value or ""):
+        raise KeysError("invalid variable name %r: use letters, digits and '_', not starting with a digit" % value)
+    return value
+
+
+def validate_date(value):
+    if not value:
+        return ""
+    try:
+        return dt.date.fromisoformat(value).isoformat()
+    except ValueError:
+        raise KeysError("invalid date %r: use YYYY-MM-DD" % value)
+
+
+def parse_projects(value, strict=True):
+    """'inkling, detector,inkling' -> ['detector', 'inkling'].
+
+    Strict parsing (user input) rejects a malformed tag; lenient parsing
+    (stored attributes, possibly from v1.0) skips it.
+    """
+    tags = []
+    for raw in (value or "").split(","):
+        tag = raw.strip()
+        if not tag:
+            continue
+        if not TAG_RE.match(tag):
+            if strict:
+                raise KeysError("invalid project %r: use letters, digits, '.', '_' or '-' (max 32)" % tag)
+            continue
+        if tag not in tags:
+            tags.append(tag)
+    return sorted(tags, key=str.lower)
+
+
+def format_projects(tags):
+    return ",".join(tags)
+
+
+def default_var(provider):
+    """The variable a provider's SDK reads; PROVIDER_API_KEY when unknown."""
+    known = PROVIDER_VARS.get(re.sub(r"[^a-z0-9]", "", (provider or "").lower()))
+    if known:
+        return known
+    stem = re.sub(r"[^A-Z0-9]+", "_", (provider or "").upper()).strip("_")
+    if not stem:
+        return "API_KEY"
+    if stem[0].isdigit():
+        stem = "_" + stem
+    return (stem + "_API_KEY")[:64]
+
+
+def expiry_state(expires, today=None):
+    """'' (no expiry), 'ok', 'soon' (within 14 days) or 'expired'."""
+    if not expires:
+        return ""
+    today = today or dt.date.today()
+    try:
+        days = (dt.date.fromisoformat(expires) - today).days
+    except ValueError:
+        return ""
+    if days < 0:
+        return "expired"
+    return "soon" if days <= SOON_DAYS else "ok"
+
+
+def entry(attrs, today=None):
+    """Stored attributes -> what commands and the panel work with."""
+    e = {k: attrs.get(k, "") or "" for k in ATTRS}
+    e["projects"] = parse_projects(e["project"], strict=False)
+    e["project"] = format_projects(e["projects"])
+    e["var_explicit"] = bool(e["var"])
+    e["var"] = e["var"] or default_var(e["provider"])
+    e["expiry"] = expiry_state(e["expires"], today)
+    return e
+
+
+def item_label(attrs):
+    """The label GNOME Keyring (Seahorse) shows for the item."""
+    return "API key: %s (%s)" % (attrs["name"], attrs.get("provider", ""))
