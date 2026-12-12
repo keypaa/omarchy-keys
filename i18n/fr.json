@@ -40,5 +40,6 @@
   "searchCount": {
     "one": "Rechercher parmi %1 clé…",
     "other": "Rechercher parmi %1 clés…"
-  }
+  },
+  "pastedKey": "Ça ressemblait à une clé, alors c'est effacé. Ctrl+V ajoute la clé copiée."
 }

@@ -179,6 +179,7 @@ class LeakTest(unittest.TestCase):
                 raise subprocess.TimeoutExpired(self.args, timeout)
 
             terminate = kill = lambda self: None
+            poll = lambda self: None
 
         launched = []
 

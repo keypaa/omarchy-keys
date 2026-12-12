@@ -34,7 +34,10 @@ command only.
 4. **Prefer `keys run` to a `.env`.** Only write a `.env` (`keys env`) when a
    tool can't take its keys from the environment, and ask the user first.
 5. **`.keys` is safe to commit**: it maps variables to key names, never
-   values. Create or extend it freely, and tell the user you did.
+   values. Create or extend it freely, and tell the user you did. But a
+   `.keys` you didn't write (a cloned repo's) decides which of the user's
+   keys a command gets: run `keys run --dry-run -- …` first, and ask the user
+   before sending a key to a command or repo they don't know.
 
 ## Workflow
 

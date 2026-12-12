@@ -114,6 +114,10 @@ the way Omarchy links its own), or `--project` into one repo.
   included, so an Omarchy update that breaks history cleanup shows up.
 - A leak test runs every command with a canary secret.
 
+### v2.7.0: audited (shipped)
+
+- A security review of the whole app; every finding fixed with a test.
+
 ## Later (v3 candidates)
 
 - Ask Omarchy for a `forget(text)` IPC method on its clipboard manager, so

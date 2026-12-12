@@ -178,6 +178,15 @@ keys env                      # writes .env beside .keys, at the project root
 A `.keys` file picks its own variable names and may use one key twice. A
 value that looks like a pasted secret is refused, without being printed.
 
+A cloned repo's `.keys` is someone else's file, so `keys` reads it with
+suspicion. The search stops at the top of the git repository, and skips
+folders other users can write to, such as `/tmp`. A symlinked `.keys` is
+refused, and `keys init` never writes through one. Variables the system or an
+interpreter reads are refused too: `PATH`, `LD_*`, `PYTHON*`, `NODE_OPTIONS`,
+`GIT_*` and the like. Many of them print a value they can't use, which would
+put the whole key on screen. Still, a `.keys` decides which of your keys a
+command gets, so check one you didn't write with `keys run --dry-run`.
+
 ## Coding agents
 
 Agents need two things: to know a key exists and what it's called, and a way
@@ -215,12 +224,16 @@ one that has a shell as you and means to read them (see below).
 - **On the clipboard**, copies are marked sensitive (`wl-copy --sensitive`),
   so clipboard managers, including Omarchy's history, skip them. After 30s
   the key leaves the clipboard and what you had before comes back, unless
-  you have copied something since, which is left alone.
+  you have copied something since, which is left alone. If the holder is
+  stopped early, it clears the clipboard first. If it's killed outright, the
+  kernel stops `wl-copy` with it.
 - **In the clipboard history**, a key you copied from a web page was
   recorded. Saving it with `keys add -c` (or the panel) removes those exact
   copies from Omarchy's history, through the shell's IPC socket so the key
   never appears in a command line. Entries that merely contain the key, and
-  everything else, are kept.
+  everything else, are kept. When `keys` can't be sure the manager lists the
+  history the same way it does, it removes nothing, and tells you to delete
+  the key by hand.
 - **In a child's environment** (`keys run`), the secrets are visible to that
   process and its children, and to your own user through
   `/proc/PID/environ`, as with any environment variable.

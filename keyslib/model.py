@@ -7,7 +7,7 @@ it is unit-tested directly.
 import datetime as dt
 import re
 
-VERSION = "2.6.1"
+VERSION = "2.7.0"
 
 # The attributes stored on each keyring item. Order matters only for display.
 # `var` is stored only when it was set explicitly; otherwise it is derived from
@@ -94,9 +94,35 @@ def validate_provider(value):
     return value
 
 
+# Variables a key must never go into: the loader, shells and interpreters read
+# them as code, paths or options, and many print a value they can't use, which
+# would put the whole key on screen (ld.so: "object 'sk-...' cannot be preloaded").
+RESERVED_VARS = {
+    "PATH", "HOME", "SHELL", "USER", "LOGNAME", "PWD", "OLDPWD", "IFS", "ENV", "CDPATH", "TMPDIR",
+    "PROMPT_COMMAND", "PS1", "PS2", "PS3", "PS4", "ZDOTDIR", "TERM", "DISPLAY", "EDITOR", "VISUAL",
+    "PAGER", "BROWSER", "MANPAGER", "LESSOPEN", "LESSCLOSE", "LANG", "LANGUAGE", "CLASSPATH",
+    "GCONV_PATH", "LOCPATH", "HOSTALIASES", "RESOLV_HOST_CONF", "GLIBC_TUNABLES", "SUDO_ASKPASS",
+    "SSH_ASKPASS", "SSH_AUTH_SOCK", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "RUBYOPT",
+    "RUBYLIB", "PERL5OPT", "PERL5LIB", "PERLLIB",
+}
+RESERVED_PREFIXES = ("LD_", "DYLD_", "BASH_", "PYTHON", "NODE_", "NPM_CONFIG_", "GIT_", "LC_",
+                     "XDG_", "JAVA_", "_JAVA_", "JDK_", "MALLOC_", "PIP_")
+RESERVED_SUFFIXES = ("_PATH", "_OPTIONS", "_OPTS", "_FLAGS", "_COMMAND")
+
+
+def reserved_var(value):
+    """True for a variable a key must never be put in (see RESERVED_VARS)."""
+    upper = value.upper()
+    return (upper in RESERVED_VARS or upper.startswith(RESERVED_PREFIXES)
+            or upper.endswith(RESERVED_SUFFIXES))
+
+
 def validate_var(value):
     if not VAR_RE.match(value or ""):
         raise KeysError("invalid variable name %r: use letters, digits and '_', not starting with a digit" % value)
+    if reserved_var(value):
+        raise KeysError("%s is read by the system or an interpreter, so a key can't go in it; "
+                        "use a name like MYSERVICE_API_KEY" % value)
     return value
 
 

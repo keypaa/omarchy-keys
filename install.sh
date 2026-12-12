@@ -79,6 +79,14 @@ link() {
       ok "$link (already linked)"
       return
     fi
+    # Only a link to a keys checkout (this one moved, or another clone) or a
+    # dead one is ours to replace; anything else is the user's.
+    local old
+    old=$(readlink -f "$link" || true)
+    if [[ -e $link && ! -d $old/keyslib && ! -d $(dirname "$old")/../keyslib ]]; then
+      fail "$link links to $old, which isn't keys: move it away, then run again"
+      return 1
+    fi
     ln -sfn "$target" "$link"
     note "$link pointed elsewhere; now links to $target"
   elif [[ -e $link ]]; then

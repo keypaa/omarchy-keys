@@ -126,7 +126,9 @@ class RemoveCopyTest(unittest.TestCase):
 
     def test_copy_hands_secret_over_a_pipe(self):
         holder = mock.MagicMock()
-        with mock.patch("subprocess.Popen", return_value=holder) as popen:
+        with mock.patch("subprocess.Popen", return_value=holder) as popen, \
+                mock.patch("keyslib.clipboard.shutil.which", return_value="/usr/bin/wl-copy"), \
+                mock.patch.dict("os.environ", {"WAYLAND_DISPLAY": "wayland-1"}):
             r = run(self.store, "copy", "a", "--timeout", "30")
         self.assertEqual(r.code, 0)
         argv = popen.call_args[0][0]

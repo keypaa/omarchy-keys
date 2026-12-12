@@ -40,5 +40,6 @@
   "searchCount": {
     "one": "Search %1 key…",
     "other": "Search %1 keys…"
-  }
+  },
+  "pastedKey": "That looked like a key, so it was cleared. Ctrl+V adds the key on the clipboard."
 }

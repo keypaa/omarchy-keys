@@ -45,10 +45,28 @@ class KeyringStore:
 
     def store(self, attrs, secret):
         attrs = self._clean(attrs)
-        ok = self.Secret.password_store_sync(
-            self.schema, attrs, self.Secret.COLLECTION_DEFAULT, item_label(attrs), secret, None)
+        try:
+            ok = self.Secret.password_store_sync(
+                self.schema, attrs, self.Secret.COLLECTION_DEFAULT, item_label(attrs), secret, None)
+        except Exception as e:  # GLib.Error: a dismissed unlock prompt, no keyring daemon
+            raise KeysError("the keyring refused to store the key: %s" % getattr(e, "message", e))
         if not ok:
             raise KeysError("the keyring refused to store the key")
+
+    def _items(self, name):
+        service = self.Secret.Service.get_sync(self.Secret.ServiceFlags.NONE, None)
+        return service.search_sync(self.schema, {"name": name}, self.Secret.SearchFlags.ALL, None)
+
+    def replace(self, name, attrs, secret):
+        """Store the new secret, and only then delete the old item: if storing
+        fails (a locked keyring, a dismissed prompt), the old key survives."""
+        before = {i.get_object_path(): i for i in self._items(name)}
+        self.store(attrs, secret)
+        after = {i.get_object_path() for i in self._items(name)}
+        if after - set(before):  # a new item: the old ones go
+            for path, item in before.items():
+                item.delete_sync(None)
+        # Otherwise libsecret replaced the item in place (same attributes).
 
     def update(self, name, attrs):
         """Replace an item's attributes in place. The secret is not touched."""

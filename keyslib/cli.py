@@ -5,6 +5,7 @@ import datetime as dt
 import getpass
 import json
 import os
+import re
 import sys
 
 from . import clipboard, detect, dotenv, gitguard, inject, projectfile, skill, sysclip
@@ -91,8 +92,9 @@ def cmd_add(store, args):
         "hint": mask(secret),
     }
     if existing:
-        store.remove(name)
-    store.store(attrs, secret)
+        store.replace(name, attrs, secret)
+    else:
+        store.store(attrs, secret)
     e = entry(attrs)
     how = " (recognised from the key)" if detected and not args.provider else ""
     say("%s %s: %s%s, %s, as %s" % ("Replaced" if existing else "Added", name, provider, how, e["hint"], e["var"]))
@@ -377,6 +379,26 @@ def repo_root():
     return top.stdout.strip() if top is not None and top.returncode == 0 else os.getcwd()
 
 
+def write_keys_file(path, text):
+    """Write .keys through a new file renamed into place: a symlink planted at
+    the path is replaced, never followed."""
+    tmp = "%s.%d.tmp" % (path, os.getpid())
+    try:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    except FileNotFoundError:
+        raise KeysError("no such directory: %s" % os.path.dirname(os.path.relpath(path)))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
 def init_bindings(store, args, root):
     """The bindings `keys init` writes: a project, --key options, or a guess."""
     entries = {e["name"]: e for e in (entry(a) for a in store.list())}
@@ -413,6 +435,9 @@ def cmd_init(store, args):
     bindings, guessed = init_bindings(store, args, root)
     inject.check_conflicts(bindings)
 
+    if os.path.islink(path):
+        # A repo could ship .keys -> ~/.bashrc; writing through it would clobber that.
+        raise KeysError("%s is a symlink; remove it, then run keys init again" % shown)
     if os.path.exists(path) and not args.force:
         # Adding to an existing file: append what's new, never silently rebind.
         current = dict(projectfile.load(path))
@@ -424,15 +449,17 @@ def cmd_init(store, args):
         if not new:
             say("%s already has %s" % (shown, ", ".join(b.var for b in bindings)))
             return
-        with open(path, "a", encoding="utf-8") as f:
-            f.write("".join("%s=%s\n" % (b.var, b.name) for b in new))
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        if text and not text.endswith("\n"):
+            text += "\n"
+        write_keys_file(path, text + "".join("%s=%s\n" % (b.var, b.name) for b in new))
         say("Added to %s: %s" % (shown, ", ".join("%s=%s" % (b.var, b.name) for b in new)))
         return
 
     if guessed:
         say("Using project %r, named like this folder" % guessed)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(projectfile.render(bindings))
+    write_keys_file(path, projectfile.render(bindings))
     say("Wrote %s with %s" % (shown, ", ".join("%s=%s" % (b.var, b.name) for b in bindings)))
     say("  It names keys, never secrets: commit it. Then: keys run -- COMMAND, or keys env")
 
@@ -596,6 +623,9 @@ COMMANDS = {"add": cmd_add, "list": cmd_list, "ls": cmd_list, "copy": cmd_copy, 
             "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "vars": cmd_vars, "projects": cmd_projects, "skill": cmd_skill, "doctor": cmd_doctor, "rm": cmd_rm, "remove": cmd_rm}
 
 
+COMPLETION_WORD_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+
+
 def complete(store, what):
     """Words for shell completion, one per line: names, never values.
 
@@ -617,7 +647,10 @@ def complete(store, what):
             else:
                 words = []
         for word in words:
-            print(word)
+            # Bash's compgen -W expands $(...) in its word list, so only names
+            # that can't hold shell syntax are offered, whatever the keyring holds.
+            if COMPLETION_WORD_RE.match(word):
+                print(word)
     except Exception:
         pass
     return 0
@@ -638,7 +671,11 @@ def split_command(argv):
 def main(argv=None, store=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv[:1] == ["_hold"]:
-        clipboard.hold(int(argv[1]))
+        try:
+            timeout = int(argv[1])
+        except (IndexError, ValueError):
+            return 2
+        clipboard.hold(timeout)
         return 0
     if argv[:1] == ["_complete"]:
         return complete(store, argv[1] if len(argv) > 1 else "")

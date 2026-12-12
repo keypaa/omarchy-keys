@@ -23,8 +23,8 @@ function parseEntries(text) {
       provider: field(raw.provider),
       projects: projects(raw),
       variable: /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(field(raw["var"])) ? raw["var"] : "",
-      hint: field(raw.hint),
-      expires: field(raw.expires),
+      hint: displayHint(raw.hint),
+      expires: /^\d{4}-\d{2}-\d{2}$/.test(field(raw.expires)) ? raw.expires : "",
       expiry: ["", "ok", "soon", "expired"].indexOf(raw.expiry) >= 0 ? raw.expiry : ""
     })
   }
@@ -48,6 +48,21 @@ function subtitle(entry) {
   if (entry.provider) parts.push(entry.provider)
   if (entry.projects.length) parts.push(entry.projects.join(", "))
   return parts.join(" · ")
+}
+
+// The masked hint ("…a3f2") goes into notifications, whose body Omarchy
+// renders as styled text: characters markup could use are shown as dots.
+function displayHint(value) {
+  return field(value).slice(0, 16).replace(/[\s<>&"']/g, "•")
+}
+
+// Text that reached the search line some other way than typing (a
+// middle-click paste, an input method) and looks like a key, not a search.
+var KEY_PREFIX = /^(sk-|sk_|hf_|gsk_|xai-|AIza|r8_|pplx-|tvly-|ghp_|gho_|ghs_|github_pat_|fw_|nvapi-|csk-|pa-|glpat-|xox[abp]-)/
+function looksLikeKey(text) {
+  var t = String(text || "").trim()
+  if (t.length > 64) return true
+  return t.length >= 16 && !/\s/.test(t) && KEY_PREFIX.test(t)
 }
 
 function field(value) {
@@ -182,5 +197,5 @@ if (typeof module !== "undefined") {
   module.exports = { parseEntries: parseEntries, fuzzyScore: fuzzyScore, filter: filter, subtitle: subtitle,
                      moveSelection: moveSelection, localPath: localPath, parseSniff: parseSniff,
                      cleanProjects: cleanProjects, cleanProvider: cleanProvider, addCommand: addCommand,
-                     savedName: savedName }
+                     savedName: savedName, displayHint: displayHint, looksLikeKey: looksLikeKey }
 }

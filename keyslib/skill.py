@@ -39,6 +39,14 @@ def _ours(link):
     return os.path.islink(link) and os.path.realpath(link) == os.path.realpath(SOURCE)
 
 
+def _stale(link):
+    """A dead link to a keys checkout that has moved or gone: ours to replace."""
+    if not os.path.islink(link) or os.path.exists(link):
+        return False
+    target = os.readlink(link).rstrip(os.sep)
+    return target.endswith(os.path.join("skill", NAME))
+
+
 def user_targets(only=None):
     """[(harness, link path, in use?)]"""
     out = []
@@ -59,6 +67,12 @@ def install_user(only=None, say=print):
             say("  %-7s %s (already linked)" % (harness, link))
             done.append(harness)
             continue
+        if _stale(link):
+            os.unlink(link)
+            os.symlink(SOURCE, link)
+            say("  %-7s %s (relinked: keys had moved)" % (harness, link))
+            done.append(harness)
+            continue
         if os.path.lexists(link):
             say("  %-7s %s is the user's own; left alone" % (harness, link))
             continue
@@ -74,7 +88,7 @@ def install_user(only=None, say=print):
 def uninstall_user(say=print):
     removed = 0
     for harness, link, _ in user_targets():
-        if _ours(link):
+        if _ours(link) or _stale(link):
             os.unlink(link)
             say("  %-7s removed %s" % (harness, link))
             removed += 1
@@ -88,6 +102,21 @@ def project_paths(root):
     return shared, claude
 
 
+def _inside(root, path, last_may_link=False):
+    """Refuse a path whose folders inside the repo are symlinks: a cloned repo
+    could point .agents at another folder, and install would write there and
+    uninstall delete there."""
+    parts = os.path.relpath(path, root).split(os.sep)
+    current = root
+    for i, part in enumerate(parts):
+        current = os.path.join(current, part)
+        if last_may_link and i == len(parts) - 1:
+            break
+        if os.path.islink(current):
+            raise KeysError("%s is a symlink; keys only installs into real folders of this repo"
+                            % os.path.relpath(current))
+
+
 def installed_version(skill_dir):
     try:
         with open(os.path.join(skill_dir, "SKILL.md"), encoding="utf-8") as f:
@@ -99,6 +128,8 @@ def installed_version(skill_dir):
 
 def install_project(root, say=print):
     shared, claude = project_paths(root)
+    _inside(root, shared)
+    _inside(root, claude, last_may_link=True)
     if os.path.exists(shared) and installed_version(shared) is None:
         raise KeysError("%s exists and wasn't installed by keys; move it away first" % os.path.relpath(shared))
     with open(os.path.join(SOURCE, "SKILL.md"), encoding="utf-8") as f:
@@ -135,6 +166,8 @@ def install_project(root, say=print):
 
 def uninstall_project(root, say=print):
     shared, claude = project_paths(root)
+    _inside(root, shared)
+    _inside(root, claude, last_may_link=True)
     relative = os.path.relpath(shared, os.path.dirname(claude))
     removed = False
     if os.path.islink(claude) and os.readlink(claude) == relative:
@@ -161,6 +194,8 @@ def status(root):
     for harness, link, in_use in user_targets():
         if _ours(link):
             state = "linked"
+        elif _stale(link):
+            state = "dead link to a moved keys (keys skill install relinks it)"
         elif os.path.lexists(link):
             state = "another skill named keys (left alone)"
         else:

@@ -109,4 +109,20 @@ test("savedName", () => {
   assert.strictEqual(M.savedName("something else"), "")
 })
 
+test("hints shown in notifications carry no markup", () => {
+  const [e] = M.parseEntries('[{"name": "a", "hint": "sk-…<b>&", "expires": "<i>"}]')
+  assert.strictEqual(e.hint, "sk-…•b••")
+  assert.strictEqual(e.expires, "")
+  assert.strictEqual(M.displayHint("sk-…a3f2"), "sk-…a3f2")
+})
+
+test("looksLikeKey: a pasted key, never a search", () => {
+  assert.ok(M.looksLikeKey("sk-or-v1-0123456789abcdef"))
+  assert.ok(M.looksLikeKey("hf_abcdefghijklmnopqrstu"))
+  assert.ok(M.looksLikeKey("x".repeat(65)))
+  assert.ok(!M.looksLikeKey("openrouter"))
+  assert.ok(!M.looksLikeKey("sk-"))
+  assert.ok(!M.looksLikeKey("hf main token for work"))
+})
+
 console.log(`${passed} passed`)

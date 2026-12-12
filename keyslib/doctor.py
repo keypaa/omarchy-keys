@@ -212,6 +212,10 @@ def check_agents(root):
         yield Finding(s, OK, "skill linked for %s" % ", ".join(linked))
     else:
         yield Finding(s, WARN, "coding agents don't know about keys", "keys skill install")
+    stale = [w.split()[-1] for w, state in rows if w.startswith("user") and state.startswith("dead link")]
+    if stale:
+        yield Finding(s, WARN, "the skill link for %s points to where keys used to be" % ", ".join(stale),
+                      "keys skill install")
     if foreign:
         yield Finding(s, WARN, "another skill named keys is installed for %s; keys left it alone"
                       % ", ".join(foreign), "Rename or remove it if it isn't yours on purpose.")
@@ -229,7 +233,9 @@ def check_project(store_factory):
     try:
         bindings = projectfile.load(path)
     except KeysError as e:
-        yield Finding(s, FAIL, str(e).splitlines()[0], "Fix %s" % os.path.relpath(path))
+        lines = [l.strip() for l in str(e).splitlines() if l.strip()]
+        yield Finding(s, FAIL, " ".join(lines[:1]) + ("" if len(lines) < 2 else " " + "; ".join(lines[1:])),
+                      "Fix %s" % os.path.relpath(path))
         return
     try:
         names = {a.get("name") for a in store_factory().list()}

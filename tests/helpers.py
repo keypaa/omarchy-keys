@@ -41,6 +41,9 @@ class FakeStore:
     def store(self, attrs, secret):
         self.items[attrs["name"]] = (self._clean(attrs), secret)
 
+    def replace(self, name, attrs, secret):
+        self.store(attrs, secret)  # the old item goes only once this worked
+
     def update(self, name, attrs):
         _, secret = self.items.pop(name)
         attrs = self._clean(attrs)

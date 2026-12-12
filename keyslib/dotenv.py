@@ -15,14 +15,18 @@ from .model import KeysError
 
 LINE_RE = re.compile(r"^(\s*)(export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=")
 # Values made only of these need no quotes in any dotenv dialect.
-PLAIN_RE = re.compile(r"^[A-Za-z0-9_\-.:/+=@~%,]+$")
+# No ~: bash expands it after `=` or `:` when the file is sourced.
+PLAIN_RE = re.compile(r"^[A-Za-z0-9_\-.:/+=@%,]+$")
 
 
 def format_value(value):
     if PLAIN_RE.match(value):
         return value
-    if "'" in value or "\n" in value:
-        raise KeysError("a secret contains a quote or newline and can't be written to a .env safely")
+    if "'" in value or "\n" in value or "\\" in value:
+        # python-dotenv unescapes \\ and \' even in single quotes, so these
+        # can't be written in a form every reader gets back unchanged.
+        raise KeysError("a secret contains a quote, backslash or newline and can't be written "
+                        "to a .env safely; use keys run instead")
     # Single quotes: no interpolation of $ or escapes in dotenv parsers.
     return "'%s'" % value
 

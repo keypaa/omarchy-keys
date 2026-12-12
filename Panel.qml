@@ -77,10 +77,13 @@ Panel {
     if (!opened) return
     query = ""
     selectedIndex = 0
-    errorText = ""
     notice = ""
-    addStage = ""
-    sniffed = null
+    // A save still running when the panel was closed carries on, and shows.
+    if (!addProc.running) {
+      errorText = ""
+      addStage = ""
+      sniffed = null
+    }
     clearSearch()
     refresh()
   }
@@ -105,8 +108,12 @@ Panel {
     if (panel.loadedContent) panel.loadedContent.reset()
   }
 
+  // A refresh asked for while a list is running runs again after it, so a
+  // key saved meanwhile is never missed.
+  property bool refreshAgain: false
   function refresh() {
-    if (!listProc.running) listProc.running = true
+    if (listProc.running) refreshAgain = true
+    else listProc.running = true
   }
 
   function move(delta) {
@@ -114,14 +121,16 @@ Panel {
   }
 
   function startAdd() {
-    if (adding || sniffProc.running) return
+    if (adding) return
     errorText = ""
     notice = ""
     addStage = "checking"
-    sniffProc.running = true
+    // A check still running from a cancelled add answers this one.
+    if (!sniffProc.running) sniffProc.running = true
   }
 
   function cancelAdd() {
+    if (addStage === "saving") return  // too late: the key is being saved
     addStage = ""
     sniffed = null
     errorText = ""
@@ -172,6 +181,11 @@ Panel {
 
     function settle() {
       if (!outDone || !exited) return
+      if (root.refreshAgain) {
+        root.refreshAgain = false
+        Qt.callLater(function() { listProc.running = true })
+        return
+      }
       var parsed = exitCode === 0 ? Model.parseEntries(listOut.text) : null
       if (parsed === null) {
         root.errorText = strings.t("listFailed").arg(String(listErr.text || "exit " + exitCode).trim().slice(0, 160))
@@ -206,6 +220,7 @@ Panel {
       var result = Model.parseSniff(sniffOut.text)
       if (result === null || !result.ok) {
         root.addStage = ""
+        root.clearSearch()
         root.notice = result && result.reason === "not-a-key" ? strings.t("notAKey") : strings.t("clipboardEmpty")
         return
       }
@@ -222,7 +237,8 @@ Panel {
     property bool errDone: false
     property bool exited: false
     property int exitCode: -1
-    onRunningChanged: if (running) { outDone = false; errDone = false; exited = false }
+    property bool reported: true
+    onRunningChanged: if (running) { outDone = false; errDone = false; exited = false; reported = false }
     stdout: StdioCollector {
       id: addOut
       waitForEnd: true
@@ -236,11 +252,21 @@ Panel {
     onExited: function(code) { exitCode = code; exited = true; settle() }
 
     function settle() {
-      if (!outDone || !errDone || !exited || root.addStage !== "saving") return
+      if (!outDone || !errDone || !exited || reported) return
+      reported = true
       var err = String(addErr.text || "").replace(/^keys: /gm, "").trim()
       if (exitCode !== 0) {
-        root.addStage = "confirm"
         root.errorText = strings.t("saveFailed").arg(err.slice(0, 200) || "exit " + exitCode)
+        if (!root.opened)
+          Quickshell.execDetached(["omarchy-notification-send", "-g", "\u{F0306}", root.errorText])
+        if (/changed since it was checked/.test(err)) {
+          // The key on the clipboard changed: check it again.
+          root.sniffed = null
+          root.addStage = "checking"
+          if (!sniffProc.running) sniffProc.running = true
+        } else {
+          root.addStage = "confirm"
+        }
         return
       }
       var name = Model.savedName(addOut.text) || root.sniffed.name
@@ -423,7 +449,16 @@ Panel {
             color: root.foreground
             font.family: root.fontFamily
             font.pixelSize: Style.font.heading
-            onTextChanged: if (root.adding) root.addInput = text; else root.query = text
+            onTextChanged: {
+              // Paste is refused (see keyHandler), but a middle-click or an
+              // input method can still put a key here: never keep it on screen.
+              if (Model.looksLikeKey(text)) {
+                root.clearSearch()
+                root.notice = strings.t("pastedKey")
+                return
+              }
+              if (root.adding) root.addInput = text; else root.query = text
+            }
             // FilterInput hides the caret (the panel owns Left/Right, so it
             // always sits at the end). A thin blinking bar shows that typing
             // goes here; with animations turned off it stays solid.
@@ -447,6 +482,9 @@ Panel {
           MouseArea {
             anchors.fill: parent
             cursorShape: Qt.IBeamCursor
+            // Every button, so a middle-click can't paste the primary
+            // selection (a key selected in a terminal) into the line.
+            acceptedButtons: Qt.AllButtons
             onPressed: search.forceActiveFocus()
           }
 

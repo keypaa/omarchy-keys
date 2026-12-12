@@ -4,6 +4,58 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.7.0] - 2026-12-12
+
+A security audit of the whole app: three independent reviews, every finding
+checked, and a regression test for each one (tests/test_hardening.py).
+
+### Security
+
+- A `.keys` file can no longer put a key into a variable the system or an
+  interpreter reads (`PATH`, `LD_*`, `PYTHON*`, `NODE_OPTIONS`, `GIT_*`, …).
+  A cloned repo's `.keys` naming `LD_PRELOAD` made the loader print the
+  whole key. `keys run` and `keys env` check again before reading any secret,
+  and `--var` refuses these names.
+- The search for `.keys` stops at the top of the git repository, and skips
+  folders other users can write to, such as `/tmp`.
+- `.keys` is never read or written through a symlink. A repo shipping
+  `.keys -> ~/.bashrc` could have had `keys init --force` overwrite it.
+- Errors about `.keys` never echo a value, since it may be a pasted key.
+- `keys skill install --project` and `uninstall --project` refuse a repo whose
+  `.agents` or `.claude` folders are symlinks. Uninstalling could delete files
+  in the folder a link pointed to.
+- If the clipboard holder is stopped early, it clears the clipboard. If it's
+  killed outright, the kernel stops `wl-copy` with it, instead of leaving the
+  key on the clipboard.
+- The panel ignores a middle-click in its search line (which would paste the
+  primary selection), and clears anything that reaches the line looking like
+  a key.
+- Shell completion only offers names that can't hold shell syntax.
+- Masked hints shown in notifications can't carry markup.
+
+### Fixed
+
+- `keys add --force` stores the new key before deleting the old one, so a
+  locked keyring or a dismissed prompt no longer loses both.
+- Removing a key from Omarchy's clipboard history follows Omarchy's own rules
+  exactly, including how it cuts long entries. After a copy of over 8,192
+  characters, the wrong entry could be removed. When keys can't be sure, it
+  removes nothing and says so.
+- Pressing Esc or closing the panel while a key is saving no longer drops the
+  result. The notification still comes, and a failed save is reported.
+- The panel refreshes after a save even when a list was already running, and
+  checks the clipboard again when it changed during a save.
+- `keys init` appends on a new line to a `.keys` without a final newline.
+- An unreadable or binary `.keys` is an error message, not a traceback, and
+  `keys doctor` shows the whole problem.
+- `keys copy` says why it can't copy (no wl-copy, no Wayland session) instead
+  of reporting success.
+- `keys env` quotes a value containing `~`, and refuses a backslash, which
+  dotenv readers don't agree on.
+- `keys skill install` relinks a dead link left by a moved checkout, and
+  `keys doctor` points it out. `install.sh` only replaces links to a keys
+  checkout.
+
 ## [2.6.1] - 2026-12-12
 
 ### Fixed
@@ -210,6 +262,7 @@ All notable changes to `keys`. The format follows
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[2.7.0]: https://github.com/keypaa/keys/releases/tag/v2.7.0
 [2.6.1]: https://github.com/keypaa/keys/releases/tag/v2.6.1
 [2.6.0]: https://github.com/keypaa/keys/releases/tag/v2.6.0
 [2.5.2]: https://github.com/keypaa/keys/releases/tag/v2.5.2

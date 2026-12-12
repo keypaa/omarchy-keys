@@ -3,7 +3,7 @@
 import os
 import sys
 
-from .model import KeysError, entry
+from .model import KeysError, entry, reserved_var
 
 
 class Binding:
@@ -57,6 +57,12 @@ def describe(bindings):
 
 
 def secrets(store, bindings):
+    """The values, read only after every variable is checked: a key never goes
+    into a variable the loader or an interpreter would echo or execute."""
+    refused = sorted({b.var for b in bindings if reserved_var(b.var)})
+    if refused:
+        raise KeysError("refusing to put a key in %s: the system or an interpreter reads it, and may "
+                        "print it. Use a name like MYSERVICE_API_KEY" % ", ".join(refused))
     return {b.var: store.secret(b.name) for b in bindings}
 
 
