@@ -41,7 +41,10 @@ class DoctorTest(unittest.TestCase):
             mock.patch.object(omarchy, "load_history", side_effect=lambda path=None: self.read_history()),
             mock.patch.object(omarchy, "socket_path", return_value="/fake.sock"),
             mock.patch.object(omarchy, "call", return_value="false"),
+            # The machine running the tests (CI has no wl-clipboard) doesn't decide.
+            mock.patch.object(doctor.shutil, "which", side_effect=lambda name: self.tools.get(name)),
         ]
+        self.tools = {"wl-copy": "/usr/bin/wl-copy", "wl-paste": "/usr/bin/wl-paste"}
         for p in patches:
             p.start()
             self.addCleanup(p.stop)
@@ -86,6 +89,11 @@ class DoctorTest(unittest.TestCase):
         self.assertEqual(r.code, 1)
         self.assertIn("✗ no bindings", r.out)
         self.assertIn("Install python-gobject", r.out)
+
+    def test_missing_wl_clipboard_is_a_failure(self):
+        del self.tools["wl-copy"]
+        fails = self.by_status(doctor.FAIL)
+        self.assertEqual(fails, ["wl-copy not found: keys can't copy"])
 
     def test_expired_and_soon(self):
         add(self.store, "old", "OpenAI", "--expires", "2020-01-01")
