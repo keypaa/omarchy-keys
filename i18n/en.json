@@ -17,11 +17,14 @@
   "listFailed": "Couldn't read the keyring: %1",
   "copyFailed": "Couldn't copy %1: %2",
   "copied": "Copied %1",
-  "clears": "%1 · the clipboard clears in 30 seconds",
+  "clears": "%1 · leaves the clipboard in 30 seconds",
   "expired": "expired",
   "expiresSoon": "expires %1",
   "hint": "↑↓ select · Enter copy · Ctrl+V save copied key · Esc close",
-  "count": { "one": "%1 key", "other": "%1 keys" },
+  "count": {
+    "one": "%1 key",
+    "other": "%1 keys"
+  },
   "addTooltip": "Save the copied key (Ctrl+V)",
   "addCancel": "Cancel (Esc)",
   "addTitle": "Save the copied key",
@@ -29,13 +32,13 @@
   "addProvider": "Provider (not recognised from the key)",
   "addAs": "%1 · %2",
   "unknownProvider": "Unknown provider",
-  "addHint": "Enter save · Esc cancel · the clipboard is emptied after",
+  "addHint": "Enter save · Esc cancel · then the key leaves the clipboard",
   "notAKey": "The clipboard doesn't hold an API key. Copy one first.",
   "clipboardEmpty": "The clipboard is empty. Copy a key first.",
   "badProjects": "Projects are names like inkling or my-app, separated by commas",
   "needProvider": "Type the provider, e.g. DeepSeek",
   "saveFailed": "Couldn't save: %1",
   "saved": "Saved %1",
-  "savedBody": "In GNOME Keyring, and the clipboard is empty again",
+  "savedBody": "In GNOME Keyring, and gone from the clipboard and its history",
   "savedHistory": "The clipboard history recorded it when you copied it: open it with Super+Ctrl+V and delete that entry"
 }

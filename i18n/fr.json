@@ -17,11 +17,14 @@
   "listFailed": "Impossible de lire le trousseau : %1",
   "copyFailed": "Impossible de copier %1 : %2",
   "copied": "%1 copiée",
-  "clears": "%1 · le presse-papiers sera vidé dans 30 secondes",
+  "clears": "%1 · quitte le presse-papiers dans 30 secondes",
   "expired": "expirée",
   "expiresSoon": "expire le %1",
   "hint": "↑↓ choisir · Entrée copier · Ctrl+V enregistrer · Échap fermer",
-  "count": { "one": "%1 clé", "other": "%1 clés" },
+  "count": {
+    "one": "%1 clé",
+    "other": "%1 clés"
+  },
   "addTooltip": "Enregistrer la clé copiée (Ctrl+V)",
   "addCancel": "Annuler (Échap)",
   "addTitle": "Enregistrer la clé copiée",
@@ -29,13 +32,13 @@
   "addProvider": "Fournisseur (non reconnu d'après la clé)",
   "addAs": "%1 · %2",
   "unknownProvider": "Fournisseur inconnu",
-  "addHint": "Entrée enregistrer · Échap annuler · le presse-papiers est vidé ensuite",
+  "addHint": "Entrée enregistrer · Échap annuler · puis la clé quitte le presse-papiers",
   "notAKey": "Le presse-papiers ne contient pas de clé API. Copiez-en une d'abord.",
   "clipboardEmpty": "Le presse-papiers est vide. Copiez d'abord une clé.",
   "badProjects": "Des noms comme inkling ou mon-app, séparés par des virgules",
   "needProvider": "Saisissez le fournisseur, par ex. DeepSeek",
   "saveFailed": "Impossible d'enregistrer : %1",
   "saved": "%1 enregistrée",
-  "savedBody": "Dans le trousseau GNOME, et le presse-papiers est de nouveau vide",
+  "savedBody": "Dans le trousseau GNOME, et retirée du presse-papiers et de son historique",
   "savedHistory": "L'historique du presse-papiers l'a enregistrée à la copie : ouvrez-le avec Super+Ctrl+V et supprimez cette entrée"
 }

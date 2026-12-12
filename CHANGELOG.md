@@ -4,6 +4,21 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.5.1] - 2026-12-12
+
+### Fixed
+
+- A key saved from the clipboard stayed in Omarchy's clipboard history,
+  where the browser's copy was recorded. `keys add -c` and the panel now
+  remove those exact copies from the history, through the shell's IPC socket
+  (never a command line, where `ps` would show the key). Entries that only
+  contain the key, and everything else, are left as they were.
+- Saving no longer empties the clipboard: the key leaves it, and what you
+  had copied before it comes back. If you've copied something since, that
+  is left alone.
+- The same when `keys copy` times out: what you had before the key comes
+  back, instead of an empty clipboard.
+
 ## [2.5.0] - 2026-12-12
 
 ### Added
@@ -161,6 +176,7 @@ All notable changes to `keys`. The format follows
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[2.5.1]: https://github.com/keypaa/keys/releases/tag/v2.5.1
 [2.5.0]: https://github.com/keypaa/keys/releases/tag/v2.5.0
 [2.4.0]: https://github.com/keypaa/keys/releases/tag/v2.4.0
 [2.3.0]: https://github.com/keypaa/keys/releases/tag/v2.3.0

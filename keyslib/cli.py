@@ -102,9 +102,14 @@ def cmd_add(store, args):
         say("  Rename it with: keys edit %s --rename NEW_NAME" % name)
 
     if args.from_clipboard:
-        if sysclip.clear_if(secret):
-            say("  Cleared the clipboard")
-        if sysclip.in_history(secret):
+        removed, clip = sysclip.scrub(secret)
+        if removed:
+            say("  Removed it from Omarchy's clipboard history")
+        if clip == "restored":
+            say("  The clipboard holds what you copied before the key again")
+        elif clip == "cleared":
+            say("  Emptied the clipboard")
+        if removed is None and sysclip.in_history(secret):
             warn("Omarchy's clipboard history recorded this key when you copied it. Open the history "
                  "(Super+Ctrl+V), select the entry and press Delete.")
 
@@ -176,7 +181,7 @@ def cmd_copy(store, args):
     secret = store.secret(name)
     clipboard.copy(secret, timeout, LAUNCHER)
     hint = (store.get(name) or {}).get("hint", "")
-    say("Copied %s (%s); the clipboard clears in %ds" % (name, hint, timeout))
+    say("Copied %s (%s); it leaves the clipboard in %ds" % (name, hint, timeout))
 
 
 # ---- edit -------------------------------------------------------------------

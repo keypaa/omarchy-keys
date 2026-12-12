@@ -1,9 +1,8 @@
 """Reading the clipboard, for saving a key you just copied on a provider's site.
 
-The browser that copied it didn't mark it sensitive, so the clipboard history
-may have recorded it. Omarchy keeps that history in a JSON file; `in_history`
-checks it (comparing in memory, printing nothing) so `keys` can say exactly
-what to delete.
+The browser that copied it didn't mark it sensitive, so Omarchy's clipboard
+history recorded it. `scrub` takes it out of the history and, if the key is
+still on the clipboard, puts back what you had copied before it.
 """
 
 import json
@@ -31,22 +30,39 @@ def read():
         raise KeysError("the clipboard doesn't hold text")
 
 
-def clear_if(secret):
-    """Empty the clipboard if it still holds `secret`. Returns whether it did.
-
-    Not `wl-copy --clear`: Omarchy's clipboard manager re-offers the last
-    history entry as soon as the clipboard is empty, which would put the key
-    straight back. An empty copy marked sensitive keeps the clipboard owned,
-    empty, and out of the history.
-    """
+def holds(secret):
     try:
-        if read() != secret:
-            return False
+        return read() == secret
     except KeysError:
         return False
+
+
+def clear():
+    """Empty the clipboard with an empty copy marked sensitive.
+
+    Not `wl-copy --clear`: a clipboard manager may put its last entry back as
+    soon as the clipboard is empty, and that could be the key.
+    """
     subprocess.run(["wl-copy", "--sensitive", "--type", "text/plain"], input=b"",
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    return True
+
+
+def scrub(secret):
+    """Take the key out of the clipboard, and only the key.
+
+    -> (removed, clipboard): how many copies left Omarchy's history (None if
+    it couldn't ask), and "restored" (what you copied before is back),
+    "cleared", or "untouched" (you've copied something else since: left alone).
+    """
+    from . import omarchy
+    was_there = holds(secret)
+    removed = omarchy.forget(secret)
+    if not was_there:
+        return removed, "untouched"
+    if removed is not None and omarchy.restore_previous(secret):
+        return removed, "restored"
+    clear()
+    return removed, "cleared"
 
 
 def in_history(secret, path=HISTORY):

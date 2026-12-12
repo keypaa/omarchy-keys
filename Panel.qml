@@ -244,9 +244,9 @@ Panel {
         return
       }
       var name = Model.savedName(addOut.text) || root.sniffed.name
-      // The browser that copied the key didn't mark it sensitive, so the
-      // clipboard history may hold it: that notification stays until read.
-      var inHistory = /clipboard history/.test(err)
+      // `keys` takes the key out of Omarchy's clipboard history itself; only
+      // if it couldn't does it warn, and that notification stays until read.
+      var inHistory = /history recorded/.test(err)
       Quickshell.execDetached(["omarchy-notification-send"].concat(inHistory ? [] : ["--transient"]).concat([
         "-g", "\u{F0306}", strings.t("saved").arg(name),
         inHistory ? strings.t("savedHistory") : strings.t("savedBody")]))

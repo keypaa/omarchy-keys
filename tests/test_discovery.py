@@ -74,15 +74,23 @@ class AddTest(unittest.TestCase):
 
     def test_from_clipboard_clears_it_and_warns_about_history(self):
         with mock.patch.object(sysclip, "read", return_value=SECRET), \
-                mock.patch.object(sysclip, "clear_if", return_value=True) as clear_if, \
-                mock.patch.object(sysclip, "in_history", return_value=True):
+                mock.patch.object(sysclip, "scrub", return_value=(1, "restored")) as scrub:
             r = run(self.store, "add", "--from-clipboard", "--project", "inkling", stdin="")
         self.assertEqual(r.code, 0, r.err)
         self.assertEqual(self.store.items["openrouter"][1], SECRET)
-        clear_if.assert_called_once_with(SECRET)
-        self.assertIn("Cleared the clipboard", r.out)
-        self.assertIn("Super+Ctrl+V", r.err)
+        scrub.assert_called_once_with(SECRET)
+        self.assertIn("Removed it from Omarchy's clipboard history", r.out)
+        self.assertIn("what you copied before the key", r.out)
+        self.assertEqual(r.err, "")
         self.assertNotIn(SECRET, r.out + r.err)
+
+    def test_from_clipboard_without_omarchy_falls_back_to_advice(self):
+        with mock.patch.object(sysclip, "read", return_value=SECRET), \
+                mock.patch.object(sysclip, "scrub", return_value=(None, "cleared")), \
+                mock.patch.object(sysclip, "in_history", return_value=True):
+            r = run(self.store, "add", "-c", stdin="")
+        self.assertIn("Emptied the clipboard", r.out)
+        self.assertIn("Super+Ctrl+V", r.err)
 
     def test_from_clipboard_rejects_non_keys(self):
         with mock.patch.object(sysclip, "read", return_value="hello world, not a key"):
@@ -92,8 +100,7 @@ class AddTest(unittest.TestCase):
 
     def test_expect_hint_guards_against_a_changed_clipboard(self):
         with mock.patch.object(sysclip, "read", return_value=SECRET), \
-                mock.patch.object(sysclip, "clear_if", return_value=False), \
-                mock.patch.object(sysclip, "in_history", return_value=False):
+                mock.patch.object(sysclip, "scrub", return_value=(0, "untouched")):
             self.assertEqual(run(self.store, "add", "-c", "--expect-hint", "hf_…0000").code, 1)
             self.assertEqual(self.store.items, {})
             self.assertEqual(run(self.store, "add", "-c", "--expect-hint", "sk-…a3f2").code, 0)

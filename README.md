@@ -9,7 +9,8 @@ the panel (or run `keys add -c`), and `keys` saves it in GNOME Keyring,
 recognising the provider. From then on it is:
 
 - **copied** from a bar panel on Omarchy: Super+Ctrl+Alt+K, type a few
-  letters, Enter. The clipboard clears itself 30 seconds later;
+  letters, Enter. 30 seconds later the key leaves the clipboard, and what
+  you had copied before is back;
 - **injected** into a command: `keys run inkling -- python train.py`;
 - **written** into a `.env` when a tool insists on one, `0600` and never
   where git would commit it;
@@ -61,8 +62,10 @@ keys add -c --project inkling   # from the clipboard; provider and name recognis
 
 `keys` recognises OpenRouter, Anthropic, OpenAI, Hugging Face, Groq, xAI,
 Gemini and other providers from the key's prefix, names the key after the
-provider, and empties the clipboard afterwards. If Omarchy's clipboard history
-recorded the key, it tells you how to delete it there. Otherwise:
+provider, then takes the key out of the clipboard, and only the key: it
+leaves Omarchy's clipboard history (where the browser's copy was recorded),
+and what you had copied before comes back. Anything you've copied since is
+left alone. Otherwise:
 
 ```bash
 keys add                        # paste at the hidden prompt
@@ -94,8 +97,7 @@ Esc clears the search and then closes.
 To save a key you've just copied on a provider's site, press Ctrl+V in the
 panel or click +. The panel shows the key as it will be listed (name,
 provider, variable, masked hint); type projects if you like, then Enter. The
-clipboard is emptied afterwards, and if Omarchy's clipboard history recorded
-the key when you copied it, a notification says how to delete it there.
+key then leaves the clipboard and its history, as with `keys add -c`.
 Paste never reaches the search line, so a key can't land there in plain text.
 
 The panel never sees a secret: it lists keys through `keys list --json`,
@@ -198,8 +200,14 @@ one that has a shell as you and means to read them (see below).
 - **In transit**, a secret moves through pipes or exec's environment, never
   argv (which any user can read in `ps`). No command prints one.
 - **On the clipboard**, copies are marked sensitive (`wl-copy --sensitive`),
-  so clipboard managers, including Omarchy's history, skip them. The
-  clipboard clears after 30s unless you have copied something since.
+  so clipboard managers, including Omarchy's history, skip them. After 30s
+  the key leaves the clipboard and what you had before comes back, unless
+  you have copied something since, which is left alone.
+- **In the clipboard history**, a key you copied from a web page was
+  recorded. Saving it with `keys add -c` (or the panel) removes those exact
+  copies from Omarchy's history, through the shell's IPC socket so the key
+  never appears in a command line. Entries that merely contain the key, and
+  everything else, are kept.
 - **In a child's environment** (`keys run`), the secrets are visible to that
   process and its children, and to your own user through
   `/proc/PID/environ`, as with any environment variable.

@@ -28,8 +28,12 @@ def hold(timeout):
     and clear. If it already exited, the user copied something else, which
     is left alone. `--sensitive` tells clipboard managers (Omarchy's included)
     not to record it.
+
+    On Omarchy, what you had copied before the key comes back afterwards, so
+    the key leaves the clipboard rather than emptying it.
     """
     secret = sys.stdin.buffer.read()
+    text = secret.decode("utf-8", "replace")
     signal.signal(signal.SIGHUP, signal.SIG_IGN)
     copier = subprocess.Popen(
         ["wl-copy", "--foreground", "--sensitive", "--type", "text/plain"],
@@ -47,4 +51,10 @@ def hold(timeout):
         copier.wait(timeout=2)
     except subprocess.TimeoutExpired:
         copier.kill()
+    from . import omarchy
+    try:
+        if omarchy.restore_previous(text):
+            return
+    except Exception:
+        pass
     subprocess.run(["wl-copy", "--clear"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
