@@ -1,6 +1,6 @@
 # Working on keys
 
-For agents (and people) changing this repo (CLAUDE.md links here). To *use* keys from another
+For agents (and people) changing this repo (CLAUDE.md imports this file). To *use* keys from another
 project, read [skill/keys/SKILL.md](skill/keys/SKILL.md) instead. What `keys`
 does for users is in [README.md](README.md).
 
@@ -66,6 +66,9 @@ after editing QML or `Model.js`, run `omarchy restart shell`.
 5. **The plugin and links always point into this git checkout** (`install.sh`
    symlinks), never to a copied plugin folder.
 6. **No real key data in the repo**: the README screenshot uses demo keys.
+7. **No symlinks in the repo.** The checkout is the plugin folder, and
+   `omarchy plugin validate` refuses a plugin folder that holds one (a test
+   checks).
 
 ## When you change something, update
 

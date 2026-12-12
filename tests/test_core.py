@@ -96,5 +96,19 @@ class VersionTest(unittest.TestCase):
         self.assertEqual(manifest["version"], model.VERSION)
 
 
+
+
+class RepoShapeTest(unittest.TestCase):
+    def test_no_symlinks_in_the_plugin_folder(self):
+        # The checkout is the Omarchy plugin folder, and Omarchy refuses one
+        # that holds a symlink.
+        import os
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        links = []
+        for folder, dirs, files in os.walk(root):
+            dirs[:] = [d for d in dirs if d not in (".git", "__pycache__")]
+            links += [os.path.join(folder, n) for n in dirs + files if os.path.islink(os.path.join(folder, n))]
+        self.assertEqual(links, [])
+
 if __name__ == "__main__":
     unittest.main()
