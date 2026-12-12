@@ -10,7 +10,7 @@ const M = module_.exports
 
 const entries = M.parseEntries(JSON.stringify([
   { name: "groq-ork", provider: "Groq", project: "", hint: "gsk_…1111", expires: "", expiry: "" },
-  { name: "openrouter", provider: "OpenRouter", project: "inkling", hint: "sk-…a3f2", expires: "", expiry: "" },
+  { name: "openrouter", provider: "OpenRouter", projects: ["inkling", "sightline"], var: "OPENROUTER_API_KEY", hint: "sk-…a3f2", expires: "", expiry: "" },
   { name: "hf-main", provider: "HuggingFace", project: "detector", hint: "hf_…9k2c", expires: "2026-12-01", expiry: "expired" },
   { name: "bad name; rm -rf", provider: "x" },
   "not an object",
@@ -48,6 +48,27 @@ test("matches provider and project", () => {
 test("no match", () => {
   assert.deepStrictEqual(M.filter(entries, "zzz"), [])
   assert.strictEqual(M.fuzzyScore("abc", "ab"), -1)
+})
+
+test("projects: list from 1.1+, comma string from 1.0, invalid tags dropped", () => {
+  assert.deepStrictEqual(entries[1].projects, ["inkling", "sightline"])
+  assert.deepStrictEqual(entries[2].projects, ["detector"])
+  assert.deepStrictEqual(M.parseEntries(JSON.stringify([{ name: "a", project: "x, y,<b>,x" }]))[0].projects, ["x", "y"])
+  assert.deepStrictEqual(M.parseEntries(JSON.stringify([{ name: "a", projects: "not a list" }]))[0].projects, [])
+})
+
+test("variable names: searchable, validated", () => {
+  assert.strictEqual(M.filter(entries, "OPENROUTER_API")[0].name, "openrouter")
+  assert.strictEqual(M.parseEntries(JSON.stringify([{ name: "a", var: "<img>" }]))[0].variable, "")
+})
+
+test("any one project matches", () => {
+  assert.deepStrictEqual(M.filter(entries, "sightline").map(e => e.name), ["openrouter"])
+})
+
+test("subtitle", () => {
+  assert.strictEqual(M.subtitle(entries[1]), "OpenRouter · inkling, sightline")
+  assert.strictEqual(M.subtitle({ provider: "Groq", projects: [] }), "Groq")
 })
 
 test("moveSelection clamps", () => {

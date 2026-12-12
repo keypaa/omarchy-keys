@@ -1,0 +1,102 @@
+# Bash completion for keys. Installed by install.sh into
+# ~/.local/share/bash-completion/completions/keys, where bash-completion
+# finds it the first time you press Tab after `keys`.
+#
+# Key names and projects come from `keys _complete`, which lists names from
+# the keyring's attributes and never reads a secret.
+
+_keys_words() {
+  command keys _complete "$1" 2>/dev/null
+}
+
+_keys() {
+  local cur prev words cword
+  _init_completion -n = || return
+
+  local commands="add list ls copy cp edit run env init rm remove"
+
+  # The first word after `keys`.
+  local i cmd="" cmd_index=0
+  for ((i = 1; i < cword; i++)); do
+    if [[ ${words[i]} != -* ]]; then
+      cmd=${words[i]}
+      cmd_index=$i
+      break
+    fi
+  done
+
+  if [[ -z $cmd ]]; then
+    COMPREPLY=($(compgen -W "$commands --help --version" -- "$cur"))
+    return
+  fi
+
+  # keys run [PROJECT] -- COMMAND...: after `--`, complete the command itself.
+  if [[ $cmd == run ]]; then
+    for ((i = cmd_index + 1; i < cword; i++)); do
+      if [[ ${words[i]} == -- ]]; then
+        _command_offset $((i + 1))
+        return
+      fi
+    done
+  fi
+
+  # Values of options.
+  case $prev in
+    --provider)
+      local IFS=$'\n'
+      COMPREPLY=($(compgen -W "$(_keys_words providers)" -- "$cur"))
+      return ;;
+    --project | --add-project | --remove-project)
+      COMPREPLY=($(compgen -W "$(_keys_words projects)" -- "$cur"))
+      return ;;
+    -o | --output)
+      _filedir
+      return ;;
+    --expires)
+      COMPREPLY=($(compgen -W "$(date -d '+1 year' +%F) $(date -d '+90 days' +%F)" -- "$cur"))
+      return ;;
+    --var | --rename | --timeout)
+      return ;;
+  esac
+
+  # How many positional words the command has had so far.
+  local positional=0
+  for ((i = cmd_index + 1; i < cword; i++)); do
+    case ${words[i]} in
+      --provider | --project | --add-project | --remove-project | --var | --rename | \
+        --expires | --timeout | -o | --output) ((i++)) ;;
+      -*) ;;
+      *) ((positional++)) ;;
+    esac
+  done
+
+  local flags=""
+  case $cmd in
+    add) flags="--provider --project --var --expires --force" ;;
+    list | ls) flags="--json --project" ;;
+    copy | cp) flags="--timeout" ;;
+    edit) flags="--rename --provider --project --add-project --remove-project --var --expires --no-expiry" ;;
+    run) flags="--dry-run --quiet --" ;;
+    env) flags="--output --remove --add-gitignore --force --dry-run" ;;
+    init) flags="--output --force" ;;
+    rm | remove) flags="--yes" ;;
+  esac
+
+  if [[ $cur == -* ]]; then
+    COMPREPLY=($(compgen -W "$flags --help" -- "$cur"))
+    return
+  fi
+
+  if ((positional == 0)); then
+    case $cmd in
+      copy | cp | edit | rm | remove)
+        COMPREPLY=($(compgen -W "$(_keys_words names)" -- "$cur")) ;;
+      run | env | init)
+        COMPREPLY=($(compgen -W "$(_keys_words projects)" -- "$cur")) ;;
+    esac
+  elif [[ $cmd == run ]]; then
+    COMPREPLY=($(compgen -W "--" -- "$cur"))
+  fi
+}
+
+complete -F _keys keys

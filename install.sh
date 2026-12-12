@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Set up keys from this checkout, or take it down again.
+#
+#   ./install.sh               check dependencies, link the CLI, plugin and completion
+#   ./install.sh --uninstall   remove those links (your keys stay in the keyring)
+#
+# Everything is a symlink into this repo, so `git pull` updates it all. The
+# script is idempotent, and never replaces a file or folder it didn't make.
+
+set -euo pipefail
+
+REPO=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
+BIN_DIR=${XDG_BIN_HOME:-$HOME/.local/bin}
+PLUGIN_DIR=$HOME/.config/omarchy/plugins
+COMPLETION_DIR=${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions
+
+LINKS=(
+  "$BIN_DIR/keys|$REPO/bin/keys"
+  "$PLUGIN_DIR/keypaa.keys|$REPO"
+  "$COMPLETION_DIR/keys|$REPO/completions/keys.bash"
+)
+
+if [[ -t 1 ]]; then
+  bold=$'\e[1m' green=$'\e[32m' yellow=$'\e[33m' red=$'\e[31m' reset=$'\e[0m'
+else
+  bold="" green="" yellow="" red="" reset=""
+fi
+ok() { printf '  %s✓%s %s\n' "$green" "$reset" "$1"; }
+note() { printf '  %s!%s %s\n' "$yellow" "$reset" "$1"; }
+fail() { printf '  %s✗%s %s\n' "$red" "$reset" "$1"; }
+
+uninstall() {
+  printf '%sRemoving keys links%s\n' "$bold" "$reset"
+  for pair in "${LINKS[@]}"; do
+    link=${pair%%|*} target=${pair#*|}
+    if [[ -L $link && $(readlink -f "$link") == "$(readlink -f "$target")" ]]; then
+      rm -- "$link"
+      ok "removed $link"
+    elif [[ -e $link || -L $link ]]; then
+      note "left $link alone: it isn't a link to this repo"
+    fi
+  done
+  echo "Your keys are still in GNOME Keyring; remove them first with \`keys rm\` if you want them gone."
+}
+
+check_dependencies() {
+  printf '%sChecking dependencies%s\n' "$bold" "$reset"
+  local missing=0
+  if command -v python3 >/dev/null; then ok "python3"; else fail "python3"; missing=1; fi
+  if python3 -c 'import gi; gi.require_version("Secret", "1"); from gi.repository import Secret' 2>/dev/null; then
+    ok "libsecret for Python"
+  else
+    fail "libsecret for Python: sudo pacman -S python-gobject libsecret"
+    missing=1
+  fi
+  if busctl --user status org.freedesktop.secrets >/dev/null 2>&1; then
+    ok "a Secret Service (GNOME Keyring) on the session bus"
+  else
+    fail "no Secret Service running: start gnome-keyring-daemon (Omarchy runs it at login)"
+    missing=1
+  fi
+  if command -v wl-copy >/dev/null; then ok "wl-clipboard"; else fail "wl-clipboard: sudo pacman -S wl-clipboard"; missing=1; fi
+  if [[ -f /usr/share/bash-completion/bash_completion ]]; then
+    ok "bash-completion"
+  else
+    note "bash-completion isn't installed: Tab completion won't work (sudo pacman -S bash-completion)"
+  fi
+  if ! command -v omarchy >/dev/null; then
+    note "omarchy not found: the CLI works, the bar panel needs Omarchy"
+  fi
+  return $missing
+}
+
+link() {
+  local link=$1 target=$2
+  mkdir -p "$(dirname "$link")"
+  if [[ -L $link ]]; then
+    if [[ $(readlink -f "$link") == "$(readlink -f "$target")" ]]; then
+      ok "$link (already linked)"
+      return
+    fi
+    ln -sfn "$target" "$link"
+    note "$link pointed elsewhere; now links to $target"
+  elif [[ -e $link ]]; then
+    fail "$link exists and isn't a link: move it away, then run again"
+    return 1
+  else
+    ln -s "$target" "$link"
+    ok "$link"
+  fi
+}
+
+install() {
+  check_dependencies || { echo; echo "Install what's missing, then run ./install.sh again."; exit 1; }
+  echo
+  printf '%sLinking%s\n' "$bold" "$reset"
+  local failed=0
+  for pair in "${LINKS[@]}"; do
+    link "${pair%%|*}" "${pair#*|}" || failed=1
+  done
+  ((failed)) && exit 1
+  case ":$PATH:" in
+    *":$BIN_DIR:"*) ;;
+    *) note "$BIN_DIR isn't on your PATH" ;;
+  esac
+  echo
+  printf '%sDone.%s keys %s\n' "$bold" "$reset" "$("$REPO/bin/keys" --version | cut -d' ' -f2)"
+  if command -v omarchy >/dev/null; then
+    cat <<'EOF'
+
+Next, if you haven't already:
+  omarchy bar put keypaa.keys --section right    # the key icon in the bar
+  # and in ~/.config/hypr/bindings.lua, a hotkey for the panel:
+  o.bind("SUPER + CTRL + ALT + K", "API keys", { panel = "keypaa.keys" })
+EOF
+  fi
+  echo
+  echo "Open a new terminal for Tab completion, then: keys add NAME --provider PROVIDER"
+}
+
+case "${1:-}" in
+  --uninstall) uninstall ;;
+  "") install ;;
+  -h | --help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) echo "usage: ./install.sh [--uninstall]" >&2; exit 2 ;;
+esac

@@ -7,7 +7,7 @@ it is unit-tested directly.
 import datetime as dt
 import re
 
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 
 # The attributes stored on each keyring item. Order matters only for display.
 # `var` is stored only when it was set explicitly; otherwise it is derived from
@@ -59,6 +59,14 @@ PROVIDER_VARS = {
     "weightsandbiases": "WANDB_API_KEY",
     "xai": "XAI_API_KEY",
 }
+
+
+# Display spellings offered by shell completion for --provider.
+PROVIDER_NAMES = (
+    "Anthropic", "Cerebras", "Cohere", "DeepSeek", "ElevenLabs", "Exa", "Fireworks",
+    "Gemini", "GitHub", "Groq", "HuggingFace", "Mistral", "NVIDIA", "OpenAI",
+    "OpenRouter", "Perplexity", "Replicate", "Tavily", "Together", "Voyage", "WandB", "xAI",
+)
 
 
 def mask(secret):

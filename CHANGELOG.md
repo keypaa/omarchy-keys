@@ -4,6 +4,27 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] - 2026-12-12
+
+### Added
+
+- Bash completion for commands, flags, key names, projects and providers,
+  and for the command after `keys run … --`. Names come from the keyring's
+  attributes; completion never reads a secret.
+- `install.sh`: checks the dependencies, links the CLI, plugin and
+  completion, and is idempotent. It never replaces a file it didn't create,
+  and `--uninstall` removes only its own links.
+- CI on GitHub Actions: Python 3.11 and 3.13, the panel model under node,
+  and a syntax check of the shell scripts.
+
+### Changed
+
+- Panel: rows show every project a key belongs to, and search also matches
+  variable names (`HF_TOKEN` finds hf-main). It still reads keys saved by
+  1.0.
+- README rewritten around the three workflows (copy, run, env), with a
+  section on the security model.
+
 ## [2.1.0] - 2026-12-12
 
 ### Added
@@ -79,6 +100,7 @@ All notable changes to `keys`. The format follows
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[2.2.0]: https://github.com/keypaa/keys/releases/tag/v2.2.0
 [2.1.0]: https://github.com/keypaa/keys/releases/tag/v2.1.0
 [2.0.0]: https://github.com/keypaa/keys/releases/tag/v2.0.0
 [1.1.0]: https://github.com/keypaa/keys/releases/tag/v1.1.0

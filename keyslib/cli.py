@@ -8,7 +8,7 @@ import os
 import sys
 
 from . import clipboard, dotenv, gitguard, inject, projectfile
-from .model import (KeysError, VERSION, entry, format_projects, mask, parse_projects,
+from .model import (KeysError, PROVIDER_NAMES, VERSION, entry, format_projects, mask, parse_projects,
                     validate_date, validate_name, validate_provider, validate_var)
 
 DEFAULT_TIMEOUT = 30
@@ -345,6 +345,33 @@ COMMANDS = {"add": cmd_add, "list": cmd_list, "ls": cmd_list, "copy": cmd_copy, 
             "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "rm": cmd_rm, "remove": cmd_rm}
 
 
+def complete(store, what):
+    """Words for shell completion, one per line: names, never values.
+
+    Silent on any failure (a locked keyring, no D-Bus): a completion that
+    prints an error into the user's command line is worse than none.
+    """
+    try:
+        if what == "providers":
+            words = PROVIDER_NAMES
+        else:
+            if store is None:
+                from .store import KeyringStore
+                store = KeyringStore()
+            entries = [entry(a) for a in store.list()]
+            if what == "names":
+                words = sorted(e["name"] for e in entries)
+            elif what == "projects":
+                words = sorted({p for e in entries for p in e["projects"]}, key=str.lower)
+            else:
+                words = []
+        for word in words:
+            print(word)
+    except Exception:
+        pass
+    return 0
+
+
 def split_command(argv):
     """`keys run inkling -- npm dev` -> (['run', 'inkling'], ['npm', 'dev']).
 
@@ -362,6 +389,8 @@ def main(argv=None, store=None):
     if argv[:1] == ["_hold"]:
         clipboard.hold(int(argv[1]))
         return 0
+    if argv[:1] == ["_complete"]:
+        return complete(store, argv[1] if len(argv) > 1 else "")
     argv, command = split_command(argv)
     p = parser()
     args = p.parse_args(argv)

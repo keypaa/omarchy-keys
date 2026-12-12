@@ -33,7 +33,7 @@ To inject a key, `keys` must know the environment variable it goes in, and
 which projects use it.
 
 - An **env var name** per key (`OPENROUTER_API_KEY`), suggested from the
-  provider when you add it (about 20 providers known), overridable with
+  provider when you add it (about 30 provider spellings known), overridable with
   `--var`. Keys saved by v1.0 get the suggestion automatically.
 - **Several projects per key** (`--project inkling,detector`), since one
   OpenRouter key often serves many projects.
@@ -77,14 +77,15 @@ HF_TOKEN=hf-main
 - Lines that name missing keys are reported together, with the command that
   adds them.
 
-### v2.2.0: polish
+### v2.2.0: polish (shipped)
 
 - **Bash completion** for commands, key names, projects and flags.
 - **`./install.sh`**: idempotent setup of the CLI, the plugin link and the
   completion, after checking the dependencies.
 - **Panel:** search also matches env var names, and rows show every project
   a key belongs to.
-- README rewritten around the workflows.
+- README rewritten around the workflows, with the security model spelled out.
+- CI: the tests run on GitHub Actions on every push.
 
 ## Later (v3 candidates)
 

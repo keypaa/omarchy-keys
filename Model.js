@@ -21,13 +21,33 @@ function parseEntries(text) {
     out.push({
       name: name,
       provider: field(raw.provider),
-      project: field(raw.project),
+      projects: projects(raw),
+      variable: /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(field(raw["var"])) ? raw["var"] : "",
       hint: field(raw.hint),
       expires: field(raw.expires),
       expiry: ["", "ok", "soon", "expired"].indexOf(raw.expiry) >= 0 ? raw.expiry : ""
     })
   }
   return out
+}
+
+// keys >= 1.1 sends a `projects` list; 1.0 sent one `project` string.
+function projects(raw) {
+  var list = Array.isArray(raw.projects) ? raw.projects : field(raw.project).split(",")
+  var out = []
+  for (var i = 0; i < list.length && out.length < 16; i++) {
+    var tag = field(list[i]).trim()
+    if (/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(tag) && out.indexOf(tag) < 0) out.push(tag)
+  }
+  return out
+}
+
+// What a row says under the name: "OpenRouter · inkling, detector".
+function subtitle(entry) {
+  var parts = []
+  if (entry.provider) parts.push(entry.provider)
+  if (entry.projects.length) parts.push(entry.projects.join(", "))
+  return parts.join(" · ")
 }
 
 function field(value) {
@@ -63,8 +83,10 @@ function fuzzyScore(query, text) {
 // Best score across the fields people search by; the name counts most.
 function entryScore(query, entry) {
   var best = -1
-  var fields = [[entry.name, 1.5], [entry.provider, 1.0], [entry.project, 1.0],
-                [entry.name + " " + entry.provider + " " + entry.project, 0.9]]
+  var projectText = entry.projects.join(" ")
+  var fields = [[entry.name, 1.5], [entry.provider, 1.0], [projectText, 1.0], [entry.variable, 0.8],
+                [entry.name + " " + entry.provider + " " + projectText, 0.9]]
+  for (var p = 0; p < entry.projects.length; p++) fields.push([entry.projects[p], 1.0])
   for (var i = 0; i < fields.length; i++) {
     var s = fuzzyScore(query, fields[i][0])
     if (s >= 0) best = Math.max(best, s * fields[i][1])
@@ -96,6 +118,6 @@ function localPath(url) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { parseEntries: parseEntries, fuzzyScore: fuzzyScore, filter: filter,
+  module.exports = { parseEntries: parseEntries, fuzzyScore: fuzzyScore, filter: filter, subtitle: subtitle,
                      moveSelection: moveSelection, localPath: localPath }
 }

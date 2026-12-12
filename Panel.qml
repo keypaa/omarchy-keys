@@ -288,7 +288,7 @@ Panel {
               PlainText {
                 anchors.baseline: nameText.baseline
                 width: Math.max(0, parent.width - nameText.width - parent.spacing)
-                text: [row.modelData.provider, row.modelData.project].filter(function(s) { return s !== "" }).join(" · ")
+                text: Model.subtitle(row.modelData)
                 color: root.dim
                 font.pixelSize: Style.font.caption
                 elide: Text.ElideRight
