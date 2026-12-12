@@ -1,6 +1,6 @@
 # Working on keys
 
-For agents (and people) changing this repo. To *use* keys from another
+For agents (and people) changing this repo (CLAUDE.md links here). To *use* keys from another
 project, read [skill/keys/SKILL.md](skill/keys/SKILL.md) instead. What `keys`
 does for users is in [README.md](README.md).
 
