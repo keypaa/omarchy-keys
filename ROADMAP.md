@@ -1,0 +1,93 @@
+# Roadmap
+
+`keys` grows in small, tagged releases. Each one ships with tests, a
+CHANGELOG entry and a GitHub release.
+
+## Principles
+
+These hold in every version:
+
+1. **Secrets live in the keyring.** A secret leaves GNOME Keyring for exactly
+   one of three destinations: the clipboard (`copy`), a child process's
+   environment (`run`), or a `.env` file you asked for (`env`), written
+   `0600`.
+2. **Never in full on screen.** No command prints a secret. Listings show a
+   masked hint (`sk-…a3f2`), and dry runs name variables and keys, not values.
+3. **Never on argv.** Secrets travel over pipes or through `exec`'s
+   environment, never as command-line arguments (argv is world-readable in
+   `ps`).
+4. **Safe by default, explicit to override.** Anything that could leak (a
+   `.env` git would commit, overwriting a value you set yourself) stops and
+   explains, and a flag says you mean it.
+
+## Versions
+
+### v1.0.0: copy (shipped)
+
+The CLI (`add`, `list`, `copy`, `rm`) and the bar panel with fuzzy search,
+Enter to copy, and a clipboard that clears itself after 30s.
+
+### v1.1.0: groundwork for injection
+
+To inject a key, `keys` must know the environment variable it goes in, and
+which projects use it.
+
+- An **env var name** per key (`OPENROUTER_API_KEY`), suggested from the
+  provider when you add it (about 20 providers known), overridable with
+  `--var`. Keys saved by v1.0 get the suggestion automatically.
+- **Several projects per key** (`--project inkling,detector`), since one
+  OpenRouter key often serves many projects.
+- **`keys edit`** changes metadata (provider, projects, var, expiry) or
+  renames a key without re-entering the secret: the keyring item is updated
+  in place, and the secret is never read.
+- `keys --version`; the plugin manifest's version is kept in step by a test.
+
+### v2.0.0: `keys run` and `keys env`
+
+- **`keys run PROJECT -- CMD…`** runs a command with the project's keys in
+  its environment. `keys` replaces itself with the command (`exec`), so no
+  process stays behind holding the secrets. The variable names go to
+  stderr; `--dry-run` shows the plan without reading any secret.
+- **`keys env PROJECT`** writes the project's keys into `./.env` (or `-o
+  PATH`):
+  - merges into an existing file: lines it doesn't manage, comments and
+    order are kept, and an `export ` prefix stays;
+  - is written atomically and always `0600`;
+  - **refuses** when git would commit the file, unless you pass
+    `--add-gitignore` (or `--force`);
+  - `--remove` takes the project's variables back out.
+- Two keys in one project that want the same variable are a clear error,
+  never a silent pick. Expired keys produce a warning but are still used.
+
+### v2.1.0: project files
+
+A repo can say which keys it needs in a committed **`.keys`** file, with
+names only and never secrets:
+
+```
+# .keys: the API keys this project needs
+OPENROUTER_API_KEY=openrouter
+HF_TOKEN=hf-main
+```
+
+- `keys run -- CMD` and `keys env` without a project use the nearest
+  `.keys` file, searching up from the current folder.
+- `keys init PROJECT` writes a `.keys` file from the keys tagged with that
+  project.
+- Lines that name missing keys are reported together, with the command that
+  adds them.
+
+### v2.2.0: polish
+
+- **Bash completion** for commands, key names, projects and flags.
+- **`./install.sh`**: idempotent setup of the CLI, the plugin link and the
+  completion, after checking the dependencies.
+- **Panel:** search also matches env var names, and rows show every project
+  a key belongs to.
+- README rewritten around the workflows.
+
+## Later (v3 candidates)
+
+- Expiry reminders: a notification a week before a key expires.
+- Health check: call each provider's API to test a key and show remaining
+  credit or spend (OpenRouter `/api/v1/key`, and so on).
