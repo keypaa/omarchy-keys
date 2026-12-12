@@ -27,7 +27,7 @@ These hold in every version:
 The CLI (`add`, `list`, `copy`, `rm`) and the bar panel with fuzzy search,
 Enter to copy, and a clipboard that clears itself after 30s.
 
-### v1.1.0: groundwork for injection
+### v1.1.0: groundwork for injection (shipped)
 
 To inject a key, `keys` must know the environment variable it goes in, and
 which projects use it.
@@ -42,7 +42,7 @@ which projects use it.
   in place, and the secret is never read.
 - `keys --version`; the plugin manifest's version is kept in step by a test.
 
-### v2.0.0: `keys run` and `keys env`
+### v2.0.0: `keys run` and `keys env` (shipped)
 
 - **`keys run PROJECT -- CMD…`** runs a command with the project's keys in
   its environment. `keys` replaces itself with the command (`exec`), so no

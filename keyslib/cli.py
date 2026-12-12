@@ -7,7 +7,7 @@ import json
 import os
 import sys
 
-from . import clipboard
+from . import clipboard, dotenv, gitguard, inject
 from .model import (KeysError, VERSION, entry, format_projects, mask, parse_projects,
                     validate_date, validate_name, validate_provider, validate_var)
 
@@ -20,6 +20,9 @@ EPILOG = """examples:
   keys copy openrouter
   keys edit openrouter --add-project sightline --expires 2027-06-30
   keys rm openrouter
+
+  keys run inkling -- python train.py     run with the project's keys set
+  keys env inkling                        write them into ./.env (0600)
 
 Secrets are read from a hidden prompt or stdin, never from arguments, and no
 command prints one."""
@@ -188,6 +191,62 @@ def cmd_edit(store, args):
     say("Updated %s: %s" % (name, "; ".join(changes)))
 
 
+# ---- run / env ----------------------------------------------------------------
+
+def cmd_run(store, args):
+    bindings = inject.from_project(store, args.project)
+    if args.dry_run:
+        for line in inject.describe(bindings):
+            say(line)
+        say("-> %s" % " ".join(args.command) if args.command else "(no command given)")
+        return
+    if not args.quiet:
+        inject.warn_expiry(bindings, warn)
+    inject.run(store, bindings, args.command, args.quiet, warn)
+
+
+def cmd_env(store, args):
+    bindings = inject.from_project(store, args.project)
+    path = args.output
+    shown = os.path.relpath(path)
+    variables = [b.var for b in bindings]
+
+    if args.remove:
+        text = dotenv.read(path)
+        new, removed = dotenv.remove(text or "", set(variables))
+        if not removed:
+            say("Nothing to remove: %s has none of %s" % (shown, ", ".join(variables)))
+            return
+        dotenv.write_private(path, new)
+        say("Removed %s from %s" % (", ".join(removed), shown))
+        return
+
+    if args.dry_run:
+        say("Would write to %s:" % shown)
+        for line in inject.describe(bindings):
+            say("  " + line)
+        state = gitguard.status(path)
+        say({"outside": "Not in a git repository.",
+             "ignored": "git ignores it.",
+             "tracked": "git TRACKS it: refused unless --force.",
+             "exposed": "git would commit it: refused unless --add-gitignore or --force."}[state])
+        return
+
+    gitguard.ensure_safe(path, add_gitignore=args.add_gitignore, force=args.force, say=say)
+    inject.warn_expiry(bindings, warn)
+    values = inject.secrets(store, bindings)
+    text = dotenv.read(path) or ""
+    new, updated, added = dotenv.merge(text, values, "# Added by keys (keys env %s)" % args.project)
+    try:
+        loose = dotenv.write_private(path, new)
+    except FileNotFoundError:
+        raise KeysError("no such directory: %s" % os.path.dirname(shown))
+    parts = (["added " + ", ".join(added)] if added else []) + (["updated " + ", ".join(updated)] if updated else [])
+    say("Wrote %s: %s" % (shown, "; ".join(parts)))
+    if loose is not None:
+        say("  Tightened its permissions from %o to 600" % loose)
+
+
 # ---- parser -----------------------------------------------------------------
 
 def parser():
@@ -195,7 +254,7 @@ def parser():
         prog="keys", description="API keys in GNOME Keyring, one keystroke away.",
         epilog=EPILOG, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--version", action="version", version="keys %s" % VERSION)
-    sub = p.add_subparsers(dest="command", required=True, metavar="COMMAND")
+    sub = p.add_subparsers(dest="cmd", required=True, metavar="COMMAND")
 
     a = sub.add_parser("add", help="save a key (secret from a hidden prompt or stdin)")
     a.add_argument("name")
@@ -226,6 +285,20 @@ def parser():
     x.add_argument("--expires", metavar="YYYY-MM-DD")
     x.add_argument("--no-expiry", action="store_true")
 
+    rn = sub.add_parser("run", help="run a command with a project's keys in its environment",
+                        usage="keys run PROJECT [--dry-run] [-q] -- COMMAND [ARGS...]")
+    rn.add_argument("project")
+    rn.add_argument("--dry-run", action="store_true", help="show which keys would be set, read none")
+    rn.add_argument("-q", "--quiet", action="store_true", help="say nothing on stderr")
+
+    ev = sub.add_parser("env", help="write a project's keys into a .env file")
+    ev.add_argument("project")
+    ev.add_argument("-o", "--output", default=".env", metavar="PATH", help="default: ./.env")
+    ev.add_argument("--remove", action="store_true", help="take the project's variables out instead")
+    ev.add_argument("--add-gitignore", action="store_true", help="ignore the file in git if it isn't")
+    ev.add_argument("--force", action="store_true", help="write even where git would commit it")
+    ev.add_argument("--dry-run", action="store_true", help="show what would be written, read no secret")
+
     r = sub.add_parser("rm", aliases=["remove"], help="remove a key")
     r.add_argument("name")
     r.add_argument("-y", "--yes", action="store_true", help="don't ask")
@@ -233,7 +306,19 @@ def parser():
 
 
 COMMANDS = {"add": cmd_add, "list": cmd_list, "ls": cmd_list, "copy": cmd_copy, "cp": cmd_copy,
-            "edit": cmd_edit, "rm": cmd_rm, "remove": cmd_rm}
+            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "rm": cmd_rm, "remove": cmd_rm}
+
+
+def split_command(argv):
+    """`keys run inkling -- npm dev` -> (['run', 'inkling'], ['npm', 'dev']).
+
+    Everything after the first `--` is the command, untouched, so its own
+    flags never reach keys' parser.
+    """
+    if argv[:1] == ["run"] and "--" in argv:
+        i = argv.index("--")
+        return argv[:i], argv[i + 1:]
+    return argv, None
 
 
 def main(argv=None, store=None):
@@ -241,12 +326,21 @@ def main(argv=None, store=None):
     if argv[:1] == ["_hold"]:
         clipboard.hold(int(argv[1]))
         return 0
-    args = parser().parse_args(argv)
+    argv, command = split_command(argv)
+    p = parser()
+    args = p.parse_args(argv)
+    if args.cmd == "run":
+        if command is None:
+            p.error("keys run needs `--` before the command: keys run PROJECT -- COMMAND [ARGS...]")
+        args.command = command
+        handler = cmd_run
+    else:
+        handler = COMMANDS[args.cmd]
     try:
         if store is None:
             from .store import KeyringStore
             store = KeyringStore()
-        COMMANDS[args.command](store, args)
+        handler(store, args)
     except KeysError as e:
         warn(str(e))
         return 1

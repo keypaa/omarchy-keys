@@ -4,6 +4,29 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-12-12
+
+### Added
+
+- `keys run PROJECT -- COMMAND` runs a command with the project's keys in
+  its environment. `keys` replaces itself with the command (exec), so no
+  process stays behind holding secrets, and the command's exit status is
+  returned as is. Variable names go to stderr (`-q` to silence), and a
+  variable already set in your environment is replaced and named.
+- `keys env PROJECT` writes the project's keys into `./.env` (`-o PATH`):
+  - merged into an existing file: other lines, comments and order are kept,
+    an `export ` prefix stays, and duplicate lines for a managed variable go;
+  - written atomically through a 0600 temporary file, and any looser mode
+    on an existing file is tightened (and reported);
+  - refused when git would commit the file: `--add-gitignore` ignores it,
+    `--force` writes anyway; a file git already tracks is refused even with
+    `--add-gitignore`;
+  - `--remove` takes the project's variables back out.
+- `--dry-run` on both shows variables, key names and masked hints, and reads
+  no secret.
+- Two keys in one project wanting the same variable is an error naming
+  both; expired keys and keys expiring within 14 days produce a warning.
+
 ## [1.1.0] - 2026-12-12
 
 ### Added
@@ -37,5 +60,6 @@ All notable changes to `keys`. The format follows
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[2.0.0]: https://github.com/keypaa/keys/releases/tag/v2.0.0
 [1.1.0]: https://github.com/keypaa/keys/releases/tag/v1.1.0
 [1.0.0]: https://github.com/keypaa/keys/releases/tag/v1.0.0

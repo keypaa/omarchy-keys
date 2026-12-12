@@ -22,6 +22,20 @@ keys copy openrouter      # clipboard, cleared after 30s (--timeout N)
 keys rm openrouter
 ```
 
+### Run with keys, or write a .env
+
+```bash
+keys edit openrouter --add-project inkling   # tag keys with the projects that use them
+keys run inkling -- python train.py          # the project's keys in the command's environment
+keys run inkling --dry-run -- python train.py  # which variables, from which keys (no secrets)
+keys env inkling                             # merge them into ./.env, mode 0600
+keys env inkling --remove                    # take them back out
+```
+
+Each key has a variable name, suggested from the provider (`OPENROUTER_API_KEY`,
+`HF_TOKEN`, …) and changeable with `keys edit NAME --var OTHER`. `keys env`
+refuses to write a `.env` that git would commit; `--add-gitignore` fixes that.
+
 `keys add` prompts for the secret with input hidden; you can also pipe it in
 (`wl-paste | keys add …`). `--force` replaces an existing key.
 
