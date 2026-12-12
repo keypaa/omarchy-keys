@@ -19,8 +19,7 @@
   "copied": "Copied %1",
   "clears": "%1 · leaves the clipboard in 30 seconds",
   "expired": "expired",
-  "expiresSoon": "expires %1",
-  "hint": "↑↓ select · Enter copy · Ctrl+V add from clipboard · Esc close",
+  "hint": "↑↓ select · Enter copy · Ctrl+T test · Ctrl+V add · Esc close",
   "addTooltip": "Add a key from the clipboard (Ctrl+V)",
   "addCancel": "Cancel (Esc)",
   "addTitle": "New key from the clipboard",
@@ -41,5 +40,15 @@
     "one": "Search %1 key…",
     "other": "Search %1 keys…"
   },
-  "pastedKey": "That looked like a key, so it was cleared. Ctrl+V adds the key on the clipboard."
+  "pastedKey": "That looked like a key, so it was cleared. Ctrl+V adds the key on the clipboard.",
+  "expiresToday": "expires today",
+  "expiresIn": {
+    "one": "expires in %1 day",
+    "other": "expires in %1 days"
+  },
+  "checking": "Asking %1's provider…",
+  "checkResult": "%1: %2",
+  "checkFailed": "Couldn't check %1",
+  "checkInvalid": "invalid",
+  "checkRefused": "provider mismatch"
 }

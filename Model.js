@@ -25,10 +25,40 @@ function parseEntries(text) {
       variable: /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(field(raw["var"])) ? raw["var"] : "",
       hint: displayHint(raw.hint),
       expires: /^\d{4}-\d{2}-\d{2}$/.test(field(raw.expires)) ? raw.expires : "",
-      expiry: ["", "ok", "soon", "expired"].indexOf(raw.expiry) >= 0 ? raw.expiry : ""
+      expiry: ["", "ok", "soon", "expired"].indexOf(raw.expiry) >= 0 ? raw.expiry : "",
+      check: parseCheck(raw.check)
     })
   }
   return out
+}
+
+// The last `keys check` result, as `keys list --json` reports it:
+// {status: "ok"|"invalid"|"refused", detail: "works, 1,007 credits left"}.
+// The detail loses its "works, " (the mark says that) and stays short.
+function parseCheck(raw) {
+  if (!raw || typeof raw !== "object") return null
+  if (["ok", "invalid", "refused"].indexOf(raw.status) < 0) return null
+  var detail = field(raw.detail).replace(/^works(, )?/, "").slice(0, 48)
+  return { status: raw.status, detail: detail }
+}
+
+// The answer of `keys check NAME --json`: [{name, status, detail}].
+function parseCheckResult(text) {
+  var data
+  try { data = JSON.parse(String(text || "")) } catch (e) { return null }
+  if (!Array.isArray(data) || !data[0] || typeof data[0] !== "object") return null
+  var status = ["ok", "invalid", "refused", "error", "unsupported"].indexOf(data[0].status) >= 0 ? data[0].status : ""
+  if (!status) return null
+  return { status: status, detail: field(data[0].detail).slice(0, 120) }
+}
+
+// Whole days from `today` (a Date) to an ISO date; null without one.
+function daysLeft(expires, today) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(expires || ""))
+  if (!m) return null
+  var end = Date.UTC(+m[1], +m[2] - 1, +m[3])
+  var now = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
+  return Math.round((end - now) / 86400000)
 }
 
 // keys >= 1.1 sends a `projects` list; 1.0 sent one `project` string.
@@ -47,6 +77,8 @@ function subtitle(entry) {
   var parts = []
   if (entry.provider) parts.push(entry.provider)
   if (entry.projects.length) parts.push(entry.projects.join(", "))
+  // A key its provider accepted at the last `keys check`: ✓ and what it said.
+  if (entry.check && entry.check.status === "ok") parts.push("✓ " + (entry.check.detail || "works"))
   return parts.join(" · ")
 }
 
@@ -197,5 +229,6 @@ if (typeof module !== "undefined") {
   module.exports = { parseEntries: parseEntries, fuzzyScore: fuzzyScore, filter: filter, subtitle: subtitle,
                      moveSelection: moveSelection, localPath: localPath, parseSniff: parseSniff,
                      cleanProjects: cleanProjects, cleanProvider: cleanProvider, addCommand: addCommand,
-                     savedName: savedName, displayHint: displayHint, looksLikeKey: looksLikeKey }
+                     savedName: savedName, displayHint: displayHint, looksLikeKey: looksLikeKey,
+                     parseCheck: parseCheck, parseCheckResult: parseCheckResult, daysLeft: daysLeft }
 }

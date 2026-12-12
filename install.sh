@@ -107,6 +107,15 @@ install() {
     link "${pair%%|*}" "${pair#*|}" || failed=1
   done
   ((failed)) && exit 1
+  # Expiry reminders: on by default, unless they were turned off before.
+  local reminders
+  reminders=$("$REPO/bin/keys" remind status 2>/dev/null | head -1 || true)
+  if [[ $reminders == "Reminders: not set up"* || $reminders == "Reminders: on" ]]; then
+    "$REPO/bin/keys" remind on >/dev/null 2>&1 && ok "expiry reminders (turn off: keys remind off)" \
+      || note "couldn't start the reminder timer: keys remind on"
+  else
+    ok "expiry reminders are off (turn on: keys remind on)"
+  fi
   case ":$PATH:" in
     *":$BIN_DIR:"*) ;;
     *) note "$BIN_DIR isn't on your PATH" ;;

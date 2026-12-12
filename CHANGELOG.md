@@ -4,6 +4,40 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [3.0.0] - 2026-12-12
+
+`keys` now talks to the network, which is why this is 3.0: only in
+`keys check`, only when asked, and only to each key's own provider.
+
+### Added
+
+- **`keys check [NAME…]`** asks each key's provider whether it still works,
+  and reports credit left (OpenRouter, Firecrawl, DeepSeek), the account
+  (Hugging Face, GitHub, Replicate) and, for GitHub tokens, the expiry date.
+  14 providers; `keys check --providers` lists their hosts. Safeguards: the
+  endpoints are constants, a key is sent only when it carries its provider's
+  prefix and no other provider's, the request goes over verified TLS to that
+  one host with no proxy and no redirect, and nothing from the answer is
+  printed but numbers and a validated account name. Exit 1 when a key was
+  refused. Results are kept (no secrets) in `~/.local/state/keys/checks.json`
+  for `keys list --json` and the panel.
+- **Expiry reminders.** A systemd user timer runs `keys remind now` daily
+  and notifies a week before a key expires, on the day, and once it has,
+  each once. `keys remind off` / `on` / `status`; `install.sh` turns them on
+  unless you turned them off. `keys doctor` checks the timer.
+- **Panel:** Ctrl+T tests the selected key; a ✓ and what the provider said
+  (credit, account) under keys that passed, "invalid" on keys that were
+  refused, and "expires in 5 days" instead of a bare date.
+- A screenshot of the panel in the README.
+
+### Changed
+
+- Providers show in their own spelling (`FireCrawl` is listed as
+  `Firecrawl`); what's stored is unchanged.
+- The panel is a little wider, so credit and projects fit on one line.
+- Replacing a key (`add --force`) forgets its last check; renaming carries
+  it over.
+
 ## [2.9.0] - 2026-12-12
 
 ### Added
@@ -301,6 +335,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[3.0.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.0.0
 [2.9.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.9.0
 [2.8.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.8.0
 [2.7.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v2.7.0

@@ -1,0 +1,251 @@
+"""v3.0: keys check (provider health checks) and keys remind (expiry reminders)."""
+
+import datetime as dt
+import json
+import os
+import shutil
+import ssl
+import tempfile
+import unittest
+from unittest import mock
+
+from helpers import FakeStore, add, run
+
+from keyslib import check, cmd_health, remind
+
+OR_KEY = "sk-or-v1-" + "ab12" * 16
+FC_KEY = "fc-0123456789abcdef0123"
+
+
+class FakeResponse:
+    def __init__(self, status, body=b"", headers=()):
+        self.status, self.body, self.headers = status, body, list(headers)
+
+    def read(self, n):
+        return self.body[:n]
+
+    def getheaders(self):
+        return self.headers
+
+
+class FakeConnection:
+    """Records where a request went; answers with a canned response."""
+
+    calls = []
+
+    def __init__(self, host, response=None, error=None):
+        self.host, self.response, self.error = host, response, error
+
+    def request(self, method, path, headers):
+        FakeConnection.calls.append((self.host, method, path, dict(headers)))
+        if self.error:
+            raise self.error
+
+    def getresponse(self):
+        return self.response
+
+    def close(self):
+        pass
+
+
+def answer(status, body=b"", headers=(), error=None):
+    return lambda host: FakeConnection(host, FakeResponse(status, body, headers), error)
+
+
+class CheckTest(unittest.TestCase):
+    def setUp(self):
+        FakeConnection.calls = []
+
+    def test_key_goes_only_to_its_provider_over_fixed_host(self):
+        body = json.dumps({"data": {"limit_remaining": 12.5, "usage": 3}}).encode()
+        r = check.check("OpenRouter", OR_KEY, connect=answer(200, body))
+        self.assertEqual(r["status"], "ok")
+        self.assertIn("$12.50 left", r["detail"])
+        [(host, method, path, headers)] = FakeConnection.calls
+        self.assertEqual((host, method, path), ("openrouter.ai", "GET", "/api/v1/key"))
+        self.assertEqual(headers["Authorization"], "Bearer " + OR_KEY)
+
+    def test_header_auth_providers(self):
+        check.check("Anthropic", "sk-ant-api03-" + "x" * 40, connect=answer(200, b"{}"))
+        check.check("Gemini", "AIza" + "x" * 35, connect=answer(200, b"{}"))
+        (h1, _, _, a), (h2, _, _, g) = FakeConnection.calls
+        self.assertEqual(h1, "api.anthropic.com")
+        self.assertIn("x-api-key", a)
+        self.assertNotIn("Authorization", a)
+        self.assertEqual(h2, "generativelanguage.googleapis.com")
+        self.assertIn("x-goog-api-key", g)
+
+    def test_mislabelled_key_is_never_sent(self):
+        for provider, key in [("OpenRouter", "sk-ant-api03-" + "x" * 40),  # wrong prefix
+                              ("OpenAI", OR_KEY),                            # another provider's prefix
+                              ("Mistral", "ghp_" + "x" * 36),
+                              ("DeepSeek", "hf_" + "x" * 30)]:
+            r = check.check(provider, key, connect=answer(200))
+            self.assertEqual(r["status"], "refused", provider)
+        self.assertEqual(FakeConnection.calls, [])
+
+    def test_unknown_provider_is_never_sent(self):
+        r = check.check("Exa", "x" * 30, connect=answer(200))
+        self.assertEqual(r["status"], "unsupported")
+        self.assertEqual(FakeConnection.calls, [])
+
+    def test_endpoints_are_https_constants(self):
+        for name, spec in check.PROVIDERS.items():
+            self.assertRegex(spec["host"], r"^[a-z0-9.-]+\.[a-z]+$", name)
+            self.assertTrue(spec["path"].startswith("/"), name)
+        # http.client with a TLS context: verified certificates, no env proxies.
+        conn = check._connection("openrouter.ai")
+        self.assertEqual(conn._context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(conn._context.check_hostname)
+        self.assertEqual(conn.port, 443)
+
+    def test_statuses(self):
+        cases = {401: "invalid", 403: "invalid", 429: "error", 500: "error", 302: "error", 402: "ok"}
+        for code, status in cases.items():
+            r = check.check("Firecrawl", FC_KEY, connect=answer(code, b"{}", [("Location", "https://evil.example/")]))
+            self.assertEqual(r["status"], status, code)
+        # A redirect is reported, never followed: one request only per check.
+        self.assertEqual(len(FakeConnection.calls), len(cases))
+
+    def test_network_errors(self):
+        for error in (OSError("down"), TimeoutError(), ssl.SSLError("bad cert")):
+            r = check.check("Firecrawl", FC_KEY, connect=answer(200, error=error))
+            self.assertEqual(r["status"], "error")
+            self.assertNotIn(FC_KEY, r["detail"])
+
+    def test_response_text_never_shown(self):
+        # A server echoing the key in its error body, or a label holding it.
+        echo = json.dumps({"error": "bad key " + FC_KEY}).encode()
+        r = check.check("Firecrawl", FC_KEY, connect=answer(401, echo))
+        self.assertNotIn(FC_KEY, json.dumps(r))
+        body = json.dumps({"data": {"label": OR_KEY, "usage": 1}}).encode()
+        r = check.check("OpenRouter", OR_KEY, connect=answer(200, body))
+        self.assertNotIn(OR_KEY, json.dumps(r))
+        body = json.dumps({"login": "<img src=x>"}).encode()
+        r = check.check("GitHub", "ghp_" + "x" * 36, connect=answer(200, body))
+        self.assertNotIn("<", r["detail"])
+
+    def test_oversized_and_odd_bodies(self):
+        r = check.check("Firecrawl", FC_KEY, connect=answer(200, b"x" * (check.MAX_BODY + 10)))
+        self.assertEqual(r, {"status": "ok", "detail": "works"})
+        for body in (b"[]", b"null", b'{"data": {"remainingCredits": "lots"}}', b"\xff\xfe"):
+            self.assertEqual(check.check("Firecrawl", FC_KEY, connect=answer(200, body))["status"], "ok")
+
+    def test_provider_details(self):
+        r = check.check("Firecrawl", FC_KEY, connect=answer(200, b'{"data": {"remainingCredits": 1007}}'))
+        self.assertEqual(r["detail"], "works, 1,007 credits left")
+        r = check.check("GitHub", "github_pat_" + "x" * 40, connect=answer(
+            200, b'{"login": "octo"}', [("GitHub-Authentication-Token-Expiration", "2027-01-31 10:00:00 UTC")]))
+        self.assertEqual((r["detail"], r["expires"]), ("works, as octo", "2027-01-31"))
+        r = check.check("xAI", "xai-" + "x" * 40, connect=answer(200, b'{"api_key_blocked": true}'))
+        self.assertEqual(r["status"], "invalid")
+        r = check.check("DeepSeek", "sk-" + "a" * 32, connect=answer(
+            200, b'{"is_available": true, "balance_infos": [{"currency": "USD", "total_balance": "4.20"}]}'))
+        self.assertEqual(r["detail"], "works, $4.20 left")
+
+
+class CheckCommandTest(unittest.TestCase):
+    def setUp(self):
+        self.store = FakeStore()
+        add(self.store, "openrouter", "OpenRouter", secret=OR_KEY)
+        add(self.store, "exa", "Exa", secret="e" * 32)
+        FakeConnection.calls = []
+
+    def run_check(self, *argv, connect):
+        with mock.patch.object(cmd_health.checks, "_connection", connect):
+            return run(self.store, "check", *argv)
+
+    def test_check_all_reads_only_checkable_secrets(self):
+        r = self.run_check(connect=answer(200, b"{}"))
+        self.assertEqual(r.code, 0, r.err)
+        self.assertEqual(self.store.secret_reads, ["openrouter"])  # Exa's key never left the keyring
+        self.assertIn("✓ openrouter", r.out)
+        self.assertIn("– exa", r.out)
+        self.assertNotIn(OR_KEY, r.out + r.err)
+
+    def test_invalid_exits_1_and_is_recorded_for_the_panel(self):
+        r = self.run_check("openrouter", connect=answer(401))
+        self.assertEqual(r.code, 1)
+        listed = json.loads(run(self.store, "list", "--json").out)
+        by_name = {e["name"]: e for e in listed}
+        self.assertEqual(by_name["openrouter"]["check"]["status"], "invalid")
+        self.assertNotIn("check", by_name["exa"])
+
+    def test_replacing_renaming_removing_update_the_record(self):
+        self.run_check("openrouter", connect=answer(200, b"{}"))
+        run(self.store, "edit", "openrouter", "--rename", "or-main")
+        self.assertIn("or-main", check.load_results())
+        add(self.store, "or-main", "OpenRouter", "--force", secret=OR_KEY)
+        self.assertNotIn("or-main", check.load_results())  # a new secret, unchecked
+
+    def test_providers_list_and_unknown_name(self):
+        self.assertIn("https://openrouter.ai", run(self.store, "check", "--providers").out)
+        self.assertEqual(run(self.store, "check", "nope").code, 1)
+
+
+class RemindTest(unittest.TestCase):
+    def setUp(self):
+        for d in (os.environ["XDG_STATE_HOME"], os.environ["XDG_CONFIG_HOME"]):
+            shutil.rmtree(d, ignore_errors=True)
+        self.today = dt.date(2027, 3, 1)
+
+    def entries(self, **dates):
+        return [{"name": n, "provider": "GitHub", "expires": d} for n, d in dates.items()]
+
+    def test_stages(self):
+        s = lambda d: remind.stage(d, self.today)
+        self.assertEqual([s("2027-03-20"), s("2027-03-08"), s("2027-03-02"), s("2027-03-01"), s("2027-02-01"), s("")],
+                         ["", "week", "week", "today", "expired", ""])
+
+    def test_once_per_stage_and_renewal_starts_over(self):
+        sent = []
+        send = lambda t, b: sent.append(t) or True
+        e = self.entries(gh="2027-03-05")
+        remind.run_now(e, self.today, send)
+        remind.run_now(e, self.today, send)  # same day, same stage: nothing new
+        self.assertEqual(len(sent), 1)
+        remind.run_now(e, dt.date(2027, 3, 5), send)
+        remind.run_now(e, dt.date(2027, 3, 6), send)
+        remind.run_now(e, dt.date(2027, 3, 9), send)
+        self.assertEqual(sent, ["API key gh expires in 4 days", "API key gh expires today", "API key gh has expired"])
+        remind.run_now(self.entries(gh="2027-03-12"), dt.date(2027, 3, 9), send)  # renewed
+        self.assertEqual(sent[-1], "API key gh expires in 3 days")
+
+    def test_off_sends_nothing(self):
+        remind.set_setting(False)
+        sent = remind.run_now(self.entries(gh="2027-03-01"), self.today, lambda t, b: True)
+        self.assertEqual(sent, [])
+
+    def test_failed_notification_is_retried(self):
+        e = self.entries(gh="2027-03-01")
+        remind.run_now(e, self.today, lambda t, b: False)
+        self.assertEqual(remind.run_now(e, self.today, lambda t, b: True), [("gh", "today")])
+
+    def test_message_names_only(self):
+        title, body = remind.message({"name": "gh", "provider": "GitHub", "expires": "2027-03-05"}, "week", 4)
+        self.assertIn("keys add gh --force", body)
+        self.assertIn("keys remind off", body)
+
+    def test_on_off_writes_and_removes_units(self):
+        calls = []
+        fake = lambda argv, **kw: calls.append(argv) or mock.Mock(returncode=0)
+        with mock.patch("shutil.which", return_value="/usr/bin/systemctl"), \
+                mock.patch.object(remind.subprocess, "run", fake):
+            store = FakeStore()
+            r = run(store, "remind", "on")
+            self.assertEqual(r.code, 0, r.err)
+            timer = os.path.join(remind.unit_dir(), "keys-remind.timer")
+            with open(os.path.join(remind.unit_dir(), "keys-remind.service")) as f:
+                service = f.read()
+            self.assertTrue(os.path.isfile(timer))
+            self.assertIn("remind now", service)
+            self.assertIn(["systemctl", "--user", "enable", "--now", "keys-remind.timer"], calls)
+            self.assertTrue(remind.setting())
+            run(store, "remind", "off")
+            self.assertFalse(os.path.exists(timer))
+            self.assertIs(remind.setting(), False)
+            self.assertIn(["systemctl", "--user", "disable", "--now", "keys-remind.timer"], calls)
+
+
+if __name__ == "__main__":
+    unittest.main()

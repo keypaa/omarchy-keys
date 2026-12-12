@@ -61,6 +61,7 @@ def cmd_add(store, args):
     }
     if existing:
         store.replace(name, attrs, secret)
+        forget_check(name)  # a new secret: the old check says nothing about it
     else:
         store.store(attrs, secret)
     e = entry(attrs)
@@ -83,6 +84,13 @@ def cmd_add(store, args):
             warn("Omarchy's clipboard history recorded this key when you copied it. Open the history "
                  "(Super+Ctrl+V), select the entry and press Delete.")
 
+def forget_check(name, rename=None):
+    from . import check
+    try:
+        check.forget(name, rename=rename)
+    except OSError:
+        pass
+
 def ask_provider():
     if not sys.stdin.isatty():
         raise KeysError("couldn't tell the provider from the key; pass --provider")
@@ -95,15 +103,22 @@ def sorted_entries(store, project=None):
         entries = [e for e in entries if project in e["projects"]]
     return sorted(entries, key=lambda e: (e["provider"].lower(), e["name"].lower()))
 
-def public(e):
-    """What `list --json` exposes: no internal flags."""
-    return {k: e[k] for k in ("name", "provider", "projects", "project", "var",
-                              "created", "expires", "expiry", "hint")}
+def public(e, checked=None):
+    """What `list --json` exposes: no internal flags. `check`: the last
+    `keys check` result (status, detail, date), when there is one."""
+    out = {k: e[k] for k in ("name", "provider", "projects", "project", "var",
+                             "created", "expires", "expiry", "hint")}
+    result = (checked or {}).get(e["name"])
+    if isinstance(result, dict) and result.get("status") in ("ok", "invalid", "refused"):
+        out["check"] = {k: str(result.get(k, ""))[:120] for k in ("status", "detail", "checked")}
+    return out
 
 def cmd_list(store, args):
     entries = sorted_entries(store, args.project)
     if args.json:
-        json.dump([public(e) for e in entries], sys.stdout, ensure_ascii=False)
+        from .check import load_results
+        checked = load_results()
+        json.dump([public(e, checked) for e in entries], sys.stdout, ensure_ascii=False)
         sys.stdout.write("\n")
         return
     if not entries:
@@ -137,6 +152,7 @@ def cmd_rm(store, args):
             say("Kept.")
             return
     store.remove(name)
+    forget_check(name)
     say("Removed %s" % name)
 
 def cmd_copy(store, args):
@@ -191,6 +207,8 @@ def cmd_edit(store, args):
     if not changes:
         raise KeysError("nothing to change; see keys edit --help")
     store.update(name, new)
+    if new["name"] != name:
+        forget_check(name, rename=new["name"])
     say("Updated %s: %s" % (name, "; ".join(changes)))
 
 def sniff():

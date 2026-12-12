@@ -19,8 +19,7 @@
   "copied": "%1 copiée",
   "clears": "%1 · quitte le presse-papiers dans 30 secondes",
   "expired": "expirée",
-  "expiresSoon": "expire le %1",
-  "hint": "↑↓ choisir · Entrée copier · Ctrl+V ajouter une clé copiée · Échap fermer",
+  "hint": "↑↓ choisir · Entrée copier · Ctrl+T tester · Ctrl+V ajouter · Échap fermer",
   "addTooltip": "Ajouter une clé depuis le presse-papiers (Ctrl+V)",
   "addCancel": "Annuler (Échap)",
   "addTitle": "Nouvelle clé depuis le presse-papiers",
@@ -41,5 +40,15 @@
     "one": "Rechercher parmi %1 clé…",
     "other": "Rechercher parmi %1 clés…"
   },
-  "pastedKey": "Ça ressemblait à une clé, alors c'est effacé. Ctrl+V ajoute la clé copiée."
+  "pastedKey": "Ça ressemblait à une clé, alors c'est effacé. Ctrl+V ajoute la clé copiée.",
+  "expiresToday": "expire aujourd'hui",
+  "expiresIn": {
+    "one": "expire dans %1 jour",
+    "other": "expire dans %1 jours"
+  },
+  "checking": "Vérification de %1 auprès du fournisseur…",
+  "checkResult": "%1 : %2",
+  "checkFailed": "Impossible de vérifier %1",
+  "checkInvalid": "invalide",
+  "checkRefused": "fournisseur incohérent"
 }

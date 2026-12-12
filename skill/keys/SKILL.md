@@ -125,7 +125,7 @@ and ask the user to save the key. Give them the exact command:
 |---|---|
 | `keys: command not found` | `keys` isn't installed; tell the user (github.com/keypaa/omarchy-keys). |
 | A keyring unlock prompt, or a hang on the first `keys` call | The keyring is locked: ask the user to unlock it, then retry. |
-| `expiry: "expired"`, or 401/403 from the provider | The key expired or was revoked: ask the user for a new one (`keys add -c --force NAME`). |
+| `expiry: "expired"`, or 401/403 from the provider | Run `keys check NAME`: it asks only that key's provider. If it says refused, the key expired or was revoked: ask the user for a new one (`keys add -c --force NAME`). If it works, the problem is elsewhere (wrong variable, wrong endpoint). |
 | `two keys want the same variable` | Bind explicitly: `keys init --key NAME=VAR`, or ask the user which key to use. |
 | `X goes into curl's arguments` | Do what it says: pipe the header in with `printf … \| curl -H @-`, or read the variable in code. |
 | `no .keys file here or in a parent folder` | In a repo, run step 2. Otherwise, or for one command: `keys run --key NAME -- …`. |
@@ -143,4 +143,5 @@ and ask the user to save the key. Give them the exact command:
 | `keys init [PROJECT] [--key NAME[=VAR]]…` | Write or extend `.keys` | No |
 | `keys run [PROJECT] [--key NAME[=VAR]]… [--dry-run] -- CMD…` | Run CMD with the keys set | Yes, into CMD only |
 | `keys env [PROJECT] [--add-gitignore]` | Write `.env` (0600). Ask the user first | Yes, into the file |
-| `keys add`, `keys copy`, `keys rm`, `keys edit` | The user's commands, for managing keys | Don't run them for the user |
+| `keys check [NAME] [--json]` | Ask the key's own provider whether it works (network) | Yes, sent only to that provider |
+| `keys add`, `keys copy`, `keys rm`, `keys edit`, `keys remind` | The user's commands, for managing keys | Don't run them for the user |

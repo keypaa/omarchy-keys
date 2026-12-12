@@ -2,11 +2,19 @@
 
 import contextlib
 import io
+import os
 import pathlib
 import sys
+import tempfile
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+# Check results, reminder state and settings go to a throwaway folder, never
+# the real ~/.local/state/keys or ~/.config/keys.
+_SANDBOX = tempfile.mkdtemp(prefix="keys-tests-")
+os.environ["XDG_STATE_HOME"] = os.path.join(_SANDBOX, "state")
+os.environ["XDG_CONFIG_HOME"] = os.path.join(_SANDBOX, "config")
 sys.path.insert(0, str(ROOT))
 
 from keyslib import cli, model  # noqa: E402

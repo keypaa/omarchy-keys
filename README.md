@@ -4,6 +4,8 @@
 
 **Your API keys, one keystroke away, and never in a plaintext file.**
 
+![The keys panel in Omarchy's bar: seven keys with their providers, projects, credit left and a key expiring in 5 days](docs/panel.png)
+
 An API key manager for [Omarchy](https://omarchy.org): a bar panel, a CLI
 called `keys`, and a skill for coding agents. The repo is `omarchy-keys`;
 everything inside it, the command included, is just `keys`.
@@ -18,7 +20,11 @@ recognising the provider. From then on it is:
 - **injected** into a command: `keys run inkling -- python train.py`;
 - **written** into a `.env` when a tool insists on one, `0600` and never
   where git would commit it;
-- **used by coding agents** without them ever seeing it (`keys skill install`).
+- **used by coding agents** without them ever seeing it (`keys skill install`);
+- **checked** with its own provider when you ask (`keys check`), with the
+  credit left where the provider says;
+- **remembered**: a notification a week before a key expires (`keys remind off`
+  if you'd rather not).
 
 ```console
 $ keys list
@@ -100,7 +106,8 @@ keys rm openrouter
 - **projects**, any number of them: the tags `run` and `env` select by;
 - a **variable name**, suggested from the provider (`OPENROUTER_API_KEY`,
   `HF_TOKEN`, `ANTHROPIC_API_KEY`, …; `--var` to choose your own);
-- an optional **expiry date**, which `list`, `run` and `env` warn about.
+- an optional **expiry date**, which `list`, `run` and `env` warn about, and
+  which [reminders](#is-it-still-good) notify you of.
 
 `keys edit` changes any of these, or renames the key, without touching the
 secret.
@@ -109,7 +116,10 @@ secret.
 
 Click the key icon or press Super+Ctrl+Alt+K, then type to fuzzy-search by
 name, provider, project or variable. ↑/↓ (or Ctrl+J/K) choose, Enter copies,
-Esc clears the search and then closes.
+Ctrl+T tests the selected key with its provider (see `keys check`), Esc
+clears the search and then closes. A key expiring within two weeks says so;
+one its provider refused at the last check is marked invalid, and one it
+accepted shows a ✓ with what the provider said (credit left, account).
 
 To add a key you've just copied on a provider's site, press Ctrl+V in the
 panel or click + (it adds a new key; the selected one isn't touched). The panel shows the key as it will be listed (name,
@@ -121,6 +131,53 @@ The panel never sees a secret: it lists keys through `keys list --json`,
 copies through `keys copy`, asks `keys _sniff` only for the provider and
 masked hint of what's on the clipboard, and saves through
 `keys add --from-clipboard`, which reads the clipboard itself.
+
+## Is it still good?
+
+```console
+$ keys check
+– exa        no key check for Exa
+✓ firecrawl  works, 1,007 credits left
+✓ hf-main    works, as keypaa
+✗ groq-old   api.groq.com refused it (HTTP 401)
+```
+
+`keys check [NAME…]` asks each key's own provider whether the key still
+works, and shows what the provider adds: credit left (OpenRouter, Firecrawl,
+DeepSeek), the account (Hugging Face, GitHub, Replicate), and for GitHub
+tokens the expiry date, with the command to record it. It exits 1 when a key
+was refused. It is the only command that uses the network, and only when you
+run it (or press Ctrl+T in the panel): nothing checks in the background.
+
+Sending a key somewhere is exactly what `keys` otherwise never does, so
+`check` is strict about where:
+
+- **Fixed endpoints.** Each provider's host and path are constants in
+  [`keyslib/check.py`](keyslib/check.py); `keys check --providers` lists them.
+  No setting, `.keys` file, environment variable or server answer can change
+  where a key goes. Providers that aren't in the list (Exa, Tavily, …) are
+  reported as "no key check", and their keys are never read.
+- **Only to its own provider.** The key must carry its provider's prefix
+  (`sk-or-` for OpenRouter, `fc-` for Firecrawl, …), and must not carry
+  another provider's. A key filed under the wrong provider is refused, not
+  sent.
+- **One host, TLS, no detours.** The request goes straight to that host over
+  HTTPS with certificate and hostname checks, ignores proxy variables, and
+  never follows a redirect (which would carry the key's header elsewhere).
+- **Nothing echoed.** Answers are capped at 64 KB and 10 s, and only numbers
+  and a validated account name are read from them; no response text is
+  printed, so an error page that echoes the key can't put it on screen.
+
+Expiry reminders need no network at all: a systemd user timer runs
+`keys remind now` once a day, reads only the stored expiry dates, and sends
+a notification a week before a key expires, on the day, and once it has
+(each once). `install.sh` turns them on;
+
+```bash
+keys remind off      # stop the timer and the notifications
+keys remind on       # back on
+keys remind          # are they on, and which keys expire when
+```
 
 ## Run a command with keys
 
@@ -262,6 +319,10 @@ one that has a shell as you and means to read them (see below).
   `/proc/PID/environ`, as with any environment variable.
 - **In a `.env`**, they are on disk, readable by you only. Prefer `keys run`
   where the tool allows it.
+- **On the network**, a key goes only to its own provider's fixed endpoint,
+  and only when you run `keys check` or press Ctrl+T in the panel (see
+  [Is it still good?](#is-it-still-good)). Nothing else in `keys` opens a
+  connection.
 - **Against your own processes**, including coding agents, there is no wall:
   anything running as you can ask the keyring. `keys` prevents accidents
   (keys in files, git, logs, chat), not a determined program.
@@ -285,10 +346,13 @@ other than the `.env` it was asked to write.
 bin/keys              launcher
 keyslib/              the CLI. cli (arguments and dispatch) calls the commands
                       in cmd_keys (add, list, copy, edit, rm), cmd_projects
-                      (run, env, vars, projects, init) and cmd_tools (skill,
-                      doctor). Under them: model, store (libsecret),
-                      clipboard, sysclip, omarchy (shell IPC), inject,
-                      dotenv, gitguard, projectfile, detect, skill, doctor
+                      (run, env, vars, projects, init), cmd_health (check,
+                      remind) and cmd_tools (skill, doctor). Under them:
+                      model, store (libsecret), clipboard, sysclip, omarchy
+                      (shell IPC), inject, dotenv, gitguard, projectfile,
+                      detect, check (the only network code), remind, skill,
+                      doctor
+docs/panel.png        the README screenshot (demo keys, not real ones)
 skill/keys/SKILL.md   the agent skill
 Panel.qml, Model.js   the Omarchy bar plugin (manifest.json, i18n/)
 completions/          bash completion

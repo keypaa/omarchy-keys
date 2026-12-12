@@ -12,7 +12,8 @@ import "Model.js" as Model
 // move; Enter copies; Esc clears the search, then closes. Ctrl+V (or +)
 // saves the key on the clipboard. The panel never sees a secret: it lists
 // keys with `keys list --json` (names, providers and masked hints only),
-// copies with `keys copy NAME`, which takes the secret from GNOME Keyring
+// tests one with `keys check NAME` (Ctrl+T: the key goes only to its own
+// provider, and only then), copies with `keys copy NAME`, which takes the secret from GNOME Keyring
 // straight to the clipboard and clears it 30s later, and saves with
 // `keys add --from-clipboard`, which reads the clipboard itself.
 //
@@ -41,6 +42,8 @@ Panel {
   property string notice: ""
   property string query: ""
   property int selectedIndex: 0
+  // For "expires in 5 days": the date the panel was opened on.
+  property var today: new Date()
   readonly property var matches: Model.filter(entries, query)
   readonly property var selected: matches.length > 0
     ? matches[Util.clamp(selectedIndex, 0, matches.length - 1)] : null
@@ -75,6 +78,7 @@ Panel {
   // key added in a terminal shows up without reloading anything).
   onOpenedChanged: {
     if (!opened) return
+    today = new Date()
     query = ""
     selectedIndex = 0
     notice = ""
@@ -148,6 +152,16 @@ Panel {
     addStage = "saving"
     addProc.command = argv
     addProc.running = true
+  }
+
+  // Ask the key's provider whether it still works. Only on Ctrl+T, never
+  // in the background: it's the one thing keys does over the network.
+  function checkSelected() {
+    if (!selected || checkProc.running) return
+    checkProc.entry = selected
+    notice = strings.t("checking").arg(selected.name)
+    checkProc.command = [keysBin, "check", selected.name, "--json"]
+    checkProc.running = true
   }
 
   function copySelected() {
@@ -285,6 +299,29 @@ Panel {
   }
 
   Process {
+    id: checkProc
+    property var entry: null
+    property bool outDone: false
+    property bool exited: false
+    onRunningChanged: if (running) { outDone = false; exited = false }
+    stdout: StdioCollector {
+      id: checkOut
+      waitForEnd: true
+      onStreamFinished: { checkProc.outDone = true; checkProc.settle() }
+    }
+    onExited: function(code) { exited = true; settle() }
+
+    function settle() {
+      if (!outDone || !exited) return
+      var r = Model.parseCheckResult(checkOut.text)
+      root.notice = r === null ? strings.t("checkFailed").arg(entry.name)
+        : strings.t("checkResult").arg(entry.name).arg(r.detail)
+      root.pendingSelect = entry.name
+      root.refresh()
+    }
+  }
+
+  Process {
     id: copyProc
     property var entry: null
     stderr: StdioCollector { id: copyErr; waitForEnd: true }
@@ -323,7 +360,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: panel.loadedContent
-    contentWidth: panel.fittedContentWidth(Style.space(440))
+    contentWidth: panel.fittedContentWidth(Style.space(520))
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight)
 
     // A FocusScope hands the focus it receives to its child marked
@@ -372,6 +409,8 @@ Panel {
             root.move(-root.visibleRows)
           } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             root.copySelected()
+          } else if (ctrl && event.key === Qt.Key_T) {
+            root.checkSelected()
           } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
             root.switchPanel(event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1)
           } else {
@@ -559,12 +598,24 @@ Panel {
               anchors.verticalCenter: parent.verticalCenter
               spacing: Style.spacing.md
 
+              // "expires in 5 days" within two weeks, "expired" after.
+              PlainText {
+                readonly property var days: Model.daysLeft(row.modelData.expires, root.today)
+                anchors.verticalCenter: parent.verticalCenter
+                visible: days !== null && days <= 14
+                text: days === null ? "" : days < 0 ? strings.t("expired")
+                  : days === 0 ? strings.t("expiresToday")
+                  : strings.tn("expiresIn", days).arg(Commons.I18n.formatNumber(days))
+                color: days !== null && days < 0 ? Commons.Color.urgent : Commons.Color.warning
+                font.pixelSize: Style.font.caption
+              }
+              // The last check, when it failed: the provider refused the key.
               PlainText {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: row.modelData.expiry === "expired" || row.modelData.expiry === "soon"
-                text: row.modelData.expiry === "expired" ? strings.t("expired")
-                  : strings.t("expiresSoon").arg(row.modelData.expires)
-                color: row.modelData.expiry === "expired" ? Commons.Color.urgent : Commons.Color.warning
+                visible: row.modelData.check !== null && row.modelData.check.status !== "ok"
+                text: row.modelData.check && row.modelData.check.status === "invalid"
+                  ? strings.t("checkInvalid") : strings.t("checkRefused")
+                color: Commons.Color.urgent
                 font.pixelSize: Style.font.caption
               }
               PlainText {

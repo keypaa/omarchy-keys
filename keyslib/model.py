@@ -7,7 +7,7 @@ it is unit-tested directly.
 import datetime as dt
 import re
 
-VERSION = "2.9.0"
+VERSION = "3.0.0"
 
 # The attributes stored on each keyring item. Order matters only for display.
 # `var` is stored only when it was set explicitly; otherwise it is derived from
@@ -68,6 +68,14 @@ PROVIDER_NAMES = (
     "Gemini", "GitHub", "Groq", "HuggingFace", "Mistral", "NVIDIA", "OpenAI",
     "OpenRouter", "Perplexity", "Replicate", "Tavily", "Together", "Voyage", "WandB", "xAI",
 )
+
+
+_CANONICAL = {re.sub(r"[^a-z0-9]", "", n.lower()): n for n in PROVIDER_NAMES}
+
+
+def display_provider(provider):
+    """'FireCrawl' or 'openrouter' -> the provider's own spelling, when known."""
+    return _CANONICAL.get(re.sub(r"[^a-z0-9]", "", (provider or "").lower()), provider or "")
 
 
 def mask(secret):
@@ -190,6 +198,7 @@ def expiry_state(expires, today=None):
 def entry(attrs, today=None):
     """Stored attributes -> what commands and the panel work with."""
     e = {k: attrs.get(k, "") or "" for k in ATTRS}
+    e["provider"] = display_provider(e["provider"])
     e["projects"] = parse_projects(e["project"], strict=False)
     e["project"] = format_projects(e["projects"])
     e["var_explicit"] = bool(e["var"])

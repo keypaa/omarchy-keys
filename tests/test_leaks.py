@@ -130,7 +130,17 @@ class LeakTest(unittest.TestCase):
         k("env", "--dry-run"), k("env"), k("env", "--remove"), k("env", "inkling")
         k("skill", "status"), k("doctor"), k("doctor", "--json")
         k("_complete", "names"), k("_complete", "projects"), k("--version")
-        for command in ("add", "list", "copy", "edit", "run", "env", "init", "vars", "skill", "doctor", "rm"):
+        # keys check, against a provider whose error page echoes the key back.
+        from keyslib import check as checks
+        from test_health import answer
+        echo = ("bad key: " + CANARY).encode()
+        with mock.patch.object(checks, "_connection", answer(401, echo, [("X-Key", CANARY)])):
+            k("check"), k("check", "openrouter", "--json")
+        k("check", "--providers"), k("remind"), k("remind", "now"), k("list", "--json")
+        with open(checks.state_path()) as f:
+            self.assert_no_leak("checks.json", f.read())
+        for command in ("add", "list", "copy", "edit", "run", "env", "init", "vars", "check", "remind",
+                        "skill", "doctor", "rm"):
             k(command, "--help")
         with mock.patch.object(clipboard, "copy") as copy:
             k("copy", "openrouter")

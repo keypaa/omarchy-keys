@@ -1,0 +1,106 @@
+"""keys check (ask providers whether keys work) and keys remind (expiry notifications)."""
+
+import json
+import sys
+
+from . import check as checks, remind
+from .cmd_keys import LAUNCHER, sorted_entries
+from .model import KeysError, validate_name
+from .ui import say, warn
+
+MARKS = {checks.OK: "✓", checks.INVALID: "✗", checks.ERROR: "!", checks.UNSUPPORTED: "–", checks.REFUSED: "✗"}
+
+
+def cmd_check(store, args, connect=None):
+    if args.providers:
+        say("keys check sends a key only to its own provider, at:")
+        for name, host in checks.describe():
+            say("  %-12s https://%s" % (name, host))
+        say("Other providers can't be checked; their keys are never sent anywhere.")
+        return 0
+
+    entries = sorted_entries(store)
+    if args.names:
+        wanted = [validate_name(n) for n in args.names]
+        known = {e["name"]: e for e in entries}
+        missing = [n for n in wanted if n not in known]
+        if missing:
+            raise KeysError("no key named %s" % ", ".join(repr(n) for n in missing))
+        entries = [known[n] for n in wanted]
+    if not entries:
+        say("No keys to check.")
+        return 0
+
+    rows = []
+    for e in entries:
+        if not checks.can_check(e["provider"]):
+            # Never read from the keyring: there's nowhere safe to send it.
+            result = {"status": checks.UNSUPPORTED,
+                      "detail": "no key check for %s" % (e["provider"] or "this provider")}
+        else:
+            secret = store.secret(e["name"])
+            result = checks.check(e["provider"], secret, connect=connect)
+            del secret
+            if result["status"] in (checks.OK, checks.INVALID, checks.REFUSED):
+                checks.record(e["name"], result)
+        rows.append((e, result))
+
+    if args.json:
+        out = [{"name": e["name"], "provider": e["provider"], "status": r["status"], "detail": r.get("detail", ""),
+                **({"expires": r["expires"]} if r.get("expires") else {})} for e, r in rows]
+        json.dump(out, sys.stdout, ensure_ascii=False)
+        sys.stdout.write("\n")
+    else:
+        width = max(len(e["name"]) for e, _ in rows)
+        for e, r in rows:
+            say("%s %s  %s" % (MARKS[r["status"]], e["name"].ljust(width), r.get("detail", "")))
+        for e, r in rows:
+            if r.get("expires") and r["expires"] != e["expires"]:
+                say("\n%s says %s expires on %s. Get a reminder before then:\n  keys edit %s --expires %s"
+                    % (e["provider"], e["name"], r["expires"], e["name"], r["expires"]))
+    return 1 if any(r["status"] == checks.INVALID for _, r in rows) else 0
+
+
+def cmd_remind(store, args):
+    action = args.action or "status"
+    if action == "on":
+        remind.set_setting(True)
+        if remind.enable(LAUNCHER):
+            say("Reminders on: a notification a week before a key expires, on the day, and once it has.")
+        else:
+            say("Reminders on, but systemd couldn't start the daily timer; run `keys remind now` yourself.")
+        say("Turn them off with: keys remind off")
+        return 0
+    if action == "off":
+        remind.set_setting(False)
+        remind.disable()
+        say("Reminders off. Expiry dates still show in `keys list` and the panel.")
+        return 0
+    entries = sorted_entries(store)
+    if action == "now":
+        sent = remind.run_now(entries)
+        if not args.quiet:
+            for name, stage in sent:
+                say("Reminded: %s (%s)" % (name, stage))
+            if remind.setting() is False:
+                say("Reminders are off (keys remind on).")
+            elif not sent:
+                say("Nothing to remind about.")
+        return 0
+    # status
+    on = remind.setting()
+    say("Reminders: %s" % ("on" if on else "off" if on is False else "not set up (keys remind on)"))
+    if on:
+        say("Daily timer: %s" % ("running" if remind.timer_active() else
+                                  "installed, not running" if remind.timer_installed() else "missing (keys remind on)"))
+    dated = [e for e in entries if e["expires"]]
+    if not dated:
+        say("No key has an expiry date. Set one with: keys edit NAME --expires YYYY-MM-DD")
+    else:
+        for e in sorted(dated, key=lambda e: e["expires"]):
+            flag = {"expired": "  EXPIRED", "soon": "  soon"}.get(e["expiry"], "")
+            say("  %s  %s%s" % (e["expires"], e["name"], flag))
+    return 0
+
+
+__all__ = ["cmd_check", "cmd_remind", "warn"]

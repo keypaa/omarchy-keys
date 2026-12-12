@@ -125,4 +125,29 @@ test("looksLikeKey: a pasted key, never a search", () => {
   assert.ok(!M.looksLikeKey("hf main token for work"))
 })
 
+test("check results: validated, shortened, shown under the name", () => {
+  const [ok, bad, none] = M.parseEntries(JSON.stringify([
+    { name: "fc", provider: "Firecrawl", check: { status: "ok", detail: "works, 1,007 credits left" } },
+    { name: "or", check: { status: "pwned", detail: "x" } },
+    { name: "ex", check: "ok" }]))
+  assert.deepStrictEqual(ok.check, { status: "ok", detail: "1,007 credits left" })
+  assert.strictEqual(M.subtitle(ok), "Firecrawl · ✓ 1,007 credits left")
+  assert.strictEqual(M.subtitle({ provider: "Exa", projects: [], check: { status: "ok", detail: "" } }), "Exa · ✓ works")
+  assert.strictEqual(bad.check, null)
+  assert.strictEqual(none.check, null)
+  assert.deepStrictEqual(M.parseCheckResult('[{"name": "fc", "status": "invalid", "detail": "refused it"}]'),
+    { status: "invalid", detail: "refused it" })
+  assert.strictEqual(M.parseCheckResult("not json"), null)
+  assert.strictEqual(M.parseCheckResult('[{"status": "maybe"}]'), null)
+})
+
+test("daysLeft", () => {
+  const today = new Date(2027, 2, 1, 23, 30)
+  assert.strictEqual(M.daysLeft("2027-03-01", today), 0)
+  assert.strictEqual(M.daysLeft("2027-03-08", today), 7)
+  assert.strictEqual(M.daysLeft("2027-02-28", today), -1)
+  assert.strictEqual(M.daysLeft("2027-04-01", today), 31)  // across a DST change
+  assert.strictEqual(M.daysLeft("", today), null)
+})
+
 console.log(`${passed} passed`)

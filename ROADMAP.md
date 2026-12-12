@@ -8,9 +8,9 @@ CHANGELOG entry and a GitHub release.
 These hold in every version:
 
 1. **Secrets live in the keyring.** A secret leaves GNOME Keyring for exactly
-   one of three destinations: the clipboard (`copy`), a child process's
-   environment (`run`), or a `.env` file you asked for (`env`), written
-   `0600`.
+   one of four destinations: the clipboard (`copy`), a child process's
+   environment (`run`), a `.env` file you asked for (`env`), written `0600`,
+   or, since v3, its own provider's fixed endpoint when you run `keys check`.
 2. **Never in full on screen.** No command prints a secret. Listings show a
    masked hint (`sk-…a3f2`), and dry runs name variables and keys, not values.
 3. **Never on argv.** Secrets travel over pipes or through `exec`'s
@@ -128,7 +128,15 @@ the way Omarchy links its own), or `--project` into one repo.
 - `keys run` warns when a script would put a key in a command line.
 - `cli.py` split into command modules, ready for v3.
 
-## Later (v3 candidates)
+### v3.0.0: checked (shipped)
+
+- `keys check`: each key's own provider says whether it works, and how much
+  credit is left. The first and only network access, opt-in, to fixed
+  endpoints.
+- Expiry reminders, a daily systemd user timer, with `keys remind off`.
+- Panel: Ctrl+T to test, ✓ and credit under keys, "expires in N days".
+
+## Later
 
 - Switch to a `forget(text)` IPC method on Omarchy's clipboard manager once
   it exists, so keys stops depending on setFilter / removeDisplayIndex.
@@ -136,6 +144,5 @@ the way Omarchy links its own), or `--project` into one repo.
   https://github.com/omacom/omarchy/discussions/22979 (related:
   omacom/omarchy#22778, #22788, #22567, discussion #17993).
 
-- Expiry reminders: a notification a week before a key expires.
-- Health check: call each provider's API to test a key and show remaining
-  credit or spend (OpenRouter `/api/v1/key`, and so on).
+- More providers in `keys check` as they publish a read-only key endpoint
+  (Exa only has one for admin keys today).

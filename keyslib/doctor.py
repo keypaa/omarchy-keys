@@ -225,6 +225,31 @@ def check_agents(root):
                       "keys skill install --project, then commit it")
 
 
+def check_reminders():
+    from . import remind
+    s = "Reminders"
+    on = remind.setting()
+    if on is None:
+        yield Finding(s, WARN, "no notification before a key expires", "keys remind on")
+        return
+    if on is False:
+        yield Finding(s, OK, "off (expiry dates still show in keys list and the panel)")
+        return
+    unit = os.path.join(remind.unit_dir(), remind.UNIT + ".service")
+    try:
+        with open(unit, encoding="utf-8") as f:
+            launcher = re.search(r"^ExecStart=(.*) remind now$", f.read(), re.M)
+    except OSError:
+        launcher = None
+    if not launcher or not os.path.exists(launcher.group(1)):
+        yield Finding(s, WARN, "on, but the daily timer is missing or points to where keys used to be",
+                      "keys remind on")
+    elif not remind.timer_active():
+        yield Finding(s, WARN, "on, but the daily timer isn't running", "keys remind on")
+    else:
+        yield Finding(s, OK, "a notification a week before a key expires (keys remind off to stop)")
+
+
 def check_project(store_factory):
     s = "This repo"
     path = projectfile.find()
@@ -274,7 +299,7 @@ def repo_root():
 def run_checks(store_factory):
     findings = []
     for check in (lambda: check_keyring(store_factory), check_clipboard, check_install, check_panel,
-                  lambda: check_agents(repo_root()), lambda: check_project(store_factory)):
+                  lambda: check_agents(repo_root()), check_reminders, lambda: check_project(store_factory)):
         findings.extend(check())
     return findings
 

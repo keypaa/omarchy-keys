@@ -13,7 +13,7 @@ _keys() {
   local cur prev words cword
   _init_completion -n = || return
 
-  local commands="add list ls copy cp edit run env init vars projects skill doctor rm remove"
+  local commands="add list ls copy cp edit run env init vars projects check remind skill doctor rm remove"
 
   # The first word after `keys`.
   local i cmd="" cmd_index=0
@@ -83,6 +83,8 @@ _keys() {
     env) flags="--key --output --remove --add-gitignore --force --dry-run" ;;
     init) flags="--key --output --force" ;;
     vars | projects | doctor) flags="--json" ;;
+    check) flags="--json --providers" ;;
+    remind) flags="--quiet" ;;
     skill) flags="--project --harness" ;;
     rm | remove) flags="--yes" ;;
   esac
@@ -94,13 +96,17 @@ _keys() {
 
   if ((positional == 0)); then
     case $cmd in
-      copy | cp | edit | rm | remove)
+      copy | cp | edit | rm | remove | check)
         COMPREPLY=($(compgen -W "$(_keys_words names)" -- "$cur")) ;;
       run | env | init | vars)
         COMPREPLY=($(compgen -W "$(_keys_words projects)" -- "$cur")) ;;
       skill)
         COMPREPLY=($(compgen -W "install status uninstall" -- "$cur")) ;;
+      remind)
+        COMPREPLY=($(compgen -W "on off status now" -- "$cur")) ;;
     esac
+  elif [[ $cmd == check ]]; then
+    COMPREPLY=($(compgen -W "$(_keys_words names)" -- "$cur"))
   elif [[ $cmd == run ]]; then
     COMPREPLY=($(compgen -W "--" -- "$cur"))
   fi
