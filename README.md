@@ -48,6 +48,15 @@ Hotkey, in `~/.config/hypr/bindings.lua`:
 o.bind("SUPER + CTRL + ALT + K", "API keys", { panel = "keypaa.keys" })
 ```
 
+Because the plugin folder is a symlink into this repo, saving a file does not
+hot-reload the bar (Quickshell keeps serving the files it first read from
+outside its config folder, and `omarchy-shell shell reloadPlugins` doesn't
+refresh them either). After editing the QML, run:
+
+```bash
+omarchy restart shell
+```
+
 ## Tests
 
 ```bash

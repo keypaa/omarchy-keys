@@ -209,6 +209,30 @@ Panel {
             font.family: root.fontFamily
             font.pixelSize: Style.font.heading
             onTextChanged: root.query = text
+            // FilterInput hides the caret (the panel owns Left/Right, so it
+            // always sits at the end). A thin blinking bar shows that typing
+            // goes here; with animations turned off it stays solid.
+            cursorDelegate: Rectangle {
+              width: Math.max(1, Style.space(2))
+              color: root.foreground
+              visible: search.activeFocus
+              SequentialAnimation on opacity {
+                running: search.activeFocus && Style.duration(1) > 0
+                loops: Animation.Infinite
+                PropertyAction { value: 1 }
+                PauseAnimation { duration: 530 }
+                PropertyAction { value: 0 }
+                PauseAnimation { duration: 530 }
+              }
+            }
+          }
+
+          // An I-beam over the line, and a click gives it the keyboard back
+          // (after clicking a row, say). The caret stays at the end.
+          MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.IBeamCursor
+            onPressed: search.forceActiveFocus()
           }
 
           PlainText {
