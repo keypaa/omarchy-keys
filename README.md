@@ -123,12 +123,26 @@ masked hint of what's on the clipboard, and saves through
 ```bash
 keys run inkling -- python train.py --lr 3e-4
 keys run inkling --dry-run -- python train.py   # which variables, from which keys
+keys run --key firecrawl -- python scrape.py    # one key, for this command only
+keys run --key openrouter=JUDGE_API_KEY -- python judge.py
 ```
+
+`--key` needs no project and no `.keys` file, so it's the way to use a key
+once, from any folder. It works with `keys env` too.
 
 The project's keys are set in the command's environment, and `keys` replaces
 itself with the command (exec): no process stays behind holding secrets, and
 the exit status is the command's own. A variable you already have set is
 replaced, and `keys` says so.
+
+Keep a key out of the command's own arguments: anything there is readable by
+every process (`ps`). For curl, send the header on stdin. `printf` is built
+into the shell, so it starts no process:
+
+```bash
+keys run --key firecrawl -- sh -c \
+  'printf "Authorization: Bearer %s\n" "$FIRECRAWL_API_KEY" | curl -s -H @- https://api.firecrawl.dev/v2/...'
+```
 
 ## Write a .env
 
@@ -186,6 +200,10 @@ interpreter reads are refused too: `PATH`, `LD_*`, `PYTHON*`, `NODE_OPTIONS`,
 `GIT_*` and the like. Many of them print a value they can't use, which would
 put the whole key on screen. Still, a `.keys` decides which of your keys a
 command gets, so check one you didn't write with `keys run --dry-run`.
+
+`keys init` won't write `~/.keys`: it would give its keys to every command run
+under your home folder outside a repo. Use `keys run --key` instead, or pass
+`-o ~/.keys` if you really want one. `keys doctor` warns about an existing one.
 
 ## Coding agents
 

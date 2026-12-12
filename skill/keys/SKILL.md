@@ -38,8 +38,30 @@ command only.
    `.keys` you didn't write (a cloned repo's) decides which of the user's
    keys a command gets: run `keys run --dry-run -- …` first, and ask the user
    before sending a key to a command or repo they don't know.
+6. **Keep a key out of command lines.** Anything in a command's arguments is
+   readable by every process (`ps`), so `curl -H "Authorization: Bearer
+   $KEY"` inside `sh -c` leaks it for as long as curl runs. Feed it on stdin
+   from the shell's own `printf`, which starts no process:
+   `printf 'Authorization: Bearer %s\n' "$FIRECRAWL_API_KEY" | curl -H @- …`.
+   In code, read the variable and pass it to the HTTP client directly.
 
-## Workflow
+## Use one key once
+
+Outside a repo, or for a quick check, don't create a `.keys` file: name the
+key for this command only.
+
+```bash
+keys run --key firecrawl -- sh -c 'printf "Authorization: Bearer %s\n" "$FIRECRAWL_API_KEY" \
+  | curl -s -H @- -H "Content-Type: application/json" \
+      -d "{\"url\": \"https://example.com\"}" https://api.firecrawl.dev/v2/scrape'
+keys run --key openrouter=JUDGE_API_KEY -- python judge.py   # another variable
+keys run --dry-run --key firecrawl -- true                   # what it would set; reads no secret
+```
+
+Never write `~/.keys`: it would give the key to every command run under the
+home folder. `keys init` refuses to.
+
+## Workflow (a repo)
 
 **1. See what's available.** In the project folder:
 
@@ -105,7 +127,7 @@ and ask the user to save the key. Give them the exact command:
 | A keyring unlock prompt, or a hang on the first `keys` call | The keyring is locked: ask the user to unlock it, then retry. |
 | `expiry: "expired"`, or 401/403 from the provider | The key expired or was revoked: ask the user for a new one (`keys add -c --force NAME`). |
 | `two keys want the same variable` | Bind explicitly: `keys init --key NAME=VAR`, or ask the user which key to use. |
-| `no .keys file here or in a parent folder` | Run step 2, or name a project: `keys run PROJECT -- …`. |
+| `no .keys file here or in a parent folder` | In a repo, run step 2. Otherwise, or for one command: `keys run --key NAME -- …`. |
 | `X is read by the system or an interpreter` | If you chose X, pick a name like `MYSERVICE_API_KEY`. If the repo's `.keys` names it, don't work around it: tell the user, since that file may be trying to leak a key. |
 | `.keys is a symlink` | Don't delete or replace it on your own: tell the user, and let them decide. |
 | `git would commit .env` | Don't pass `--force`. Prefer `keys run`; if a `.env` is really needed, `--add-gitignore`. |
@@ -118,6 +140,6 @@ and ask the user to save the key. Give them the exact command:
 | `keys projects [--json]` | Projects, their keys and variables | No |
 | `keys list [--json] [--project P]` | Every key, masked | No |
 | `keys init [PROJECT] [--key NAME[=VAR]]…` | Write or extend `.keys` | No |
-| `keys run [PROJECT] [--dry-run] -- CMD…` | Run CMD with the keys set | Yes, into CMD only |
+| `keys run [PROJECT] [--key NAME[=VAR]]… [--dry-run] -- CMD…` | Run CMD with the keys set | Yes, into CMD only |
 | `keys env [PROJECT] [--add-gitignore]` | Write `.env` (0600). Ask the user first | Yes, into the file |
 | `keys add`, `keys copy`, `keys rm`, `keys edit` | The user's commands, for managing keys | Don't run them for the user |

@@ -23,6 +23,7 @@ PREFIXES = (
     (r"nvapi-", "NVIDIA"),
     (r"csk-", "Cerebras"),
     (r"pa-", "Voyage"),
+    (r"fc-", "Firecrawl"),
 )
 _COMPILED = tuple((re.compile(p), name) for p, name in PREFIXES)
 

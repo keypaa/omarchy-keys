@@ -7,7 +7,7 @@ it is unit-tested directly.
 import datetime as dt
 import re
 
-VERSION = "2.7.0"
+VERSION = "2.8.0"
 
 # The attributes stored on each keyring item. Order matters only for display.
 # `var` is stored only when it was set explicitly; otherwise it is derived from
@@ -34,6 +34,7 @@ PROVIDER_VARS = {
     "deepseek": "DEEPSEEK_API_KEY",
     "elevenlabs": "ELEVENLABS_API_KEY",
     "exa": "EXA_API_KEY",
+    "firecrawl": "FIRECRAWL_API_KEY",
     "fireworks": "FIREWORKS_API_KEY",
     "fireworksai": "FIREWORKS_API_KEY",
     "gemini": "GEMINI_API_KEY",
@@ -63,7 +64,7 @@ PROVIDER_VARS = {
 
 # Display spellings offered by shell completion for --provider.
 PROVIDER_NAMES = (
-    "Anthropic", "Cerebras", "Cohere", "DeepSeek", "ElevenLabs", "Exa", "Fireworks",
+    "Anthropic", "Cerebras", "Cohere", "DeepSeek", "ElevenLabs", "Exa", "Firecrawl", "Fireworks",
     "Gemini", "GitHub", "Groq", "HuggingFace", "Mistral", "NVIDIA", "OpenAI",
     "OpenRouter", "Perplexity", "Replicate", "Tavily", "Together", "Voyage", "WandB", "xAI",
 )

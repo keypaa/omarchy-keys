@@ -118,6 +118,11 @@ the way Omarchy links its own), or `--project` into one repo.
 
 - A security review of the whole app; every finding fixed with a test.
 
+### v2.8.0: one-off (shipped)
+
+- `keys run --key NAME`: a key for one command, no `.keys` needed. Found by
+  watching an agent use keys for the first time.
+
 ## Later (v3 candidates)
 
 - Ask Omarchy for a `forget(text)` IPC method on its clipboard manager, so

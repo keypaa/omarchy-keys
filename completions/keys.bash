@@ -79,8 +79,8 @@ _keys() {
     list | ls) flags="--json --project" ;;
     copy | cp) flags="--timeout" ;;
     edit) flags="--rename --provider --project --add-project --remove-project --var --expires --no-expiry" ;;
-    run) flags="--dry-run --quiet --" ;;
-    env) flags="--output --remove --add-gitignore --force --dry-run" ;;
+    run) flags="--key --dry-run --quiet --" ;;
+    env) flags="--key --output --remove --add-gitignore --force --dry-run" ;;
     init) flags="--key --output --force" ;;
     vars | projects | doctor) flags="--json" ;;
     skill) flags="--project --harness" ;;

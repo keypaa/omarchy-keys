@@ -230,6 +230,10 @@ def check_project(store_factory):
     path = projectfile.find()
     if path is None:
         return
+    home_keys = os.path.join(os.path.realpath(os.path.expanduser("~")), projectfile.FILENAME)
+    if os.path.realpath(path) == home_keys and projectfile.git_top(os.getcwd()) is None:
+        yield Finding(s, WARN, "~/.keys gives its keys to every command run under your home folder "
+                      "outside a repo", "Remove it (rm ~/.keys); for one command use keys run --key NAME -- …")
     try:
         bindings = projectfile.load(path)
     except KeysError as e:

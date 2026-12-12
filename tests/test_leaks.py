@@ -125,6 +125,8 @@ class LeakTest(unittest.TestCase):
         k("init"), k("init", "--key", "openrouter=JUDGE_API_KEY")
         k("run", "--dry-run", "--", "python", "train.py")
         k("run", "--", "python", "train.py")
+        k("run", "--dry-run", "--key", "openrouter", "--", "true")
+        k("run", "--key", "openrouter=OTHER_API_KEY", "--", "true")
         k("env", "--dry-run"), k("env"), k("env", "--remove"), k("env", "inkling")
         k("skill", "status"), k("doctor"), k("doctor", "--json")
         k("_complete", "names"), k("_complete", "projects"), k("--version")

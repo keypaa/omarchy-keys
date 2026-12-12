@@ -1,6 +1,7 @@
 """.keys project files: parsing, discovery, keys init, and run/env without a project."""
 
 import os
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -54,6 +55,7 @@ class ProjectTest(unittest.TestCase):
         self.root = os.path.realpath(self.tmp.name)
         self.sub = os.path.join(self.root, "src", "train")
         os.makedirs(self.sub)
+        subprocess.run(["git", "init", "-q", self.root], check=True)  # "A repo", as it says
         self.cwd = os.getcwd()
 
     def tearDown(self):
@@ -116,7 +118,7 @@ class ProjectTest(unittest.TestCase):
     def test_env_goes_beside_the_keys_file(self):
         self.init()
         os.chdir(self.sub)
-        r = run(self.store, "env")
+        r = run(self.store, "env", "--add-gitignore")  # a repo: the git guard applies
         self.assertEqual(r.code, 0, r.err)
         with open(os.path.join(self.root, ".env")) as f:
             text = f.read()
@@ -149,7 +151,7 @@ class ProjectTest(unittest.TestCase):
         with mock.patch.object(projectfile, "find", return_value=None):
             r = run(self.store, "run", "--", "true")
         self.assertEqual(r.code, 1)
-        self.assertIn("keys init PROJECT", r.err)
+        self.assertIn("keys run --key NAME", r.err)
 
 
 if __name__ == "__main__":

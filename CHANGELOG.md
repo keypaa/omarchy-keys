@@ -4,6 +4,28 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.8.0] - 2026-12-12
+
+From watching a coding agent use `keys` for the first time: it got the job
+done, but left a `~/.keys` behind and put the key in curl's arguments.
+
+### Added
+
+- `keys run --key NAME[=VAR] -- …` and `keys env --key …`: one key for one
+  command, without a project or a `.keys` file. It works from any folder,
+  and replaces the `.keys` file for that command.
+- Firecrawl keys (`fc-…`) are recognised, and go into `FIRECRAWL_API_KEY`.
+- The skill has a "Use one key once" section, and a rule to keep keys out of
+  command lines, with the `printf … | curl -H @-` pattern for HTTP headers.
+
+### Changed
+
+- `keys init` won't write `~/.keys`, which would give its keys to every
+  command run under your home folder outside a repo. Use `--key`, or `-o
+  ~/.keys` to do it anyway. `keys doctor` warns about an existing one.
+- Outside a git repository, `keys init` no longer says to commit the file.
+- With no `.keys` file, `keys run` suggests `--key` first.
+
 ## [2.7.0] - 2026-12-12
 
 A security audit of the whole app: three independent reviews, every finding
@@ -262,6 +284,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[2.8.0]: https://github.com/keypaa/keys/releases/tag/v2.8.0
 [2.7.0]: https://github.com/keypaa/keys/releases/tag/v2.7.0
 [2.6.1]: https://github.com/keypaa/keys/releases/tag/v2.6.1
 [2.6.0]: https://github.com/keypaa/keys/releases/tag/v2.6.0
