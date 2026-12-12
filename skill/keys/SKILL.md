@@ -127,6 +127,7 @@ and ask the user to save the key. Give them the exact command:
 | A keyring unlock prompt, or a hang on the first `keys` call | The keyring is locked: ask the user to unlock it, then retry. |
 | `expiry: "expired"`, or 401/403 from the provider | The key expired or was revoked: ask the user for a new one (`keys add -c --force NAME`). |
 | `two keys want the same variable` | Bind explicitly: `keys init --key NAME=VAR`, or ask the user which key to use. |
+| `X goes into curl's arguments` | Do what it says: pipe the header in with `printf … \| curl -H @-`, or read the variable in code. |
 | `no .keys file here or in a parent folder` | In a repo, run step 2. Otherwise, or for one command: `keys run --key NAME -- …`. |
 | `X is read by the system or an interpreter` | If you chose X, pick a name like `MYSERVICE_API_KEY`. If the repo's `.keys` names it, don't work around it: tell the user, since that file may be trying to leak a key. |
 | `.keys is a symlink` | Don't delete or replace it on your own: tell the user, and let them decide. |

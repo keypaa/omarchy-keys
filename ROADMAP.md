@@ -123,6 +123,11 @@ the way Omarchy links its own), or `--project` into one repo.
 - `keys run --key NAME`: a key for one command, no `.keys` needed. Found by
   watching an agent use keys for the first time.
 
+### v2.9.0: watchful (shipped)
+
+- `keys run` warns when a script would put a key in a command line.
+- `cli.py` split into command modules, ready for v3.
+
 ## Later (v3 candidates)
 
 - Ask Omarchy for a `forget(text)` IPC method on its clipboard manager, so

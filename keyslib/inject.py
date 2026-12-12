@@ -1,6 +1,8 @@
 """Which keys go into which variables, and running a command with them."""
 
 import os
+import re
+import shlex
 import sys
 
 from .model import KeysError, entry, reserved_var
@@ -40,6 +42,77 @@ def check_conflicts(bindings):
         lines = ["%s is wanted by %s" % (v, " and ".join(sorted(n))) for v, n in sorted(clashes.items())]
         raise KeysError("two keys want the same variable: %s. Give one another variable "
                         "(keys edit NAME --var OTHER) or take it out of the project." % "; ".join(lines))
+
+
+SHELLS = {"sh", "bash", "dash", "zsh", "ksh", "mksh"}
+# Programs that take a key as a command-line argument (a header, a URL).
+ARGV_TOOLS = {"curl", "wget", "http", "https", "xh", "xhs", "httpie", "aria2c"}
+WRAPPERS = {"exec", "command", "time", "env", "nohup", "nice", "timeout", "stdbuf"}
+
+
+def _shell_script(command):
+    """The script of `sh -c SCRIPT ...`, or None."""
+    if not command or os.path.basename(command[0]) not in SHELLS:
+        return None
+    for i, arg in enumerate(command[1:], 1):
+        if arg == "--":
+            return None
+        if arg.startswith("-") and not arg.startswith("--") and "c" in arg[1:]:
+            return command[i + 1] if i + 1 < len(command) else None
+        if not arg.startswith("-"):
+            return None
+    return None
+
+
+def argv_exposures(bindings, command):
+    """[(VAR, tool)] for each key a `sh -c` script would expand into the
+    arguments of curl, wget and the like, where every process can read it in
+    `ps`. Piping it in (`printf ... "$VAR" | curl -H @-`) is fine: printf is a
+    shell builtin, so no process ever has it as an argument."""
+    script = _shell_script(command)
+    if not script:
+        return []
+    found = []
+    for words in _segments(script):
+        while words and (words[0] in WRAPPERS or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[0])):
+            words.pop(0)
+        if not words or os.path.basename(words[0]) not in ARGV_TOOLS:
+            continue
+        tool = os.path.basename(words[0])
+        for b in bindings:
+            pattern = re.compile(r"\$\{?%s\b" % re.escape(b.var))
+            if any(pattern.search(w) for w in words[1:]) and (b.var, tool) not in found:
+                found.append((b.var, tool))
+    return found
+
+
+def _segments(script):
+    """The script's simple commands, as word lists. Quotes are respected, so
+    a `|` or newline inside a string doesn't split; `$VAR` is left as text."""
+    lexer = shlex.shlex(script, posix=True, punctuation_chars="();<>|&\n`")
+    lexer.whitespace = " \t\r"
+    lexer.commenters = ""
+    segments, words = [], []
+    try:
+        for token in lexer:
+            if token and all(c in "();<>|&\n`" for c in token):
+                segments.append(words)
+                words = []
+            else:
+                words.append(token)
+    except ValueError:  # unbalanced quotes: the shell will complain itself
+        return []
+    segments.append(words)
+    return [w for w in segments if w]
+
+
+def warn_argv(bindings, command, warn):
+    for var, tool in argv_exposures(bindings, command):
+        if tool == "curl":
+            fix = "send it on stdin: printf 'Authorization: Bearer %%s\\n' \"$%s\" | curl -H @- ..." % var
+        else:
+            fix = "use curl with the header on stdin (printf ... | curl -H @-), or code that reads $%s" % var
+        warn("%s goes into %s's arguments, where any process can read it (ps). Instead, %s" % (var, tool, fix))
 
 
 def warn_expiry(bindings, warn):

@@ -136,8 +136,9 @@ the exit status is the command's own. A variable you already have set is
 replaced, and `keys` says so.
 
 Keep a key out of the command's own arguments: anything there is readable by
-every process (`ps`). For curl, send the header on stdin. `printf` is built
-into the shell, so it starts no process:
+every process (`ps`). `keys run` warns when a `sh -c` script would put one in
+the arguments of curl, wget and the like. For curl, send the header on stdin.
+`printf` is built into the shell, so it starts no process:
 
 ```bash
 keys run --key firecrawl -- sh -c \
@@ -278,9 +279,12 @@ other than the `.env` it was asked to write.
 
 ```
 bin/keys              launcher
-keyslib/              the CLI: model, store (libsecret), clipboard, sysclip,
-                      omarchy (shell IPC), inject, dotenv, gitguard,
-                      projectfile, detect, skill, doctor, cli
+keyslib/              the CLI. cli (arguments and dispatch) calls the commands
+                      in cmd_keys (add, list, copy, edit, rm), cmd_projects
+                      (run, env, vars, projects, init) and cmd_tools (skill,
+                      doctor). Under them: model, store (libsecret),
+                      clipboard, sysclip, omarchy (shell IPC), inject,
+                      dotenv, gitguard, projectfile, detect, skill, doctor
 skill/keys/SKILL.md   the agent skill
 Panel.qml, Model.js   the Omarchy bar plugin (manifest.json, i18n/)
 completions/          bash completion

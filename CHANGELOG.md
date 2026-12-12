@@ -4,6 +4,23 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.9.0] - 2026-12-12
+
+### Added
+
+- `keys run` warns when a `sh -c` script would put a key into the arguments
+  of curl, wget and the like, where any process can read it in `ps`. It
+  names the variable and the tool, and shows the fix (`printf … | curl -H
+  @-`). An agent re-testing v2.8 still built the curl header that way; a
+  warning from the command it just ran is harder to miss than a skill rule.
+  It's a warning only, the command still runs, and `-q` silences it.
+
+### Changed
+
+- `cli.py` is split: it keeps the arguments and dispatch, and the commands
+  live in `cmd_keys.py`, `cmd_projects.py` and `cmd_tools.py`. Nothing
+  changes for users.
+
 ## [2.8.0] - 2026-12-12
 
 From watching a coding agent use `keys` for the first time: it got the job
@@ -284,6 +301,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[2.9.0]: https://github.com/keypaa/keys/releases/tag/v2.9.0
 [2.8.0]: https://github.com/keypaa/keys/releases/tag/v2.8.0
 [2.7.0]: https://github.com/keypaa/keys/releases/tag/v2.7.0
 [2.6.1]: https://github.com/keypaa/keys/releases/tag/v2.6.1
