@@ -115,7 +115,8 @@ Next, if you haven't already:
 EOF
   fi
   echo
-  echo "Open a new terminal for Tab completion, then: keys add NAME --provider PROVIDER"
+  echo "Teach your coding agents to use keys: keys skill install"
+  echo "Open a new terminal for Tab completion, then copy a key and: keys add -c"
 }
 
 case "${1:-}" in

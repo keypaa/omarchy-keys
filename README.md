@@ -148,6 +148,32 @@ keys env                      # writes .env beside .keys, at the project root
 A `.keys` file picks its own variable names and may use one key twice. A
 value that looks like a pasted secret is refused, without being printed.
 
+## Coding agents
+
+Agents need two things: to know a key exists and what it's called, and a way
+to use it without seeing it. `keys` ships an [Agent Skill](skill/keys/SKILL.md)
+that teaches them both: discover with `keys vars`, wire a repo with `keys init`,
+run with `keys run -- …`, never print a value, and never ask you to paste a
+key into the chat. When a key is missing, the agent asks you to save it with
+`keys add -c` instead.
+
+```bash
+keys skill install              # user-wide: every harness you use
+keys skill install --project    # this repo only, committed for everyone in it
+keys skill status
+keys skill uninstall [--project]
+```
+
+User-wide, the skill is linked into the skills folder of each harness Omarchy
+supports (`~/.agents/skills`, read by OpenCode, Pi and Codex, plus Claude Code,
+Codex, Pi, Gemini and Hermes folders), so `git pull` updates it everywhere. A
+skill of your own named `keys` is never replaced. In a repo, it is copied into
+`.agents/skills/keys/` with a relative link from `.claude/skills/keys`, both
+meant to be committed; re-run the command to update the copy.
+
+The skill keeps an honest agent from leaking keys by accident. It can't stop
+one that has a shell as you and means to read them (see below).
+
 ## Security model
 
 - **At rest**, secrets are only in GNOME Keyring, encrypted with your login
@@ -164,6 +190,9 @@ value that looks like a pasted secret is refused, without being printed.
   `/proc/PID/environ`, as with any environment variable.
 - **In a `.env`**, they are on disk, readable by you only. Prefer `keys run`
   where the tool allows it.
+- **Against your own processes**, including coding agents, there is no wall:
+  anything running as you can ask the keyring. `keys` prevents accidents
+  (keys in files, git, logs, chat), not a determined program.
 
 ## Development
 

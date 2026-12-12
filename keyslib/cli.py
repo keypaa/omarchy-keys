@@ -7,7 +7,7 @@ import json
 import os
 import sys
 
-from . import clipboard, detect, dotenv, gitguard, inject, projectfile, sysclip
+from . import clipboard, detect, dotenv, gitguard, inject, projectfile, skill, sysclip
 from .model import (KeysError, PROVIDER_NAMES, VERSION, entry, format_projects, mask, parse_projects,
                     validate_date, validate_name, validate_provider, validate_var)
 
@@ -28,6 +28,8 @@ EPILOG = """examples:
   keys vars                               which variables this repo can use
   keys init --key openrouter              write a .keys file naming them, then
   keys run -- python train.py             ...use it from anywhere in the repo
+
+  keys skill install                      teach your coding agents to use keys
 
 Secrets are read from a hidden prompt or stdin, never from arguments, and no
 command prints one."""
@@ -430,6 +432,31 @@ def cmd_init(store, args):
     say("  It names keys, never secrets: commit it. Then: keys run -- COMMAND, or keys env")
 
 
+def cmd_skill(store, args):
+    if args.action == "status":
+        rows = skill.status(repo_root())
+        width = max(len(w) for w, _ in rows)
+        for where, state in rows:
+            say("%s  %s" % (where.ljust(width), state))
+        return
+    root = repo_root()
+    if args.action == "install":
+        if args.project:
+            say("Installing the keys skill into %s:" % root)
+            skill.install_project(root, say=say)
+            say("Commit .agents/skills/keys and .claude/skills/keys so every agent in this repo gets it.")
+        else:
+            only = set(args.harness.split(",")) if args.harness else None
+            say("Linking the keys skill into your agent harnesses:")
+            skill.install_user(only, say=say)
+            say("Agents pick it up in their next session.")
+    else:
+        if args.project:
+            skill.uninstall_project(root, say=say)
+        else:
+            skill.uninstall_user(say=say)
+
+
 def sniff():
     """For the panel: what's on the clipboard, as a would-be key. No secret out.
 
@@ -524,6 +551,13 @@ def parser():
     pj = sub.add_parser("projects", help="list projects and their keys")
     pj.add_argument("--json", action="store_true")
 
+    sk = sub.add_parser("skill", help="teach coding agents to use keys (install, status, uninstall)")
+    sk.add_argument("action", choices=["install", "status", "uninstall"])
+    sk.add_argument("--project", action="store_true",
+                    help="into this repo (committed, for every agent in it) instead of user-wide")
+    sk.add_argument("--harness", metavar="LIST",
+                    help="user-wide: only these, comma-separated (agents, claude, codex, pi, gemini, hermes)")
+
     r = sub.add_parser("rm", aliases=["remove"], help="remove a key")
     r.add_argument("name")
     r.add_argument("-y", "--yes", action="store_true", help="don't ask")
@@ -531,7 +565,7 @@ def parser():
 
 
 COMMANDS = {"add": cmd_add, "list": cmd_list, "ls": cmd_list, "copy": cmd_copy, "cp": cmd_copy,
-            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "vars": cmd_vars, "projects": cmd_projects, "rm": cmd_rm, "remove": cmd_rm}
+            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "vars": cmd_vars, "projects": cmd_projects, "skill": cmd_skill, "rm": cmd_rm, "remove": cmd_rm}
 
 
 def complete(store, what):

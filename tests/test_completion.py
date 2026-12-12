@@ -73,6 +73,7 @@ class CompletionTest(unittest.TestCase):
         self.assertEqual(self.complete("keys v"), ["vars"])
         self.assertEqual(self.complete("keys init --key open"), ["openai", "openrouter"])
         self.assertEqual(self.complete("keys vars in"), ["inkling"])
+        self.assertEqual(self.complete("keys skill in"), ["install"])
 
     def test_flags(self):
         self.assertEqual(self.complete("keys env --add"), ["--add-gitignore"])

@@ -4,6 +4,20 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.4.0] - 2026-12-12
+
+### Added
+
+- An Agent Skill, `skill/keys/SKILL.md`, that teaches coding agents to use
+  keys without seeing them: `keys vars` to discover, `keys init` to wire a
+  repo, `keys run` to run, what never to run, and to ask the user to save a
+  missing key rather than paste it into the chat.
+- `keys skill install | status | uninstall`. User-wide, links the skill into
+  every harness's skills folder (the same list as Omarchy's own skills), and
+  never replaces a skill of the user's named `keys`. With `--project`, copies
+  it into the repo's `.agents/skills/keys/`, version-stamped, with a relative
+  `.claude/skills/keys` link, to be committed.
+
 ## [2.3.0] - 2026-12-12
 
 ### Added
@@ -125,6 +139,7 @@ All notable changes to `keys`. The format follows
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[2.4.0]: https://github.com/keypaa/keys/releases/tag/v2.4.0
 [2.3.0]: https://github.com/keypaa/keys/releases/tag/v2.3.0
 [2.2.0]: https://github.com/keypaa/keys/releases/tag/v2.2.0
 [2.1.0]: https://github.com/keypaa/keys/releases/tag/v2.1.0

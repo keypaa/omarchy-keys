@@ -1,0 +1,118 @@
+---
+name: keys
+description: >
+  Use the user's API keys and tokens (OpenRouter, OpenAI, Anthropic, Hugging
+  Face, Groq, Gemini and others) without ever seeing them, through the `keys`
+  CLI backed by GNOME Keyring. Use whenever code, a test, a script, a dev
+  server or an MCP server needs an API key, token or secret; when you meet an
+  environment variable like *_API_KEY, *_TOKEN or HF_TOKEN, a .env file, a
+  `.keys` file, or a "missing API key" / 401 error; and when the user mentions
+  their keys. Never ask the user to paste a key into the chat.
+---
+
+# API keys through `keys`
+
+The user keeps API keys in GNOME Keyring, managed by the `keys` CLI. You work
+with **key names** and **environment variable names**, never with values:
+find out which variables exist, write code that reads them from the
+environment, and run commands through `keys run`, which sets them for that
+command only.
+
+## Rules
+
+1. **Never see a value.** Don't run anything that would put a secret in your
+   context or output: `echo $OPENROUTER_API_KEY`, `env`, `printenv`, `set`,
+   `cat .env`, reading `/proc/*/environ`, `secret-tool lookup`, `keys copy`
+   followed by `wl-paste`, or code that prints or logs `os.environ`. To check
+   a variable is set, test its presence or length, never its content:
+   `keys run -- sh -c 'test -n "$HF_TOKEN" && echo set'`.
+2. **Never ask for a key in the chat**, and never hard-code one in a file. If
+   a key is missing, the user saves it themselves (see "A key is missing").
+3. **Code reads keys from the environment**: `os.environ["OPENROUTER_API_KEY"]`,
+   `process.env.OPENROUTER_API_KEY`, `std::env::var("…")`. Many SDKs read
+   their standard variable on their own (`OPENAI_API_KEY`, `HF_TOKEN`, …).
+4. **Prefer `keys run` to a `.env`.** Only write a `.env` (`keys env`) when a
+   tool can't take its keys from the environment, and ask the user first.
+5. **`.keys` is safe to commit**: it maps variables to key names, never
+   values. Create or extend it freely, and tell the user you did.
+
+## Workflow
+
+**1. See what's available.** In the project folder:
+
+```bash
+keys vars --json
+```
+
+- `source` says where the list comes from: the repo's `.keys` file, or "all
+  keys" when the repo has none yet.
+- `vars[]`: `var` (the environment variable), `key` (the key's name),
+  `provider`, `projects`, `expiry` (`""`, `ok`, `soon` or `expired`), and a
+  masked `hint` like `sk-…a3f2`.
+- `missing[]`: variables the repo's `.keys` names but the keyring lacks.
+
+**2. Wire the repo, if it has no `.keys` yet**, choosing keys from step 1:
+
+```bash
+keys init                                   # the project named like the repo, if it exists
+keys init --key openrouter                  # or name keys directly
+keys init --key openrouter=JUDGE_API_KEY    # bind a key to another variable
+```
+
+Running `keys init --key NAME` again adds to an existing `.keys`. It never
+rebinds a variable silently.
+
+**3. Write code against the variable names** from step 1 or 2.
+
+**4. Run anything that needs the keys through `keys run`:**
+
+```bash
+keys run -- python train.py
+keys run -- pytest -q
+keys run -- npm run dev
+keys run --dry-run -- python train.py       # which variables it would set; reads no secret
+```
+
+`keys run` uses the nearest `.keys` (or `keys run PROJECT -- …`), sets the
+variables for that command only, and replaces itself with it, so the exit
+status is the command's own. It prints a line to stderr naming the variables,
+never their values.
+
+For an MCP server or any tool configured with a command line, wrap the
+command: `"command": "keys", "args": ["run", "--", "npx", "some-mcp-server"]`,
+instead of putting a key in the config.
+
+## A key is missing
+
+If `keys vars` doesn't have what's needed, or `missing[]` isn't empty, stop
+and ask the user to save the key. Give them the exact command:
+
+> I need an OpenRouter key. Copy one from your OpenRouter dashboard, then run
+> `keys add -c --project inkling`, or press Super+Ctrl+Alt+K and click +.
+> Tell me when it's saved.
+
+`keys add -c` reads the clipboard, recognises the provider and names the key
+(`openrouter`), and the key never passes through you. Then continue at step 2.
+
+## Troubleshooting
+
+| Symptom | What to do |
+|---|---|
+| `keys: command not found` | `keys` isn't installed; tell the user (github.com/keypaa/keys). |
+| A keyring unlock prompt, or a hang on the first `keys` call | The keyring is locked: ask the user to unlock it, then retry. |
+| `expiry: "expired"`, or 401/403 from the provider | The key expired or was revoked: ask the user for a new one (`keys add -c --force NAME`). |
+| `two keys want the same variable` | Bind explicitly: `keys init --key NAME=VAR`, or ask the user which key to use. |
+| `no .keys file here or in a parent folder` | Run step 2, or name a project: `keys run PROJECT -- …`. |
+| `git would commit .env` | Don't pass `--force`. Prefer `keys run`; if a `.env` is really needed, `--add-gitignore`. |
+
+## Commands
+
+| Command | Does | Reads a secret? |
+|---|---|---|
+| `keys vars [PROJECT] [--json]` | Variables available here | No |
+| `keys projects [--json]` | Projects, their keys and variables | No |
+| `keys list [--json] [--project P]` | Every key, masked | No |
+| `keys init [PROJECT] [--key NAME[=VAR]]…` | Write or extend `.keys` | No |
+| `keys run [PROJECT] [--dry-run] -- CMD…` | Run CMD with the keys set | Yes, into CMD only |
+| `keys env [PROJECT] [--add-gitignore]` | Write `.env` (0600). Ask the user first | Yes, into the file |
+| `keys add`, `keys copy`, `keys rm`, `keys edit` | The user's commands, for managing keys | Don't run them for the user |

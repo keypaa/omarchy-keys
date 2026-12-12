@@ -94,7 +94,7 @@ HF_TOKEN=hf-main
 - `keys vars` and `keys projects` answer "what can I use here?".
 - `keys init` guesses the project from the repo, or takes `--key`.
 
-### v2.4.0: an agent skill
+### v2.4.0: an agent skill (shipped)
 
 `keys skill install` teaches coding agents (Claude Code, Codex, OpenCode,
 Pi, Gemini, Hermes) to use keys: discover with `keys vars`, wire with
