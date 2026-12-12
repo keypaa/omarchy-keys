@@ -94,8 +94,8 @@ Click the key icon or press Super+Ctrl+Alt+K, then type to fuzzy-search by
 name, provider, project or variable. ↑/↓ (or Ctrl+J/K) choose, Enter copies,
 Esc clears the search and then closes.
 
-To save a key you've just copied on a provider's site, press Ctrl+V in the
-panel or click +. The panel shows the key as it will be listed (name,
+To add a key you've just copied on a provider's site, press Ctrl+V in the
+panel or click + (it adds a new key; the selected one isn't touched). The panel shows the key as it will be listed (name,
 provider, variable, masked hint); type projects if you like, then Enter. The
 key then leaves the clipboard and its history, as with `keys add -c`.
 Paste never reaches the search line, so a key can't land there in plain text.

@@ -10,7 +10,7 @@
   "phrase7": "Se cache à la vue de tous",
   "phrase8": "Oublie sur commande",
   "search": "Rechercher une clé…",
-  "empty": "Aucune clé. Copiez-en une chez votre fournisseur, puis Ctrl+V.",
+  "empty": "Aucune clé. Copiez-en une chez votre fournisseur, puis Ctrl+V pour l'ajouter.",
   "emptyCommand": "Ou dans un terminal : keys add -c",
   "noMatches": "Aucune clé ne correspond",
   "loading": "Ouverture du trousseau…",
@@ -20,14 +20,10 @@
   "clears": "%1 · quitte le presse-papiers dans 30 secondes",
   "expired": "expirée",
   "expiresSoon": "expire le %1",
-  "hint": "↑↓ choisir · Entrée copier · Ctrl+V enregistrer · Échap fermer",
-  "count": {
-    "one": "%1 clé",
-    "other": "%1 clés"
-  },
-  "addTooltip": "Enregistrer la clé copiée (Ctrl+V)",
+  "hint": "↑↓ choisir · Entrée copier · Ctrl+V ajouter une clé copiée · Échap fermer",
+  "addTooltip": "Ajouter une clé depuis le presse-papiers (Ctrl+V)",
   "addCancel": "Annuler (Échap)",
-  "addTitle": "Enregistrer la clé copiée",
+  "addTitle": "Nouvelle clé depuis le presse-papiers",
   "addProjects": "Projets, séparés par des virgules (facultatif)",
   "addProvider": "Fournisseur (non reconnu d'après la clé)",
   "addAs": "%1 · %2",
@@ -40,5 +36,9 @@
   "saveFailed": "Impossible d'enregistrer : %1",
   "saved": "%1 enregistrée",
   "savedBody": "Dans le trousseau GNOME, et retirée du presse-papiers et de son historique",
-  "savedHistory": "L'historique du presse-papiers l'a enregistrée à la copie : ouvrez-le avec Super+Ctrl+V et supprimez cette entrée"
+  "savedHistory": "L'historique du presse-papiers l'a enregistrée à la copie : ouvrez-le avec Super+Ctrl+V et supprimez cette entrée",
+  "searchCount": {
+    "one": "Rechercher parmi %1 clé…",
+    "other": "Rechercher parmi %1 clés…"
+  }
 }

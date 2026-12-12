@@ -7,7 +7,7 @@ it is unit-tested directly.
 import datetime as dt
 import re
 
-VERSION = "2.5.1"
+VERSION = "2.5.2"
 
 # The attributes stored on each keyring item. Order matters only for display.
 # `var` is stored only when it was set explicitly; otherwise it is derived from

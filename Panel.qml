@@ -25,7 +25,7 @@ Panel {
   ipcTarget: "keypaa.keys"
   // The panel answers its IPC target itself, to add `add` to the usual
   // open/close/toggle: `omarchy-shell shell call keypaa.keys add` opens it
-  // straight on "save the copied key", for a hotkey of its own.
+  // straight on adding the key on the clipboard, for a hotkey of its own.
   manageIpc: false
 
   // bin/keys sits next to this file in the repo, so the panel runs the CLI
@@ -318,7 +318,7 @@ Panel {
         Keys.onPressed: function(event) {
           var ctrl = (event.modifiers & Qt.ControlModifier) !== 0
           // Paste never reaches the search line: a key pasted there would
-          // show in plain text. Ctrl+V means "save the copied key" instead.
+          // show in plain text. Ctrl+V means "add the key on the clipboard" instead.
           if ((ctrl && event.key === Qt.Key_V) || ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
             root.startAdd()
             event.accepted = true
@@ -381,14 +381,12 @@ Panel {
         spacing: Style.spacing.md
 
         // The header every Omarchy panel has: icon, title, a changing
-        // phrase, the key count in a pill, and + to save the copied key.
+        // phrase, and + to add the key on the clipboard.
         PanelHero {
           id: hero
           width: parent.width
           title: strings.t("title")
           meta: root.heroMeta
-          detail: root.loaded && root.entries.length > 0
-            ? strings.tn("count", root.entries.length).arg(Commons.I18n.formatNumber(root.entries.length)) : ""
           foreground: root.foreground
           fontFamily: root.fontFamily
           iconComponent: Component {
@@ -456,7 +454,10 @@ Panel {
             anchors.fill: parent
             verticalAlignment: Text.AlignVCenter
             visible: search.text === "" && !search.preeditText
-            text: !root.adding ? strings.t("search")
+            // "Search 3 keys…": the count lives here rather than in a pill.
+            text: !root.adding ? (root.loaded && root.entries.length > 0
+                ? strings.tn("searchCount", root.entries.length).arg(Commons.I18n.formatNumber(root.entries.length))
+                : strings.t("search"))
               : root.sniffed && !root.sniffed.provider ? strings.t("addProvider") : strings.t("addProjects")
             color: root.foreground
             opacity: 0.58

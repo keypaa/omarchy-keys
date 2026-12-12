@@ -10,7 +10,7 @@
   "phrase7": "Hiding in plain sight",
   "phrase8": "Forgetting on cue",
   "search": "Search keys…",
-  "empty": "No keys yet. Copy one from your provider, then press Ctrl+V.",
+  "empty": "No keys yet. Copy one from your provider, then press Ctrl+V to add it.",
   "emptyCommand": "Or in a terminal: keys add -c",
   "noMatches": "No matching keys",
   "loading": "Opening the keyring…",
@@ -20,14 +20,10 @@
   "clears": "%1 · leaves the clipboard in 30 seconds",
   "expired": "expired",
   "expiresSoon": "expires %1",
-  "hint": "↑↓ select · Enter copy · Ctrl+V save copied key · Esc close",
-  "count": {
-    "one": "%1 key",
-    "other": "%1 keys"
-  },
-  "addTooltip": "Save the copied key (Ctrl+V)",
+  "hint": "↑↓ select · Enter copy · Ctrl+V add from clipboard · Esc close",
+  "addTooltip": "Add a key from the clipboard (Ctrl+V)",
   "addCancel": "Cancel (Esc)",
-  "addTitle": "Save the copied key",
+  "addTitle": "New key from the clipboard",
   "addProjects": "Projects, comma-separated (optional)",
   "addProvider": "Provider (not recognised from the key)",
   "addAs": "%1 · %2",
@@ -40,5 +36,9 @@
   "saveFailed": "Couldn't save: %1",
   "saved": "Saved %1",
   "savedBody": "In GNOME Keyring, and gone from the clipboard and its history",
-  "savedHistory": "The clipboard history recorded it when you copied it: open it with Super+Ctrl+V and delete that entry"
+  "savedHistory": "The clipboard history recorded it when you copied it: open it with Super+Ctrl+V and delete that entry",
+  "searchCount": {
+    "one": "Search %1 key…",
+    "other": "Search %1 keys…"
+  }
 }

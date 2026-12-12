@@ -4,6 +4,16 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.5.2] - 2026-12-12
+
+### Changed
+
+- The key count moves from a pill in the header, which sat at a different
+  height from the + button, into the search line: "Search 3 keys…".
+- Ctrl+V and + are called "Add from clipboard" ("New key from the
+  clipboard" while adding), so it's clear they add a new key and leave the
+  selected one alone.
+
 ## [2.5.1] - 2026-12-12
 
 ### Fixed
@@ -176,6 +186,7 @@ All notable changes to `keys`. The format follows
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[2.5.2]: https://github.com/keypaa/keys/releases/tag/v2.5.2
 [2.5.1]: https://github.com/keypaa/keys/releases/tag/v2.5.1
 [2.5.0]: https://github.com/keypaa/keys/releases/tag/v2.5.0
 [2.4.0]: https://github.com/keypaa/keys/releases/tag/v2.4.0
