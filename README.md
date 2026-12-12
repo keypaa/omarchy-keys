@@ -26,6 +26,9 @@ recognising the provider. From then on it is:
 - **remembered**: a notification a week before a key expires (`keys remind off`
   if you'd rather not).
 
+Coding agents: read [skill/keys/SKILL.md](skill/keys/SKILL.md) to use keys,
+and [AGENTS.md](AGENTS.md) to work on this repo.
+
 ```console
 $ keys list
 NAME        PROVIDER     PROJECTS           VAR                 HINT      EXPIRES
@@ -35,6 +38,22 @@ openrouter  OpenRouter   inkling            OPENROUTER_API_KEY  sk-…a3f2  2027
 $ keys run inkling -- python train.py
 keys: HF_TOKEN, OPENROUTER_API_KEY -> python
 ```
+
+**Contents:** [Install](#install) ·
+[Quick reference](#quick-reference) ·
+[Save, copy and replace keys](#save-copy-and-replace-keys) ·
+[The bar panel](#the-bar-panel) ·
+[Run a command with keys](#run-a-command-with-keys) ·
+[Write a .env](#write-a-env) ·
+[What can I use here?](#what-can-i-use-here) ·
+[Project files (.keys)](#project-files-keys) ·
+[Check a key with its provider](#check-a-key-with-its-provider) ·
+[Expiry reminders](#expiry-reminders) ·
+[Coding agents](#coding-agents) ·
+[Providers](#providers) ·
+[Where keys keeps things](#where-keys-keeps-things) ·
+[Security model](#security-model) ·
+[Development](#development)
 
 ## Install
 
@@ -48,13 +67,14 @@ cd ~/Work/keys && ./install.sh
 omarchy bar put keypaa.keys --section right
 ```
 
-`install.sh` checks the dependencies and links the CLI into `~/.local/bin`,
-the plugin into `~/.config/omarchy/plugins/keypaa.keys` and the bash
-completion into place. Everything links into the checkout, so `git pull`
-updates it all. `./install.sh --uninstall` removes the links; your keys stay
-in the keyring.
+`install.sh` checks the dependencies, links the CLI into `~/.local/bin`, the
+plugin into `~/.config/omarchy/plugins/keypaa.keys` and the bash completion
+into place, and turns on [expiry reminders](#expiry-reminders) (unless you
+turned them off before). Everything links into the checkout, so `git pull`
+updates it all; after a pull that changes the panel, run `omarchy restart
+shell`. It's safe to run again.
 
-For the hotkey, add to `~/.config/hypr/bindings.lua`:
+For the hotkeys, add to `~/.config/hypr/bindings.lua`:
 
 ```lua
 o.bind("SUPER + CTRL + ALT + K", "API keys", { panel = "keypaa.keys" })
@@ -71,11 +91,38 @@ keys doctor
 It checks the keyring (reachable, locked or not, expired keys), the
 clipboard tools, the parts of Omarchy keys relies on (the shell's IPC socket
 and the clipboard manager's methods it calls to clean the history), the
-install, the panel, the agent skill, and the current repo's `.keys`. Each
-problem comes with its fix. It reads no secret and changes nothing; `--json`
-for scripts, and it exits 1 when something is broken.
+install, the panel, the agent skill, the reminder timer, and the current
+repo's `.keys`. Each problem comes with its fix. It reads no secret and
+changes nothing; `--json` for scripts, and it exits 1 when something is
+broken.
 
-## Save and copy keys
+To uninstall, `./install.sh --uninstall` removes the links and the reminder
+timer. Your keys stay in the keyring: `keys rm NAME` first if you want them
+gone.
+
+## Quick reference
+
+| Command | Does | Reads a secret? |
+|---|---|---|
+| `keys add [NAME] [-c] [--provider P] [--project P,Q] [--var V] [--expires DATE] [--force]` | Save a key from a hidden prompt, stdin or the clipboard (`-c`) | Stores one |
+| `keys list [--project P] [--json]` | Every key, masked | No |
+| `keys copy NAME [--timeout S]` | To the clipboard, cleared after 30 s (5–600) | Yes, to the clipboard |
+| `keys edit NAME [--rename N] [--provider P] [--project P,Q] [--add-project P] [--remove-project P] [--var V\|auto] [--expires DATE\|--no-expiry]` | Change metadata; the secret isn't touched | No |
+| `keys rm NAME [-y]` | Remove a key | No |
+| `keys run [PROJECT] [--key NAME[=VAR]]… [--dry-run] [-q] -- CMD…` | Run CMD with keys in its environment | Yes, into CMD only |
+| `keys env [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--remove] [--add-gitignore] [--force] [--dry-run]` | Merge keys into a `.env` (`0600`) | Yes, into the file |
+| `keys init [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--force]` | Write or extend the repo's `.keys` | No |
+| `keys vars [PROJECT] [--json]` | Variables available here | No |
+| `keys projects [--json]` | Projects, their keys and variables | No |
+| `keys check [NAME…] [--json] [--providers]` | Ask each key's own provider whether it works | Yes, sent only to its provider |
+| `keys remind [on\|off\|status\|now]` | Expiry notifications | No |
+| `keys doctor [--json]` | Check the setup | No |
+| `keys skill install\|status\|uninstall [--project] [--harness LIST]` | Teach coding agents to use keys | No |
+
+`keys COMMAND --help` has the details. Every command's Tab completion offers
+key names, projects and providers, never values.
+
+## Save, copy and replace keys
 
 The moment a provider shows you a new key, copy it, then:
 
@@ -107,77 +154,47 @@ keys rm openrouter
 - a **variable name**, suggested from the provider (`OPENROUTER_API_KEY`,
   `HF_TOKEN`, `ANTHROPIC_API_KEY`, …; `--var` to choose your own);
 - an optional **expiry date**, which `list`, `run` and `env` warn about, and
-  which [reminders](#is-it-still-good) notify you of.
+  which [reminders](#expiry-reminders) notify you of.
 
 `keys edit` changes any of these, or renames the key, without touching the
 secret.
 
-### The bar panel
+To replace a key (you rotated it, or it expired), copy the new one and save
+it under the same name: `keys add -c --force openrouter`. The new key is
+stored first, and the old one goes only once that worked. Projects, variable
+and expiry are taken from the new command, so repeat the flags you need.
+
+## The bar panel
 
 Click the key icon or press Super+Ctrl+Alt+K, then type to fuzzy-search by
-name, provider, project or variable. ↑/↓ (or Ctrl+J/K) choose, Enter copies,
-Ctrl+T tests the selected key with its provider (see `keys check`), Esc
-clears the search and then closes. A key expiring within two weeks says so;
-one its provider refused at the last check is marked invalid, and one it
-accepted shows a ✓ with what the provider said (credit left, account).
+name, provider, project or variable.
 
-To add a key you've just copied on a provider's site, press Ctrl+V in the
-panel or click + (it adds a new key; the selected one isn't touched). The panel shows the key as it will be listed (name,
-provider, variable, masked hint); type projects if you like, then Enter. The
-key then leaves the clipboard and its history, as with `keys add -c`.
-Paste never reaches the search line, so a key can't land there in plain text.
+| Key | Does |
+|---|---|
+| ↑ ↓, Ctrl+J/K, Ctrl+N/P | Choose a key |
+| Page Up / Page Down | Move a page |
+| Enter, or click | Copy it; the clipboard clears after 30 s |
+| Ctrl+T | Test it with its provider ([`keys check`](#check-a-key-with-its-provider)) |
+| Ctrl+V, or + | Add the key you just copied |
+| Tab / Shift+Tab | Move to the neighbouring panel in the bar |
+| Esc | Clear the search, then close (cancels an add) |
+
+Each row shows the name, provider, projects and masked hint. A key expiring
+within two weeks says "expires in N days" (or "expired"); one its provider
+refused at the last check is marked "invalid", and one it accepted shows a ✓
+with what the provider said (credit left, account).
+
+To add a key you've just copied on a provider's site, press Ctrl+V or click
++ (it adds a new key; the selected one isn't touched). The panel shows the
+key as it will be listed (name, provider, variable, masked hint); type
+projects if you like, then Enter. The key then leaves the clipboard and its
+history, as with `keys add -c`. Paste never reaches the search line, so a
+key can't land there in plain text.
 
 The panel never sees a secret: it lists keys through `keys list --json`,
-copies through `keys copy`, asks `keys _sniff` only for the provider and
-masked hint of what's on the clipboard, and saves through
-`keys add --from-clipboard`, which reads the clipboard itself.
-
-## Is it still good?
-
-```console
-$ keys check
-– exa        no key check for Exa
-✓ firecrawl  works, 1,007 credits left
-✓ hf-main    works, as keypaa
-✗ groq-old   api.groq.com refused it (HTTP 401)
-```
-
-`keys check [NAME…]` asks each key's own provider whether the key still
-works, and shows what the provider adds: credit left (OpenRouter, Firecrawl,
-DeepSeek), the account (Hugging Face, GitHub, Replicate), and for GitHub
-tokens the expiry date, with the command to record it. It exits 1 when a key
-was refused. It is the only command that uses the network, and only when you
-run it (or press Ctrl+T in the panel): nothing checks in the background.
-
-Sending a key somewhere is exactly what `keys` otherwise never does, so
-`check` is strict about where:
-
-- **Fixed endpoints.** Each provider's host and path are constants in
-  [`keyslib/check.py`](keyslib/check.py); `keys check --providers` lists them.
-  No setting, `.keys` file, environment variable or server answer can change
-  where a key goes. Providers that aren't in the list (Exa, Tavily, …) are
-  reported as "no key check", and their keys are never read.
-- **Only to its own provider.** The key must carry its provider's prefix
-  (`sk-or-` for OpenRouter, `fc-` for Firecrawl, …), and must not carry
-  another provider's. A key filed under the wrong provider is refused, not
-  sent.
-- **One host, TLS, no detours.** The request goes straight to that host over
-  HTTPS with certificate and hostname checks, ignores proxy variables, and
-  never follows a redirect (which would carry the key's header elsewhere).
-- **Nothing echoed.** Answers are capped at 64 KB and 10 s, and only numbers
-  and a validated account name are read from them; no response text is
-  printed, so an error page that echoes the key can't put it on screen.
-
-Expiry reminders need no network at all: a systemd user timer runs
-`keys remind now` once a day, reads only the stored expiry dates, and sends
-a notification a week before a key expires, on the day, and once it has
-(each once). `install.sh` turns them on;
-
-```bash
-keys remind off      # stop the timer and the notifications
-keys remind on       # back on
-keys remind          # are they on, and which keys expire when
-```
+copies through `keys copy`, tests through `keys check`, asks `keys _sniff`
+only for the provider and masked hint of what's on the clipboard, and saves
+through `keys add --from-clipboard`, which reads the clipboard itself.
 
 ## Run a command with keys
 
@@ -231,7 +248,7 @@ keys projects         # every project, its keys and variables
 
 None of these reads a secret.
 
-## Project files
+## Project files (.keys)
 
 A repo can declare the keys it needs in a committed `.keys` file. It names
 keys and never holds secrets:
@@ -267,6 +284,69 @@ command gets, so check one you didn't write with `keys run --dry-run`.
 under your home folder outside a repo. Use `keys run --key` instead, or pass
 `-o ~/.keys` if you really want one. `keys doctor` warns about an existing one.
 
+## Check a key with its provider
+
+```console
+$ keys check
+– exa        no key check for Exa
+✓ firecrawl  works, 1,007 credits left
+✓ hf-main    works, as keypaa
+✗ groq-old   api.groq.com refused it (HTTP 401)
+```
+
+`keys check [NAME…]` asks each key's own provider whether the key still
+works, and shows what the provider adds: credit left (OpenRouter, Firecrawl,
+DeepSeek), the account (Hugging Face, GitHub, Replicate), and for GitHub
+tokens the expiry date, with the command to record it. [Providers](#providers)
+lists which ones can be checked. It is the only command that uses the
+network, and only when you run it (or press Ctrl+T in the panel): nothing
+checks in the background.
+
+| Mark | Status (`--json`) | Means |
+|---|---|---|
+| ✓ | `ok` | The provider accepted the key |
+| ✗ | `invalid` | The provider refused it: expired, revoked or wrong. Exit status 1 |
+| ✗ | `refused` | Not sent: the key doesn't look like one from the provider it's filed under (`keys edit NAME --provider …`) |
+| ! | `error` | No answer: network, timeout, rate limit, server error |
+| – | `unsupported` | No safe endpoint for this provider; the key isn't read |
+
+The last `ok`, `invalid` or `refused` result shows in the panel and in
+`keys list --json` (as `check`).
+
+Sending a key somewhere is exactly what `keys` otherwise never does, so
+`check` is strict about where:
+
+- **Fixed endpoints.** Each provider's host and path are constants in
+  [`keyslib/check.py`](keyslib/check.py); `keys check --providers` lists them.
+  No setting, `.keys` file, environment variable or server answer can change
+  where a key goes. Providers that aren't in the list (Exa, Tavily, …) are
+  reported as "no key check", and their keys are never read.
+- **Only to its own provider.** The key must carry its provider's prefix
+  (`sk-or-` for OpenRouter, `fc-` for Firecrawl, …), and must not carry
+  another provider's. A key filed under the wrong provider is refused, not
+  sent.
+- **One host, TLS, no detours.** The request goes straight to that host over
+  HTTPS with certificate and hostname checks, ignores proxy variables, and
+  never follows a redirect (which would carry the key's header elsewhere).
+- **Nothing echoed.** Answers are capped at 64 KB and 10 s, and only numbers
+  and a validated account name are read from them; no response text is
+  printed, so an error page that echoes the key can't put it on screen.
+
+## Expiry reminders
+
+Reminders need no network: a systemd user timer runs `keys remind now` once
+a day (and two minutes after login), reads only the stored expiry dates, and
+sends a notification a week before a key expires, on the day, and once it
+has, each only once. Giving the key a new date starts over. They only
+concern keys with an expiry date: `keys edit NAME --expires YYYY-MM-DD`.
+`install.sh` turns them on:
+
+```bash
+keys remind off      # stop the timer and the notifications
+keys remind on       # back on
+keys remind          # are they on, and which keys expire when
+```
+
 ## Coding agents
 
 Agents need two things: to know a key exists and what it's called, and a way
@@ -290,8 +370,59 @@ skill of your own named `keys` is never replaced. In a repo, it is copied into
 `.agents/skills/keys/` with a relative link from `.claude/skills/keys`, both
 meant to be committed; re-run the command to update the copy.
 
+Working on this repo itself? [AGENTS.md](AGENTS.md) is the map: layout,
+tests, and the rules a change must keep.
+
 The skill keeps an honest agent from leaking keys by accident. It can't stop
 one that has a shell as you and means to read them (see below).
+
+## Providers
+
+`keys` recognises these from the key's prefix when you save it, suggests the
+variable their SDKs read, and can check the ones marked ✓. Any other
+provider works too: name it with `--provider`, and the variable defaults to
+`PROVIDER_API_KEY`.
+
+| Provider | Recognised from | Variable | `keys check` |
+|---|---|---|---|
+| Anthropic | `sk-ant-` | `ANTHROPIC_API_KEY` | ✓ |
+| Cerebras | `csk-` | `CEREBRAS_API_KEY` | ✓ |
+| Cohere | – | `CO_API_KEY` | – |
+| DeepSeek | – | `DEEPSEEK_API_KEY` | ✓ balance |
+| ElevenLabs | – | `ELEVENLABS_API_KEY` | – |
+| Exa | – | `EXA_API_KEY` | – |
+| Firecrawl | `fc-` | `FIRECRAWL_API_KEY` | ✓ credits left |
+| Fireworks | `fw_` | `FIREWORKS_API_KEY` | – |
+| Gemini | `AIza` | `GEMINI_API_KEY` | ✓ |
+| GitHub | `ghp_`, `gho_`, `github_pat_` | `GITHUB_TOKEN` | ✓ account, expiry |
+| Groq | `gsk_` | `GROQ_API_KEY` | ✓ |
+| HuggingFace | `hf_` | `HF_TOKEN` | ✓ account |
+| Mistral | – | `MISTRAL_API_KEY` | ✓ |
+| NVIDIA | `nvapi-` | `NVIDIA_API_KEY` | – |
+| OpenAI | `sk-proj-`, `sk-svcacct-`, `sk-admin-` | `OPENAI_API_KEY` | ✓ |
+| OpenRouter | `sk-or-` | `OPENROUTER_API_KEY` | ✓ credit left |
+| Perplexity | `pplx-` | `PERPLEXITY_API_KEY` | – |
+| Replicate | `r8_` | `REPLICATE_API_TOKEN` | ✓ account |
+| Tavily | `tvly-` | `TAVILY_API_KEY` | – |
+| Together | – | `TOGETHER_API_KEY` | ✓ |
+| Voyage | `pa-` | `VOYAGE_API_KEY` | – |
+| WandB | – | `WANDB_API_KEY` | – |
+| xAI | `xai-` | `XAI_API_KEY` | ✓ |
+
+A bare `sk-` identifies nothing (OpenAI's older keys, DeepSeek and others all
+use it), so for those `keys` asks rather than guesses.
+
+## Where keys keeps things
+
+| What | Where | Secret? |
+|---|---|---|
+| Keys | GNOME Keyring, one item per key, schema `dev.keypaa.keys`; Seahorse shows them as "API key: NAME (Provider)" | The item's secret; its attributes are metadata only |
+| Last check results | `~/.local/state/keys/checks.json` | No: names, statuses, dates |
+| Reminders already sent | `~/.local/state/keys/reminded.json` | No |
+| Reminders on or off | `~/.config/keys/config.json` | No |
+| Reminder timer | `~/.config/systemd/user/keys-remind.{service,timer}` | No |
+| A repo's key names | `.keys` at the repo root, committed | No |
+| A `.env` you asked for | where `keys env` wrote it, `0600` | Yes |
 
 ## Security model
 
@@ -321,7 +452,7 @@ one that has a shell as you and means to read them (see below).
   where the tool allows it.
 - **On the network**, a key goes only to its own provider's fixed endpoint,
   and only when you run `keys check` or press Ctrl+T in the panel (see
-  [Is it still good?](#is-it-still-good)). Nothing else in `keys` opens a
+  [Check a key with its provider](#check-a-key-with-its-provider)). Nothing else in `keys` opens a
   connection.
 - **Against your own processes**, including coding agents, there is no wall:
   anything running as you can ask the keyring. `keys` prevents accidents
@@ -330,12 +461,14 @@ one that has a shell as you and means to read them (see below).
 ## Development
 
 ```bash
-python3 -m unittest discover -s tests   # CLI, .env, git guard, .keys, completion, doctor, leaks
+python3 -m unittest discover -s tests   # CLI, .env, git guard, .keys, check, reminders, doctor, leaks
 node tests/test_model.js                # the panel's search and parsing
 ```
 
-The Python tests use an in-memory keyring and never touch yours. CI runs both
-on every push.
+The Python tests use an in-memory keyring, a fake network and a throwaway
+state folder, and never touch your keys, the network or your settings. CI
+runs both on every push. [AGENTS.md](AGENTS.md) has the layout and the rules
+a change must keep.
 
 `tests/test_leaks.py` saves a canary secret, runs every command (error paths
 included), records every process they start, and fails if any 8-character

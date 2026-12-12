@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Set up keys from this checkout, or take it down again.
 #
-#   ./install.sh               check dependencies, link the CLI, plugin and completion
-#   ./install.sh --uninstall   remove those links (your keys stay in the keyring)
+#   ./install.sh               check dependencies, link the CLI, plugin and completion,
+#                              and turn on expiry reminders (unless turned off before)
+#   ./install.sh --uninstall   remove those links and the reminder timer (keys stay in the keyring)
 #
 # Everything is a symlink into this repo, so `git pull` updates it all. The
 # script is idempotent, and never replaces a file or folder it didn't make.
@@ -40,6 +41,15 @@ uninstall() {
       note "left $link alone: it isn't a link to this repo"
     fi
   done
+  # The reminder timer runs this checkout's keys: stop it and remove its
+  # units. The on/off setting in ~/.config/keys stays, for a reinstall.
+  local unit_dir=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
+  if [[ -f $unit_dir/keys-remind.timer ]]; then
+    systemctl --user disable --now keys-remind.timer >/dev/null 2>&1 || true
+    rm -f -- "$unit_dir/keys-remind.timer" "$unit_dir/keys-remind.service"
+    systemctl --user daemon-reload >/dev/null 2>&1 || true
+    ok "removed the expiry reminder timer"
+  fi
   echo "Your keys are still in GNOME Keyring; remove them first with \`keys rm\` if you want them gone."
 }
 
@@ -139,6 +149,6 @@ EOF
 case "${1:-}" in
   --uninstall) uninstall ;;
   "") install ;;
-  -h | --help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' ;;
+  -h | --help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "usage: ./install.sh [--uninstall]" >&2; exit 2 ;;
 esac

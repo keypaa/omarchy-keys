@@ -18,6 +18,13 @@ find out which variables exist, write code that reads them from the
 environment, and run commands through `keys run`, which sets them for that
 command only.
 
+**Where to look:**
+- a command needs a key, once or outside a repo → [Use one key once](#use-one-key-once)
+- a repo's code, tests or dev server need keys → [Workflow (a repo)](#workflow-a-repo)
+- the key isn't saved yet → [A key is missing](#a-key-is-missing)
+- a 401/403, or a key that may be dead → [Is the key still good?](#is-the-key-still-good)
+- an error from `keys` → [Troubleshooting](#troubleshooting); every command → [Commands](#commands)
+
 ## Rules
 
 1. **Never see a value.** Don't run anything that would put a secret in your
@@ -119,13 +126,34 @@ and ask the user to save the key. Give them the exact command:
 `keys add -c` reads the clipboard, recognises the provider and names the key
 (`openrouter`), and the key never passes through you. Then continue at step 2.
 
+## Is the key still good?
+
+When a provider answers 401/403, or `keys vars` shows `expiry: "expired"`:
+
+```bash
+keys check NAME --json
+```
+
+It sends that one key to its own provider's fixed endpoint (nowhere else, and
+not at all for providers it doesn't know), and answers
+`[{"name", "provider", "status", "detail"}]`. Run it only for a key you have
+a reason to doubt, not routinely.
+
+| `status` | Means | What to do |
+|---|---|---|
+| `ok` | The provider accepts the key | The problem is elsewhere: the variable name, the endpoint, the request. `detail` may say the credit left |
+| `invalid` | The provider refused it | Expired or revoked: ask the user for a new one (`keys add -c --force NAME`) |
+| `refused` | Not sent: the key doesn't match the provider it's filed under | Tell the user; they fix it with `keys edit NAME --provider …` |
+| `error` | No answer (network, rate limit, server) | Retry later, or carry on |
+| `unsupported` | `keys` can't check this provider | Judge from the provider's own error |
+
 ## Troubleshooting
 
 | Symptom | What to do |
 |---|---|
 | `keys: command not found` | `keys` isn't installed; tell the user (github.com/keypaa/omarchy-keys). |
 | A keyring unlock prompt, or a hang on the first `keys` call | The keyring is locked: ask the user to unlock it, then retry. |
-| `expiry: "expired"`, or 401/403 from the provider | Run `keys check NAME`: it asks only that key's provider. If it says refused, the key expired or was revoked: ask the user for a new one (`keys add -c --force NAME`). If it works, the problem is elsewhere (wrong variable, wrong endpoint). |
+| `expiry: "expired"`, or 401/403 from the provider | `keys check NAME --json`, then see [Is the key still good?](#is-the-key-still-good). |
 | `two keys want the same variable` | Bind explicitly: `keys init --key NAME=VAR`, or ask the user which key to use. |
 | `X goes into curl's arguments` | Do what it says: pipe the header in with `printf … \| curl -H @-`, or read the variable in code. |
 | `no .keys file here or in a parent folder` | In a repo, run step 2. Otherwise, or for one command: `keys run --key NAME -- …`. |
@@ -143,5 +171,6 @@ and ask the user to save the key. Give them the exact command:
 | `keys init [PROJECT] [--key NAME[=VAR]]…` | Write or extend `.keys` | No |
 | `keys run [PROJECT] [--key NAME[=VAR]]… [--dry-run] -- CMD…` | Run CMD with the keys set | Yes, into CMD only |
 | `keys env [PROJECT] [--add-gitignore]` | Write `.env` (0600). Ask the user first | Yes, into the file |
-| `keys check [NAME] [--json]` | Ask the key's own provider whether it works (network) | Yes, sent only to that provider |
+| `keys check [NAME] [--json]` | Ask the key's own provider whether it works (network; only when in doubt) | Yes, sent only to that provider |
+| `keys doctor [--json]` | Check the user's setup; each problem with its fix | No |
 | `keys add`, `keys copy`, `keys rm`, `keys edit`, `keys remind` | The user's commands, for managing keys | Don't run them for the user |

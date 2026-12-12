@@ -4,6 +4,24 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The README is laid out for lookup: a contents line, a quick reference of
+  every command and flag, a table of panel shortcuts, `keys check` statuses,
+  the providers (prefix, variable, checkable), and where `keys` keeps
+  things.
+- The skill opens with where to look, and explains each `keys check` status
+  and what an agent should do about it.
+- New `AGENTS.md` for agents working on this repo: layout, tests, the rules a
+  change must keep, what to update with each kind of change, and the release
+  steps.
+
+### Fixed
+
+- `./install.sh --uninstall` also stops and removes the reminder timer.
+
 ## [3.0.0] - 2026-12-12
 
 `keys` now talks to the network, which is why this is 3.0: only in

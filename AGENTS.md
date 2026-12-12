@@ -1,0 +1,88 @@
+# Working on keys
+
+For agents (and people) changing this repo. To *use* keys from another
+project, read [skill/keys/SKILL.md](skill/keys/SKILL.md) instead. What `keys`
+does for users is in [README.md](README.md).
+
+## Layout
+
+| Path | What |
+|---|---|
+| `bin/keys` | Launcher: resolves the checkout, imports `keyslib.cli` |
+| `keyslib/cli.py` | Arguments, dispatch, hidden helpers (`_sniff`, `_hold`, `_complete`) |
+| `keyslib/cmd_keys.py` | `add`, `list`, `copy`, `edit`, `rm`, and the panel's sniff |
+| `keyslib/cmd_projects.py` | `run`, `env`, `init`, `vars`, `projects` |
+| `keyslib/cmd_health.py` | `check`, `remind` |
+| `keyslib/cmd_tools.py` | `skill`, `doctor` |
+| `keyslib/model.py` | Pure logic: validation, masking, providers and their variables, `VERSION` |
+| `keyslib/store.py` | GNOME Keyring through libsecret; the only code that reads a secret |
+| `keyslib/check.py` | Provider endpoints; the only network code |
+| `keyslib/remind.py` | Expiry reminders and their systemd user timer |
+| `keyslib/clipboard.py`, `sysclip.py`, `omarchy.py` | Clipboard holder, clipboard reads, Omarchy history cleanup over the shell's IPC socket |
+| `keyslib/inject.py`, `dotenv.py`, `projectfile.py`, `gitguard.py` | `run` environment, `.env` merging, `.keys` parsing, git checks |
+| `keyslib/detect.py` | Provider from a key's prefix, suggested names |
+| `keyslib/skill.py`, `doctor.py` | Skill install, `keys doctor` |
+| `Panel.qml`, `Model.js`, `i18n/`, `manifest.json` | The Omarchy bar plugin; `Model.js` is its testable logic |
+| `skill/keys/SKILL.md` | The agent skill shipped to users |
+| `completions/keys.bash`, `install.sh` | Bash completion, setup and teardown |
+| `tests/` | `python3 -m unittest discover -s tests`, `node tests/test_model.js` |
+
+## Test
+
+```bash
+python3 -m unittest discover -s tests
+node tests/test_model.js
+omarchy plugin validate "$PWD"     # on Omarchy, after touching the plugin
+```
+
+Run from the repo root (`discover -s tests`; a single module needs the same
+form: `-p 'test_health.py'`). `tests/helpers.py` gives an in-memory keyring
+(`FakeStore`) and points `XDG_STATE_HOME` and `XDG_CONFIG_HOME` at a
+throwaway folder; network tests use the fake connection in
+`tests/test_health.py`. Never let a test reach the real keyring, the network,
+the clipboard, systemd or `~/.config`.
+
+The plugin is loaded through a symlink and isn't hot-reloaded by saving:
+after editing QML or `Model.js`, run `omarchy restart shell`.
+
+## Rules a change must keep
+
+1. **No secret on screen, in argv, in logs or in files** other than a `.env`
+   the user asked for. Secrets move in memory, over pipes, or through
+   `exec`'s environment. `tests/test_leaks.py` runs every command with a
+   canary key and fails on any 8-character piece of it: **add every new
+   command and code path to it.**
+2. **Only `check.py` talks to the network**, only on `keys check` (or the
+   panel's Ctrl+T), and only to the constant endpoint of the key's own
+   provider, after `refusal()` passed: verified TLS, no proxy, no redirect,
+   bounded reads, nothing from the response printed but numbers and a
+   validated account name. A new provider needs a documented, read-only
+   endpoint and its prefix, plus tests in `test_health.py`.
+3. **The panel never holds a secret.** It only runs `keys` commands that
+   return names and masked hints. Every `Text` is `Text.PlainText`; anything
+   parsed from command output is validated in `Model.js` (with a node test).
+4. **Anything from a repo is untrusted**: `.keys` files, folder names,
+   symlinks. See `projectfile.py` and the reserved variables in `model.py`.
+5. **The plugin and links always point into this git checkout** (`install.sh`
+   symlinks), never to a copied plugin folder.
+6. **No real key data in the repo**: the README screenshot uses demo keys.
+
+## When you change something, update
+
+| Change | Also update |
+|---|---|
+| A command or flag | `cli.py` parser and epilog, `completions/keys.bash`, README "Quick reference" and its section, SKILL "Commands" if agents use it, `test_leaks.py` |
+| What a user or agent sees | README; SKILL.md if agents meet it (rules, troubleshooting rows) |
+| Panel text | `i18n/en.json` and `i18n/fr.json` |
+| A provider | `model.py` (`PROVIDER_VARS`, `PROVIDER_NAMES`), `detect.py`, `check.py` if checkable, README "Providers" |
+| Files `keys` writes | README "Where keys keeps things" |
+
+## Release
+
+1. `VERSION` in `keyslib/model.py` and `version` in `manifest.json` (a test
+   keeps them equal).
+2. A `CHANGELOG.md` entry and its link at the bottom; mark the version shipped
+   in `ROADMAP.md`.
+3. Tests pass, commit, push, wait for CI (`.github/workflows/test.yml`).
+4. `git tag -a vX.Y.Z -m "vX.Y.Z: name"`, push the tag, then
+   `gh release create vX.Y.Z --title "vX.Y.Z: name" --notes-file <the changelog entry>`.
