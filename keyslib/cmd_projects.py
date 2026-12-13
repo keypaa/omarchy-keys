@@ -152,6 +152,34 @@ def repo_root():
     top = gitguard._git(os.getcwd(), "rev-parse", "--show-toplevel")
     return top.stdout.strip() if top is not None and top.returncode == 0 else os.getcwd()
 
+def add_to_keys_file(path, pairs, hint="edit it, or bind another variable"):
+    """Add VAR=name pairs to a .keys file (created if missing). Appends what's
+    new, never silently rebinds a variable. Returns the pairs added."""
+    shown = os.path.relpath(path)
+    if os.path.islink(path):
+        # A repo could ship .keys -> ~/.bashrc; writing through it would clobber that.
+        raise KeysError("%s is a symlink; remove it, then try again" % shown)
+    for var, _ in pairs:
+        if projectfile.reserved_var(var):
+            raise KeysError("%s can't go in %s: the system or an interpreter reads it" % (var, shown))
+    if not os.path.exists(path):
+        write_keys_file(path, projectfile.HEADER + "\n" + "".join("%s=%s\n" % p for p in pairs))
+        return list(pairs)
+    current = dict(projectfile.load(path))
+    clashes = [(v, n) for v, n in pairs if v in current and current[v] != n]
+    if clashes:
+        raise KeysError("%s already binds %s; %s" % (
+            shown, ", ".join("%s to %s" % (v, current[v]) for v, _ in clashes), hint))
+    new = [(v, n) for v, n in pairs if v not in current]
+    if new:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        if text and not text.endswith("\n"):
+            text += "\n"
+        write_keys_file(path, text + "".join("%s=%s\n" % p for p in new))
+    return new
+
+
 def write_keys_file(path, text):
     """Write .keys through a new file renamed into place: a symlink planted at
     the path is replaced, never followed."""
@@ -226,22 +254,11 @@ def cmd_init(store, args):
         # A repo could ship .keys -> ~/.bashrc; writing through it would clobber that.
         raise KeysError("%s is a symlink; remove it, then run keys init again" % shown)
     if os.path.exists(path) and not args.force:
-        # Adding to an existing file: append what's new, never silently rebind.
-        current = dict(projectfile.load(path))
-        clashes = [b for b in bindings if b.var in current and current[b.var] != b.name]
-        if clashes:
-            raise KeysError("%s already binds %s; use --force to rewrite the file" % (
-                shown, ", ".join("%s to %s" % (b.var, current[b.var]) for b in clashes)))
-        new = [b for b in bindings if b.var not in current]
+        new = add_to_keys_file(path, [(b.var, b.name) for b in bindings], hint="use --force to rewrite the file")
         if not new:
             say("%s already has %s" % (shown, ", ".join(b.var for b in bindings)))
-            return
-        with open(path, encoding="utf-8") as f:
-            text = f.read()
-        if text and not text.endswith("\n"):
-            text += "\n"
-        write_keys_file(path, text + "".join("%s=%s\n" % (b.var, b.name) for b in new))
-        say("Added to %s: %s" % (shown, ", ".join("%s=%s" % (b.var, b.name) for b in new)))
+        else:
+            say("Added to %s: %s" % (shown, ", ".join("%s=%s" % p for p in new)))
         return
 
     if guessed:

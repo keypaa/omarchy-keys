@@ -31,6 +31,40 @@ def format_value(value):
     return "'%s'" % value
 
 
+ASSIGN_RE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$")
+
+
+def values(text):
+    """-> [(line_number, VAR, value or None)] for each assignment, in order.
+
+    The value is None when it can't be read for sure the way every dotenv
+    reader would (a double-quoted value with escapes or $-interpolation, an
+    unclosed quote, a value running over several lines): `keys import`
+    leaves those alone rather than guess. Comments after a space are dropped.
+    """
+    out = []
+    for number, line in enumerate(text.splitlines(), 1):
+        m = ASSIGN_RE.match(line)
+        if not m:
+            continue
+        var, raw = m.groups()
+        value = None
+        if raw[:1] in ("'", '"'):
+            quote = raw[0]
+            end = raw.find(quote, 1)
+            rest = raw[end + 1:].strip() if end > 0 else None
+            if end > 0 and (rest == "" or rest.startswith("#")):
+                inner = raw[1:end]
+                if quote == "'" or not any(c in inner for c in "\\$`"):
+                    value = inner
+        else:
+            value = re.split(r"\s+#", raw, maxsplit=1)[0].strip()
+            if any(c in value for c in "$`\\'\""):
+                value = None  # interpolation or escapes: what a reader makes of it varies
+        out.append((number, var, value))
+    return out
+
+
 def merge(text, values, header):
     """Return (new_text, updated_vars, added_vars)."""
     lines = text.splitlines()

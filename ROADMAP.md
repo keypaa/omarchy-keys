@@ -158,7 +158,7 @@ the way Omarchy links its own), or `--project` into one repo.
 - `omarchy plugin add` installs keys from GitHub, `omarchy plugin update`
   updates it, and the panel finishes the setup.
 
-### v3.5.0: imported (next)
+### v3.5.0: imported (shipped)
 
 Most keys start life in a plain `.env`. `keys import [FILE]` (default
 `./.env`) moves them into the keyring:
@@ -174,7 +174,7 @@ Most keys start life in a plain `.env`. `keys import [FILE]` (default
   the repo's `.keys` so `keys run` gives the same environment. Never prints a
   value, and `test_leaks.py` covers every path.
 
-### v3.6.0: scanned (planned)
+### v3.6.0: scanned (next)
 
 `keys scan [PATH]…` finds where keys sit in plain text on disk: old `.env`
 files, shell history, config files and scripts.

@@ -139,7 +139,7 @@ class LeakTest(unittest.TestCase):
         k("check", "--providers"), k("remind"), k("remind", "now"), k("remind", "--json"), k("list", "--json")
         with open(checks.state_path()) as f:
             self.assert_no_leak("checks.json", f.read())
-        for command in ("add", "list", "copy", "edit", "run", "env", "init", "vars", "check", "remind",
+        for command in ("add", "list", "copy", "edit", "run", "env", "init", "import", "vars", "check", "remind",
                         "skill", "doctor", "rm"):
             k(command, "--help")
         with mock.patch.object(clipboard, "copy") as copy:
@@ -166,6 +166,21 @@ class LeakTest(unittest.TestCase):
             f.write("OPENROUTER_API_KEY=" + CANARY + "\n")                       # a pasted secret
         k("run", "--", "true"), k("vars"), k("env", "--dry-run")
         os.unlink(".keys")
+        self.check_everything()
+
+    def test_import(self):
+        k = self.keys
+        k("rm", "hf-main", "-y")  # so the HF key is new to the keyring, and saved by import
+        os.makedirs("svc")
+        env = os.path.join("svc", ".env")
+        with open(env, "w") as f:
+            f.write("DEBUG=1\nOPENROUTER_API_KEY=%s\nHF_TOKEN=%s\nALSO=%s\n" % (CANARY, CANARY_HF, CANARY_HF))
+        k("import", env, "--dry-run"), k("import", env)                     # no tty, no --yes
+        k("import", env, "--yes"), k("import", env, "--move", "--yes"), k("import", env)
+        k("import", "--help"), k("import", "missing.env")
+        self.assertEqual(self.store.items["huggingface"][1], CANARY_HF)
+        with open(env) as f:
+            self.assertEqual(f.read(), "DEBUG=1\n")  # the values left the file
         self.check_everything()
 
     def test_add_from_clipboard(self):

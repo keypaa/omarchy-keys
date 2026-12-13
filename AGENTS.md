@@ -13,13 +13,14 @@ does for users is in [README.md](README.md).
 | `keyslib/cmd_keys.py` | `add`, `list`, `copy`, `edit`, `rm`, and the panel's sniff |
 | `keyslib/cmd_projects.py` | `run`, `env`, `init`, `vars`, `projects` |
 | `keyslib/cmd_health.py` | `check`, `remind` |
+| `keyslib/cmd_import.py` | `import` |
 | `keyslib/cmd_tools.py` | `skill`, `doctor` |
 | `keyslib/model.py` | Pure logic: validation, masking, providers and their variables, `VERSION` |
 | `keyslib/store.py` | GNOME Keyring through libsecret; the only code that reads a secret |
 | `keyslib/check.py` | Provider endpoints; the only network code |
 | `keyslib/remind.py` | Expiry reminders and their systemd user timer |
 | `keyslib/clipboard.py`, `sysclip.py`, `omarchy.py` | Clipboard holder, clipboard reads, Omarchy history cleanup over the shell's IPC socket |
-| `keyslib/inject.py`, `dotenv.py`, `projectfile.py`, `gitguard.py` | `run` environment, `.env` merging, `.keys` parsing, git checks |
+| `keyslib/inject.py`, `dotenv.py`, `projectfile.py`, `gitguard.py` | `run` environment, `.env` reading and merging, `.keys` parsing, git checks |
 | `keyslib/detect.py` | Provider from a key's prefix, suggested names |
 | `keyslib/skill.py`, `doctor.py` | Skill install, `keys doctor` |
 | `Panel.qml`, `Model.js`, `i18n/`, `manifest.json` | The Omarchy bar plugin; `Model.js` is its testable logic |

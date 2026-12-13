@@ -160,6 +160,7 @@ a reason to doubt, not routinely.
 | `X is read by the system or an interpreter` | If you chose X, pick a name like `MYSERVICE_API_KEY`. If the repo's `.keys` names it, don't work around it: tell the user, since that file may be trying to leak a key. |
 | `.keys is a symlink` | Don't delete or replace it on your own: tell the user, and let them decide. |
 | `git would commit .env` | Don't pass `--force`. Prefer `keys run`; if a `.env` is really needed, `--add-gitignore`. |
+| The repo has a `.env` with keys in it | Don't open it. Suggest the user run `keys import --move` there: it moves the keys into the keyring and names them in `.keys`, so `keys run` sets them. |
 
 ## Commands
 
@@ -173,4 +174,4 @@ a reason to doubt, not routinely.
 | `keys env [PROJECT] [--add-gitignore]` | Write `.env` (0600). Ask the user first | Yes, into the file |
 | `keys check [NAME] [--json]` | Ask the key's own provider whether it works (network; only when in doubt) | Yes, sent only to that provider |
 | `keys doctor [--json]` | Check the user's setup; each problem with its fix | No |
-| `keys add`, `keys copy`, `keys rm`, `keys edit`, `keys remind` | The user's commands, for managing keys | Don't run them for the user |
+| `keys add`, `keys import`, `keys copy`, `keys rm`, `keys edit`, `keys remind` | The user's commands, for managing keys | Don't run them for the user |

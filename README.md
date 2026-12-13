@@ -23,6 +23,7 @@ recognising the provider. From then on it is:
 - **used by coding agents** without them ever seeing it (`keys skill install`);
 - **checked** with its own provider when you ask (`keys check`), with the
   credit left where the provider says;
+- **imported** from the `.env` files they started in (`keys import --move`);
 - **remembered**: a notification a week before a key expires, and a mark on the
   bar icon once one has expired or stopped working (`keys remind off` if you'd
   rather not).
@@ -46,6 +47,7 @@ keys: HF_TOKEN, OPENROUTER_API_KEY -> python
 [The bar panel](#the-bar-panel) ·
 [Run a command with keys](#run-a-command-with-keys) ·
 [Write a .env](#write-a-env) ·
+[Move keys out of a .env](#move-keys-out-of-a-env) ·
 [What can I use here?](#what-can-i-use-here) ·
 [Project files (.keys)](#project-files-keys) ·
 [Check a key with its provider](#check-a-key-with-its-provider) ·
@@ -130,6 +132,7 @@ in the keyring: `keys rm NAME` first if you want them gone.
 | `keys run [PROJECT] [--key NAME[=VAR]]… [--dry-run] [-q] -- CMD…` | Run CMD with keys in its environment | Yes, into CMD only |
 | `keys env [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--remove] [--add-gitignore] [--force] [--dry-run]` | Merge keys into a `.env` (`0600`) | Yes, into the file |
 | `keys init [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--force]` | Write or extend the repo's `.keys` | No |
+| `keys import [FILE] [--project P,Q] [-y] [--move] [--dry-run]` | Move the keys in a `.env` into the keyring; `--move` also takes them out of the file and names them in `.keys` | Stores them |
 | `keys vars [PROJECT] [--json]` | Variables available here | No |
 | `keys projects [--json]` | Projects, their keys and variables | No |
 | `keys check [NAME…] [--json] [--providers]` | Ask each key's own provider whether it works | Yes, sent only to its provider |
@@ -277,6 +280,43 @@ order, `export` prefixes). The file is written atomically and always `0600`.
 If git would commit it, `keys env` refuses: `--add-gitignore` ignores it
 first, and `--force` writes anyway. A `.env` git already tracks is refused
 even with `--add-gitignore`, since ignoring it wouldn't untrack it.
+
+## Move keys out of a .env
+
+Most keys start in a plain `.env`. `keys import` moves them into the keyring:
+
+```bash
+keys import                # ./.env: show the plan, ask, save
+keys import --move         # then take the values out, and name the keys in .keys
+keys import api/.env --project inkling --dry-run
+```
+
+```text
+From .env:
+  OPENROUTER_API_KEY  sk-…a3f2      new key openrouter (OpenRouter)
+  HF_TOKEN            hf_…9k2c      already saved as hf-main
+  JUDGE_KEY           sk-…a3f2      the same key as above, openrouter
+  left alone (not a key): DEBUG, PORT, DATABASE_URL
+Save 1 key to GNOME Keyring? [y/N]
+```
+
+It keeps only values that look like API keys, under a variable that names
+one (`*_API_KEY`, `*_TOKEN`, `*_SECRET`…) or with a provider's prefix. The
+provider comes from the prefix, else from the variable (`TAVILY_API_KEY` is
+Tavily, `STRIPE_SECRET_KEY` is Stripe), and the variable is kept. A key you
+already saved, compared in memory, is matched to its name rather than saved
+twice; only keys with the same masked hint are decrypted for that. A value
+whose quoting a dotenv reader could take two ways (`$` interpolation,
+escapes) is left alone rather than guessed, and so is a variable `keys`
+never sets (`GIT_TOKEN`, `PATH`…).
+
+Then it offers to finish the move, or does it with `--move`: the keys are
+named in the `.keys` beside the file, and their lines leave the `.env`, which
+keeps everything else (and goes if nothing else was in it). Afterwards
+`keys run -- COMMAND` gives the same environment, and `keys env` writes a
+`.env` again for a tool that insists on one. If the `.env` was ever
+committed, `keys import` says so: those keys are in git's history, so rotate
+them. Nothing is printed but masked hints.
 
 ## What can I use here?
 
@@ -528,7 +568,8 @@ bin/keys              launcher
 keyslib/              the CLI. cli (arguments and dispatch) calls the commands
                       in cmd_keys (add, list, copy, edit, rm), cmd_projects
                       (run, env, vars, projects, init), cmd_health (check,
-                      remind) and cmd_tools (skill, doctor). Under them:
+                      remind), cmd_import (import) and cmd_tools (skill,
+                      doctor). Under them:
                       model, store (libsecret), clipboard, sysclip, omarchy
                       (shell IPC), inject, dotenv, gitguard, projectfile,
                       detect, check (the only network code), remind, skill,

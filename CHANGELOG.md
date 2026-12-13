@@ -4,6 +4,28 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [3.5.0] - 2026-12-13
+
+### Added
+
+- **`keys import [FILE]`** moves the keys in a `.env` (default `./.env`) into
+  the keyring. It shows the plan with masked hints only (new key, already
+  saved, the same key under two variables, what it leaves alone and why),
+  asks, then saves. A key already in the keyring is matched by its secret,
+  compared in memory, and only keys with the same masked hint are decrypted.
+  The provider comes from the key's prefix or its variable, and the variable
+  is kept.
+- `keys import --move` (or a yes to its question) finishes the move: names
+  the keys in the `.keys` beside the file, then takes their lines out of the
+  `.env` (removed if nothing else was in it). `.keys` is written first, so a
+  clash leaves the `.env` as it was.
+- It warns when git tracks the `.env`: those keys are in the history, rotate
+  them.
+
+### Changed
+
+- `keys init` and `keys import` share the code that adds to a `.keys`.
+
 ## [3.4.0] - 2026-12-13
 
 ### Added
@@ -446,6 +468,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[3.5.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.5.0
 [3.4.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.4.0
 [3.3.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.3.0
 [3.2.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.2.0

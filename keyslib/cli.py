@@ -15,6 +15,7 @@ from .cmd_keys import DEFAULT_TIMEOUT, cmd_add, cmd_list, cmd_rm, cmd_copy, cmd_
 from .cmd_projects import cmd_run, cmd_env, cmd_vars, cmd_projects, cmd_init
 from .cmd_tools import cmd_skill, cmd_doctor
 from .cmd_health import cmd_check, cmd_remind
+from .cmd_import import cmd_import
 from .model import KeysError, PROVIDER_NAMES, VERSION, entry, validate_name  # noqa: F401 (validate_name: re-exported)
 from .ui import warn
 
@@ -33,6 +34,7 @@ EPILOG = """examples:
   keys vars                               which variables this repo can use
   keys init --key openrouter              write a .keys file naming them, then
   keys run -- python train.py             ...use it from anywhere in the repo
+  keys import --move                      move the keys in ./.env into the keyring
 
   keys check                              ask each provider whether its key still works
   keys remind off                         no expiry notifications or bar mark
@@ -110,6 +112,14 @@ def parser():
     it.add_argument("-o", "--output", metavar="PATH", help="default: .keys at the repo root")
     it.add_argument("--force", action="store_true", help="rewrite an existing file instead of adding to it")
 
+    im = sub.add_parser("import", help="move the keys in a .env file into the keyring")
+    im.add_argument("file", nargs="?", help="default: ./.env")
+    im.add_argument("--project", metavar="P,Q", help="tag the keys it saves with these projects")
+    im.add_argument("-y", "--yes", action="store_true", help="save without asking")
+    im.add_argument("--move", action="store_true",
+                    help="then take the values out of the file and name the keys in .keys")
+    im.add_argument("--dry-run", action="store_true", help="show what it would do, change nothing")
+
     vs = sub.add_parser("vars", help="which variables are available here (no secrets)")
     vs.add_argument("project", nargs="?", help="default: the nearest .keys, else every key")
     vs.add_argument("--json", action="store_true")
@@ -144,7 +154,7 @@ def parser():
 
 
 COMMANDS = {"add": cmd_add, "list": cmd_list, "ls": cmd_list, "copy": cmd_copy, "cp": cmd_copy,
-            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "vars": cmd_vars, "projects": cmd_projects, "skill": cmd_skill, "doctor": cmd_doctor, "check": cmd_check, "remind": cmd_remind, "rm": cmd_rm, "remove": cmd_rm}
+            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "import": cmd_import, "vars": cmd_vars, "projects": cmd_projects, "skill": cmd_skill, "doctor": cmd_doctor, "check": cmd_check, "remind": cmd_remind, "rm": cmd_rm, "remove": cmd_rm}
 
 
 COMPLETION_WORD_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
