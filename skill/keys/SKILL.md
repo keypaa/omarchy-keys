@@ -151,7 +151,7 @@ a reason to doubt, not routinely.
 
 | Symptom | What to do |
 |---|---|
-| `keys: command not found` | `keys` isn't installed; tell the user (github.com/keypaa/omarchy-keys). |
+| `keys: command not found` | `keys` isn't installed, or only its panel is. Tell the user: `omarchy plugin add https://github.com/keypaa/omarchy-keys --enable`, then **Finish setup** in the panel (or run `~/.config/omarchy/plugins/keypaa.keys/install.sh`). |
 | A keyring unlock prompt, or a hang on the first `keys` call | The keyring is locked: ask the user to unlock it, then retry. |
 | `expiry: "expired"`, or 401/403 from the provider | `keys check NAME --json`, then see [Is the key still good?](#is-the-key-still-good). |
 | `two keys want the same variable` | Bind explicitly: `keys init --key NAME=VAR`, or ask the user which key to use. |

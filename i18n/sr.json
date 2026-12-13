@@ -67,5 +67,11 @@
     "one": "%1 кључ ускоро истиче",
     "few": "%1 кључа ускоро истичу",
     "other": "%1 кључева ускоро истиче"
-  }
+  },
+  "setupTitle": "Završi podešavanje",
+  "setupBody": "Ubacuje keys u terminal i uključuje podsetnike",
+  "setupRunning": "Podešavanje…",
+  "setupDone": "keys je podešen",
+  "setupDoneBody": "Ukucajte keys u terminalu; podsetnici o isteku su uključeni.",
+  "setupFailed": "Podešavanje je stalo: %1"
 }

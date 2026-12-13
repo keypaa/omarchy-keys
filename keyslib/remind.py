@@ -162,13 +162,16 @@ def run_now(entries, today=None, send=notify):
 # ---- the systemd user timer -------------------------------------------------
 
 def units(launcher):
+    # The condition: if the checkout is removed (omarchy plugin remove), the
+    # timer finds nothing to run and stays quiet instead of failing daily.
     service = """[Unit]
 Description=keys: remind before an API key expires
+ConditionPathExists=%s
 
 [Service]
 Type=oneshot
 ExecStart=%s remind now
-""" % launcher
+""" % (launcher, launcher)
     timer = """[Unit]
 Description=keys: check API key expiry dates daily
 

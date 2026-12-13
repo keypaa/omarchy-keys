@@ -57,5 +57,11 @@
   },
   "metaSoon": {
     "other": "%1 把金鑰即將到期"
-  }
+  },
+  "setupTitle": "完成設定",
+  "setupBody": "將 keys 加入終端機，並開啟提醒",
+  "setupRunning": "正在設定…",
+  "setupDone": "keys 已設定完成",
+  "setupDoneBody": "在終端機中輸入 keys；到期提醒已開啟。",
+  "setupFailed": "設定已中止：%1"
 }

@@ -62,5 +62,11 @@
   "metaSoon": {
     "one": "%1 ta kalitning muddati tez orada tugaydi",
     "other": "%1 ta kalitning muddati tez orada tugaydi"
-  }
+  },
+  "setupTitle": "Sozlashni yakunlash",
+  "setupBody": "keys buyrug‘ini terminalga qo‘shadi va eslatmalarni yoqadi",
+  "setupRunning": "Sozlanmoqda…",
+  "setupDone": "keys sozlandi",
+  "setupDoneBody": "Terminalda keys deb yozing; muddati tugash eslatmalari yoqilgan.",
+  "setupFailed": "Sozlash to‘xtadi: %1"
 }

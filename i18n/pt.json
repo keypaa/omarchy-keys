@@ -67,5 +67,11 @@
     "one": "%1 chave a expirar",
     "many": "%1 chaves a expirar",
     "other": "%1 chaves a expirar"
-  }
+  },
+  "setupTitle": "Concluir configuração",
+  "setupBody": "Coloca o keys no terminal e ativa os lembretes",
+  "setupRunning": "A configurar…",
+  "setupDone": "keys está configurado",
+  "setupDoneBody": "Escreve keys num terminal; os lembretes de expiração estão ativos.",
+  "setupFailed": "Configuração interrompida: %1"
 }

@@ -62,5 +62,11 @@
   "metaSoon": {
     "one": "%1 sleutel verloopt binnenkort",
     "other": "%1 sleutels verlopen binnenkort"
-  }
+  },
+  "setupTitle": "Installatie afronden",
+  "setupBody": "Zet keys in je terminal en schakelt herinneringen in",
+  "setupRunning": "Bezig met instellen…",
+  "setupDone": "keys is ingesteld",
+  "setupDoneBody": "Typ keys in een terminal; vervaldatumherinneringen staan aan.",
+  "setupFailed": "Instellen gestopt: %1"
 }

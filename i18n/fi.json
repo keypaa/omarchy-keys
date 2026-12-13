@@ -62,5 +62,11 @@
   "metaSoon": {
     "one": "%1 avain vanhenee pian",
     "other": "%1 avainta vanhenee pian"
-  }
+  },
+  "setupTitle": "Viimeistele asennus",
+  "setupBody": "Asentaa keys-komennon terminaaliin ja käynnistää muistutukset",
+  "setupRunning": "Asennetaan…",
+  "setupDone": "keys on asennettu",
+  "setupDoneBody": "Kirjoita keys terminaaliin; vanhenemismuistutukset ovat päällä.",
+  "setupFailed": "Asennus pysähtyi: %1"
 }

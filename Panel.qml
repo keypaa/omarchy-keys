@@ -78,6 +78,12 @@ Panel {
   // The bar icon turns to an alert, in the urgent color, while a key is
   // refused or expired. Keys expiring soon only show in the panel.
   readonly property bool marked: Model.barMark(attentionCounts, reminders)
+  // Added with `omarchy plugin add`, the panel works at once but `keys` isn't
+  // in the terminal yet: install.sh does that, from a row in the panel.
+  // null until `keys _installed` answers.
+  property var installed: null
+  property bool settingUp: false
+  readonly property string installScript: Model.localPath(Qt.resolvedUrl("install.sh"))
   readonly property string heroMeta: adding ? strings.t("addTitle")
     : attentionText !== "" ? attentionText : phrases[phraseIndex % phrases.length]
 
@@ -102,6 +108,7 @@ Panel {
   onOpenedChanged: {
     if (!opened) return
     readReminders()
+    if (!installedProc.running) installedProc.running = true
     today = new Date()
     query = ""
     selectedIndex = 0
@@ -154,6 +161,13 @@ Panel {
       root.readReminders()
       root.refresh()
     }
+  }
+
+  function runSetup() {
+    if (settingUp || installed !== false) return
+    settingUp = true
+    errorText = ""
+    setupProc.running = true
   }
 
   function readReminders() {
@@ -345,6 +359,45 @@ Panel {
   }
 
   Process {
+    id: installedProc
+    command: [root.keysBin, "_installed"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.installed = Model.parseInstalled(text)
+    }
+  }
+
+  // install.sh: checks what keys needs, links the CLI and completion into
+  // this folder, and turns reminders on. No secret goes through it.
+  Process {
+    id: setupProc
+    command: ["bash", root.installScript]
+    property bool outDone: false
+    property bool exited: false
+    property int exitCode: -1
+    onRunningChanged: if (running) { outDone = false; exited = false }
+    stdout: StdioCollector {
+      id: setupOut
+      waitForEnd: true
+      onStreamFinished: { setupProc.outDone = true; setupProc.settle() }
+    }
+    onExited: function(code) { exitCode = code; exited = true; settle() }
+
+    function settle() {
+      if (!outDone || !exited) return
+      root.settingUp = false
+      if (exitCode === 0) {
+        Quickshell.execDetached(["omarchy-notification-send", "--transient", "-g", "\u{F0306}",
+          strings.t("setupDone"), strings.t("setupDoneBody")])
+      } else {
+        root.errorText = strings.t("setupFailed").arg(Model.setupProblem(setupOut.text) || "exit " + exitCode)
+      }
+      installedProc.running = true
+      root.readReminders()
+    }
+  }
+
+  Process {
     id: remindProc
     command: [root.keysBin, "remind", "status", "--json"]
     stdout: StdioCollector {
@@ -471,6 +524,8 @@ Panel {
             root.copySelected()
           } else if (ctrl && event.key === Qt.Key_T) {
             root.checkSelected()
+          } else if (ctrl && event.key === Qt.Key_S) {
+            root.runSetup()
           } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
             root.switchPanel(event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1)
           } else {
@@ -620,6 +675,20 @@ Panel {
             color: root.dim
             font.pixelSize: Style.font.body
           }
+        }
+
+        // Not set up yet (added with `omarchy plugin add`): one row to finish.
+        KeyRow {
+          width: parent.width
+          visible: root.installed === false && !root.adding
+          name: strings.t("setupTitle")
+          hint: "Ctrl+S"
+          glyph: "\u{F05B7}"
+          glyphColor: root.settingUp ? root.foreground : Commons.Color.accent
+          status: root.settingUp ? strings.t("setupRunning") : ""
+          statusColor: root.foreground
+          details: root.settingUp ? "" : strings.t("setupBody")
+          onActivated: root.runSetup()
         }
 
         ListView {

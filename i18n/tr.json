@@ -62,5 +62,11 @@
   "metaSoon": {
     "one": "%1 anahtarın süresi yakında dolacak",
     "other": "%1 anahtarın süresi yakında dolacak"
-  }
+  },
+  "setupTitle": "Kurulumu tamamla",
+  "setupBody": "keys komutunu terminalinize ekler ve hatırlatıcıları açar",
+  "setupRunning": "Kuruluyor…",
+  "setupDone": "keys kuruldu",
+  "setupDoneBody": "Bir terminalde keys yazın; süre sonu hatırlatıcıları açık.",
+  "setupFailed": "Kurulum durdu: %1"
 }

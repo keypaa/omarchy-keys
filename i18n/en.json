@@ -62,5 +62,11 @@
   "metaSoon": {
     "one": "%1 key expiring soon",
     "other": "%1 keys expiring soon"
-  }
+  },
+  "setupTitle": "Finish setup",
+  "setupBody": "Puts keys in your terminal and turns on reminders",
+  "setupRunning": "Setting up…",
+  "setupDone": "keys is set up",
+  "setupDoneBody": "Type keys in a terminal; expiry reminders are on.",
+  "setupFailed": "Setup stopped: %1"
 }

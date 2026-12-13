@@ -67,5 +67,11 @@
     "one": "%1 chiave in scadenza",
     "many": "%1 chiavi in scadenza",
     "other": "%1 chiavi in scadenza"
-  }
+  },
+  "setupTitle": "Completa la configurazione",
+  "setupBody": "Installa keys nel terminale e attiva i promemoria",
+  "setupRunning": "Configurazione in corso…",
+  "setupDone": "keys è configurato",
+  "setupDoneBody": "Digita keys in un terminale; i promemoria di scadenza sono attivi.",
+  "setupFailed": "Configurazione interrotta: %1"
 }

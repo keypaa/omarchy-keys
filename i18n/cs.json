@@ -67,5 +67,11 @@
     "one": "%1 klíč brzy vyprší",
     "few": "%1 klíče brzy vyprší",
     "other": "%1 klíčů brzy vyprší"
-  }
+  },
+  "setupTitle": "Dokončit nastavení",
+  "setupBody": "Přidá keys do terminálu a zapne připomínky",
+  "setupRunning": "Nastavování…",
+  "setupDone": "keys je nastaven",
+  "setupDoneBody": "Napište keys do terminálu; připomínky expirace jsou zapnuté.",
+  "setupFailed": "Nastavení se zastavilo: %1"
 }

@@ -5,8 +5,9 @@
 #                              and turn on expiry reminders (unless turned off before)
 #   ./install.sh --uninstall   remove those links and the reminder timer (keys stay in the keyring)
 #
-# Everything is a symlink into this repo, so `git pull` updates it all. The
-# script is idempotent, and never replaces a file or folder it didn't make.
+# Everything is a symlink into this repo, so `git pull` (or `omarchy plugin
+# update keypaa.keys`) updates it all. The script is idempotent, and never
+# replaces a file or folder it didn't make.
 
 set -euo pipefail
 
@@ -17,9 +18,16 @@ COMPLETION_DIR=${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions
 
 LINKS=(
   "$BIN_DIR/keys|$REPO/bin/keys"
-  "$PLUGIN_DIR/keypaa.keys|$REPO"
   "$COMPLETION_DIR/keys|$REPO/completions/keys.bash"
 )
+# Added with `omarchy plugin add`, this checkout *is* the plugin folder: there
+# is nothing to link. Cloned anywhere else, the plugin folder links here.
+if [[ $(readlink -f "$REPO") == "$(readlink -f "$PLUGIN_DIR/keypaa.keys" 2>/dev/null)" && ! -L $PLUGIN_DIR/keypaa.keys ]]; then
+  IN_PLUGINS=1
+else
+  IN_PLUGINS=0
+  LINKS+=("$PLUGIN_DIR/keypaa.keys|$REPO")
+fi
 
 if [[ -t 1 ]]; then
   bold=$'\e[1m' green=$'\e[32m' yellow=$'\e[33m' red=$'\e[31m' reset=$'\e[0m'
@@ -49,6 +57,9 @@ uninstall() {
     rm -f -- "$unit_dir/keys-remind.timer" "$unit_dir/keys-remind.service"
     systemctl --user daemon-reload >/dev/null 2>&1 || true
     ok "removed the expiry reminder timer"
+  fi
+  if ((IN_PLUGINS)); then
+    echo "The panel is this folder itself; remove it with: omarchy plugin remove keypaa.keys"
   fi
   echo "Your keys are still in GNOME Keyring; remove them first with \`keys rm\` if you want them gone."
 }
@@ -132,7 +143,14 @@ install() {
   esac
   echo
   printf '%sDone.%s keys %s\n' "$bold" "$reset" "$("$REPO/bin/keys" --version | cut -d' ' -f2)"
-  if command -v omarchy >/dev/null; then
+  if command -v omarchy >/dev/null && ((IN_PLUGINS)); then
+    cat <<'EOF'
+
+Updates come with: omarchy plugin update keypaa.keys
+A hotkey for the panel, in ~/.config/hypr/bindings.lua:
+  o.bind("SUPER + CTRL + ALT + K", "API keys", { panel = "keypaa.keys" })
+EOF
+  elif command -v omarchy >/dev/null; then
     cat <<'EOF'
 
 Next, if you haven't already:

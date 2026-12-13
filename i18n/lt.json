@@ -67,5 +67,11 @@
     "one": "%1 raktas greitai baigs galioti",
     "few": "%1 raktai greitai baigs galioti",
     "other": "%1 raktų greitai baigs galioti"
-  }
+  },
+  "setupTitle": "Baigti sąranką",
+  "setupBody": "Įdiegia keys į jūsų terminalą ir įjungia priminimus",
+  "setupRunning": "Nustatoma…",
+  "setupDone": "keys nustatytas",
+  "setupDoneBody": "Terminale įveskite keys; galiojimo pabaigos priminimai įjungti.",
+  "setupFailed": "Sąranka sustabdyta: %1"
 }

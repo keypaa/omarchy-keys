@@ -62,5 +62,11 @@
   "metaSoon": {
     "one": "%1 lykill rennur brátt út",
     "other": "%1 lyklar renna brátt út"
-  }
+  },
+  "setupTitle": "Ljúka uppsetningu",
+  "setupBody": "Setur keys í flugstöðina og kveikir á áminningum",
+  "setupRunning": "Set upp…",
+  "setupDone": "keys er uppsett",
+  "setupDoneBody": "Skrifaðu keys í flugstöð; áminningar um gildistíma eru kveiktar.",
+  "setupFailed": "Uppsetningu lauk ekki: %1"
 }

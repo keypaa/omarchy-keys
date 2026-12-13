@@ -57,5 +57,11 @@
   },
   "metaSoon": {
     "other": "%1 件のキーがまもなく期限切れ"
-  }
+  },
+  "setupTitle": "セットアップを完了",
+  "setupBody": "ターミナルで keys を使えるようにし、期限のリマインダーを有効にします",
+  "setupRunning": "セットアップ中…",
+  "setupDone": "keys のセットアップが完了しました",
+  "setupDoneBody": "ターミナルで keys と入力してください。期限切れのリマインダーが有効になっています。",
+  "setupFailed": "セットアップが中止されました: %1"
 }

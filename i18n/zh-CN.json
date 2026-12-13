@@ -57,5 +57,11 @@
   },
   "metaSoon": {
     "other": "%1 个密钥即将过期"
-  }
+  },
+  "setupTitle": "完成设置",
+  "setupBody": "将 keys 添加到终端，并开启提醒",
+  "setupRunning": "正在设置…",
+  "setupDone": "keys 已设置完成",
+  "setupDoneBody": "在终端中输入 keys；到期提醒已开启。",
+  "setupFailed": "设置已中止：%1"
 }

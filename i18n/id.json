@@ -57,5 +57,11 @@
   },
   "metaSoon": {
     "other": "%1 kunci segera kedaluwarsa"
-  }
+  },
+  "setupTitle": "Selesaikan penyiapan",
+  "setupBody": "Memasang keys di terminal Anda dan mengaktifkan pengingat",
+  "setupRunning": "Menyiapkan…",
+  "setupDone": "keys sudah disiapkan",
+  "setupDoneBody": "Ketik keys di terminal; pengingat kedaluwarsa aktif.",
+  "setupFailed": "Penyiapan dihentikan: %1"
 }

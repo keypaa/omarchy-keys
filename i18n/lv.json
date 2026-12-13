@@ -67,5 +67,11 @@
     "zero": "%1 atslēgu derīgums drīz beigsies",
     "one": "%1 atslēgas derīgums drīz beigsies",
     "other": "%1 atslēgu derīgums drīz beigsies"
-  }
+  },
+  "setupTitle": "Pabeigt iestatīšanu",
+  "setupBody": "Ieliek keys termināļa logā un ieslēdz atgādinājumus",
+  "setupRunning": "Notiek iestatīšana…",
+  "setupDone": "keys ir iestatīts",
+  "setupDoneBody": "Termināļa logā ierakstiet keys; derīguma atgādinājumi ir ieslēgti.",
+  "setupFailed": "Iestatīšana apturēta: %1"
 }

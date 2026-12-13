@@ -67,5 +67,11 @@
     "one": "%1 clé expire bientôt",
     "many": "%1 de clés expirent bientôt",
     "other": "%1 clés expirent bientôt"
-  }
+  },
+  "setupTitle": "Terminer l'installation",
+  "setupBody": "Ajoute keys au terminal et active les rappels",
+  "setupRunning": "Installation…",
+  "setupDone": "keys est installé",
+  "setupDoneBody": "Tapez keys dans un terminal ; les rappels d'expiration sont actifs.",
+  "setupFailed": "Installation interrompue : %1"
 }

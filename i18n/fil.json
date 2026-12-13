@@ -62,5 +62,11 @@
   "metaSoon": {
     "one": "%1 key na malapit nang mag-expire",
     "other": "%1 key na malapit nang mag-expire"
-  }
+  },
+  "setupTitle": "Tapusin ang setup",
+  "setupBody": "Ilalagay ang keys sa terminal mo at ino-on ang mga paalala",
+  "setupRunning": "Nagse-setup…",
+  "setupDone": "Na-setup na ang keys",
+  "setupDoneBody": "I-type ang keys sa terminal; naka-on ang mga paalala sa expiry.",
+  "setupFailed": "Huminto ang setup: %1"
 }

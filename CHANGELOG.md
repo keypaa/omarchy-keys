@@ -4,6 +4,29 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [3.4.0] - 2026-12-13
+
+### Added
+
+- **Install with Omarchy's own plugin command:**
+  `omarchy plugin add https://github.com/keypaa/omarchy-keys --enable` clones
+  the repo as the plugin folder and puts the key on the bar, and
+  `omarchy plugin update keypaa.keys` brings new versions from GitHub (CLI
+  included), showing the changes first.
+- **Finish setup** in the panel (or Ctrl+S): when `keys` isn't in the terminal
+  yet, a row runs the checkout's `install.sh` (dependency checks, CLI and
+  completion links, reminders) and says what's missing if something is.
+
+### Changed
+
+- `install.sh` works from inside the plugin folder: it links the CLI and
+  completion there and leaves the folder itself alone. A clone elsewhere is
+  linked as before, for working on keys.
+- `keys doctor` accepts a plugin folder that is the checkout itself, and its
+  fixes name this checkout's `install.sh`.
+- The reminder service runs only while its checkout exists, so removing the
+  plugin leaves a quiet timer rather than a daily failure.
+
 ## [3.3.0] - 2026-12-13
 
 ### Added
@@ -423,6 +446,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[3.4.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.4.0
 [3.3.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.3.0
 [3.2.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.2.0
 [3.1.2]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.1.2

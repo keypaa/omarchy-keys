@@ -304,6 +304,8 @@ class RemindTest(unittest.TestCase):
                 service = f.read()
             self.assertTrue(os.path.isfile(timer))
             self.assertIn("remind now", service)
+            # A removed checkout (omarchy plugin remove) leaves a quiet timer.
+            self.assertIn("ConditionPathExists=" + cmd_health.LAUNCHER, service)
             self.assertIn(["systemctl", "--user", "enable", "--now", "keys-remind.timer"], calls)
             self.assertTrue(remind.setting())
             run(store, "remind", "off")

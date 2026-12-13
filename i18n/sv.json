@@ -62,5 +62,11 @@
   "metaSoon": {
     "one": "%1 nyckel går snart ut",
     "other": "%1 nycklar går snart ut"
-  }
+  },
+  "setupTitle": "Slutför installationen",
+  "setupBody": "Lägger keys i din terminal och slår på påminnelser",
+  "setupRunning": "Installerar…",
+  "setupDone": "keys är installerat",
+  "setupDoneBody": "Skriv keys i en terminal; påminnelser om utgång är på.",
+  "setupFailed": "Installationen stoppades: %1"
 }

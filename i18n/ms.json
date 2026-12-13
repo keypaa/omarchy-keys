@@ -57,5 +57,11 @@
   },
   "metaSoon": {
     "other": "%1 kunci akan tamat tempoh tidak lama lagi"
-  }
+  },
+  "setupTitle": "Selesaikan persediaan",
+  "setupBody": "Letakkan keys dalam terminal anda dan hidupkan peringatan",
+  "setupRunning": "Menyediakan…",
+  "setupDone": "keys telah disediakan",
+  "setupDoneBody": "Taip keys dalam terminal; peringatan tamat tempoh dihidupkan.",
+  "setupFailed": "Persediaan dihentikan: %1"
 }

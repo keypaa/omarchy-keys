@@ -57,5 +57,11 @@
   },
   "metaSoon": {
     "other": "%1 khóa sắp hết hạn"
-  }
+  },
+  "setupTitle": "Hoàn tất thiết lập",
+  "setupBody": "Đưa keys vào terminal và bật nhắc nhở",
+  "setupRunning": "Đang thiết lập…",
+  "setupDone": "Đã thiết lập keys",
+  "setupDoneBody": "Gõ keys trong terminal; nhắc nhở hết hạn đã được bật.",
+  "setupFailed": "Thiết lập đã dừng: %1"
 }

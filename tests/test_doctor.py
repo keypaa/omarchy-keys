@@ -120,8 +120,17 @@ class DoctorTest(unittest.TestCase):
         os.makedirs(link)  # a copy, not a link: git pull wouldn't update it
         os.unlink(os.path.join(self.home, ".config", "hypr", "bindings.lua"))
         warns = self.by_status(doctor.WARN)
-        self.assertTrue(any("isn't a link to this checkout" in w for w in warns), warns)
+        self.assertTrue(any("isn't this checkout" in w for w in warns), warns)
         self.assertIn("no hotkey for the panel", warns)
+
+    def test_plugin_folder_that_is_this_checkout(self):
+        # `omarchy plugin add` clones the repo as the plugin folder itself.
+        link = os.path.join(self.home, ".config", "omarchy", "plugins", "keypaa.keys")
+        os.unlink(link)
+        os.makedirs(link)
+        with mock.patch.object(doctor, "REPO", link):
+            oks = self.by_status(doctor.OK)
+        self.assertTrue(any("plugin is a git checkout" in o for o in oks), oks)
 
     def test_not_on_omarchy(self):
         with mock.patch.dict(os.environ, {"OMARCHY_PATH": os.path.join(self.tmp.name, "nope")}), \

@@ -62,5 +62,11 @@
   "metaSoon": {
     "one": "%1 nøgle udløber snart",
     "other": "%1 nøgler udløber snart"
-  }
+  },
+  "setupTitle": "Fuldfør opsætning",
+  "setupBody": "Lægger keys i din terminal og slår påmindelser til",
+  "setupRunning": "Opsætter…",
+  "setupDone": "keys er sat op",
+  "setupDoneBody": "Skriv keys i en terminal; udløbspåmindelser er slået til.",
+  "setupFailed": "Opsætningen stoppede: %1"
 }

@@ -63,17 +63,33 @@ Secret Service (GNOME Keyring, which Omarchy starts at login), and
 `wl-clipboard`. The bar panel needs Omarchy.
 
 ```bash
-git clone https://github.com/keypaa/omarchy-keys ~/Work/keys
-cd ~/Work/keys && ./install.sh
-omarchy bar put keypaa.keys --section right
+omarchy plugin add https://github.com/keypaa/omarchy-keys --enable
 ```
 
-`install.sh` checks the dependencies, links the CLI into `~/.local/bin`, the
-plugin into `~/.config/omarchy/plugins/keypaa.keys` and the bash completion
-into place, and turns on [expiry reminders](#expiry-reminders) (unless you
-turned them off before). Everything links into the checkout, so `git pull`
-updates it all; after a pull that changes the panel, run `omarchy restart
-shell`. It's safe to run again.
+Omarchy clones the repo into `~/.config/omarchy/plugins/keypaa.keys`,
+validates it, and puts the key icon on the bar. Open the panel and pick
+**Finish setup** (or Ctrl+S): that runs the checkout's `install.sh`, which
+checks the dependencies, links the CLI into `~/.local/bin` and the bash
+completion into place, and turns on [expiry reminders](#expiry-reminders)
+(unless you turned them off before). From a terminal, it's the same as:
+
+```bash
+~/.config/omarchy/plugins/keypaa.keys/install.sh
+```
+
+Updates come from GitHub, with the changes shown before they apply:
+
+```bash
+omarchy plugin update keypaa.keys
+```
+
+Everything links into that one git checkout, so the update covers the CLI
+too. It's safe to run `install.sh` again.
+
+**To work on keys**, clone it wherever you like and run `./install.sh` there:
+it links the plugin folder to your clone instead, so `git pull` (or your own
+edits) update it all; after a change to the panel, run `omarchy restart
+shell`. Then `omarchy bar put keypaa.keys --section right`.
 
 For the hotkeys, add to `~/.config/hypr/bindings.lua`:
 
@@ -97,9 +113,10 @@ repo's `.keys`. Each problem comes with its fix. It reads no secret and
 changes nothing; `--json` for scripts, and it exits 1 when something is
 broken.
 
-To uninstall, `./install.sh --uninstall` removes the links and the reminder
-timer. Your keys stay in the keyring: `keys rm NAME` first if you want them
-gone.
+To uninstall, `install.sh --uninstall` (from the checkout) removes the links
+and the reminder timer; then, if you added it with `omarchy plugin add`,
+`omarchy plugin remove keypaa.keys` removes the checkout itself. Your keys stay
+in the keyring: `keys rm NAME` first if you want them gone.
 
 ## Quick reference
 

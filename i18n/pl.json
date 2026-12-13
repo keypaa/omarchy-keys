@@ -72,5 +72,11 @@
     "few": "%1 klucze wkrótce wygasną",
     "many": "%1 kluczy wkrótce wygasną",
     "other": "%1 kluczy wkrótce wygasną"
-  }
+  },
+  "setupTitle": "Dokończ konfigurację",
+  "setupBody": "Dodaje keys do terminala i włącza przypomnienia",
+  "setupRunning": "Konfigurowanie…",
+  "setupDone": "keys jest skonfigurowany",
+  "setupDoneBody": "Wpisz keys w terminalu; przypomnienia o wygaśnięciu są włączone.",
+  "setupFailed": "Konfiguracja została przerwana: %1"
 }

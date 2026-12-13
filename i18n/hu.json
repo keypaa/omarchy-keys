@@ -62,5 +62,11 @@
   "metaSoon": {
     "one": "%1 kulcs hamarosan lejár",
     "other": "%1 kulcs hamarosan lejár"
-  }
+  },
+  "setupTitle": "Beállítás befejezése",
+  "setupBody": "A keys parancsot a terminálba teszi, és bekapcsolja az emlékeztetőket",
+  "setupRunning": "Beállítás…",
+  "setupDone": "A keys be van állítva",
+  "setupDoneBody": "Írd be a keys parancsot terminálban; a lejárati emlékeztetők be vannak kapcsolva.",
+  "setupFailed": "A beállítás megszakadt: %1"
 }

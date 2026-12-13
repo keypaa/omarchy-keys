@@ -20,6 +20,19 @@ from .model import KeysError, VERSION, entry
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLUGIN_ID = "keypaa.keys"
+
+
+def _install_cmd():
+    return os.path.join(_tilde(REPO), "install.sh")
+
+
+def bin_link():
+    return os.path.join(os.environ.get("XDG_BIN_HOME") or _home(".local", "bin"), "keys")
+
+
+def installed():
+    """Whether install.sh has linked this checkout's CLI (the panel asks)."""
+    return os.path.realpath(bin_link()) == os.path.realpath(os.path.join(REPO, "bin", "keys"))
 CLIPBOARD_METHODS = ("setFilter", "removeDisplayIndex", "copyIndex", "inHistory")
 
 OK, WARN, FAIL = "ok", "warn", "fail"
@@ -141,10 +154,10 @@ def check_install():
     found = shutil.which("keys")
     ours = os.path.join(REPO, "bin", "keys")
     if found is None:
-        yield Finding(s, WARN, "keys isn't on your PATH", "./install.sh (it links ~/.local/bin/keys)")
+        yield Finding(s, WARN, "keys isn't on your PATH", "%s (it links ~/.local/bin/keys)" % _install_cmd())
     elif os.path.realpath(found) != os.path.realpath(ours):
         yield Finding(s, WARN, "`keys` on your PATH is %s, not this checkout" % found,
-                      "Remove the other one, or run ./install.sh")
+                      "Remove the other one, or run %s" % _install_cmd())
     else:
         yield Finding(s, OK, "keys %s on your PATH, from %s" % (VERSION, _tilde(REPO)))
 
@@ -153,7 +166,7 @@ def check_install():
     if os.path.exists(completion):
         yield Finding(s, OK, "bash completion")
     else:
-        yield Finding(s, WARN, "bash completion isn't installed", "./install.sh")
+        yield Finding(s, WARN, "bash completion isn't installed", _install_cmd())
 
     try:
         with open(os.path.join(REPO, "manifest.json"), encoding="utf-8") as f:
@@ -171,12 +184,14 @@ def check_panel():
         return
     link = _home(".config", "omarchy", "plugins", PLUGIN_ID)
     if not os.path.lexists(link):
-        yield Finding(s, WARN, "the plugin isn't installed", "./install.sh")
-    elif not os.path.islink(link) or os.path.realpath(link) != os.path.realpath(REPO):
-        yield Finding(s, WARN, "%s isn't a link to this checkout, so git pull won't update the panel"
-                      % _tilde(link), "Move it away, then ./install.sh")
-    else:
+        yield Finding(s, WARN, "the plugin isn't installed", _install_cmd())
+    elif os.path.realpath(link) != os.path.realpath(REPO):
+        yield Finding(s, WARN, "%s isn't this checkout, so updating it won't update the panel"
+                      % _tilde(link), "Move it away, then %s" % _install_cmd())
+    elif os.path.islink(link):
         yield Finding(s, OK, "plugin linked to %s" % _tilde(REPO))
+    else:
+        yield Finding(s, OK, "plugin is a git checkout (omarchy plugin update %s)" % PLUGIN_ID)
 
     shell_json = _home(".config", "omarchy", "shell.json")
     try:

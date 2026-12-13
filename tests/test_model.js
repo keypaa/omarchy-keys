@@ -193,4 +193,16 @@ test("bar mark: refused or expired keys, unless reminders are off", () => {
   assert.strictEqual(M.barMark(counts([e("2027-01-01")]), false), false)
 })
 
+test("setup: installed flag and install.sh's first problem, plain text", () => {
+  assert.strictEqual(M.parseInstalled('{"installed": false}'), false)
+  assert.strictEqual(M.parseInstalled('{"installed": true}'), true)
+  assert.strictEqual(M.parseInstalled('{"installed": "no"}'), null)
+  assert.strictEqual(M.parseInstalled("oops"), null)
+  const out = "Checking dependencies\n  \u2713 python3\n  \u2717 wl-clipboard: sudo pacman -S wl-clipboard\n  \u2717 other\n"
+  assert.strictEqual(M.setupProblem(out), "wl-clipboard: sudo pacman -S wl-clipboard")
+  assert.strictEqual(M.setupProblem("  \x1b[31m\u2717\x1b[0m no Secret Service running"), "no Secret Service running")
+  assert.strictEqual(M.setupProblem("all fine"), "")
+  assert.strictEqual(M.setupProblem("  \u2717 " + "x".repeat(500)).length, 160)
+})
+
 console.log(`${passed} passed`)

@@ -63,8 +63,10 @@ after editing QML or `Model.js`, run `omarchy restart shell`.
    parsed from command output is validated in `Model.js` (with a node test).
 4. **Anything from a repo is untrusted**: `.keys` files, folder names,
    symlinks. See `projectfile.py` and the reserved variables in `model.py`.
-5. **The plugin and links always point into this git checkout** (`install.sh`
-   symlinks), never to a copied plugin folder.
+5. **The plugin and links always point into a git checkout of the GitHub
+   repo**, never to a copied plugin folder: either `omarchy plugin add`'s
+   clone (the plugin folder itself; `omarchy plugin update` pulls it) or a
+   clone of yours that `install.sh` links the plugin folder to.
 6. **No real key data in the repo**: the README screenshot uses demo keys.
 7. **No symlinks in the repo.** The checkout is the plugin folder, and
    `omarchy plugin validate` refuses a plugin folder that holds one (a test

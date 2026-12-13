@@ -62,5 +62,11 @@
   "metaSoon": {
     "one": "%1 Schlüssel läuft bald ab",
     "other": "%1 Schlüssel laufen bald ab"
-  }
+  },
+  "setupTitle": "Einrichtung abschließen",
+  "setupBody": "Richtet keys im Terminal ein und aktiviert Erinnerungen",
+  "setupRunning": "Wird eingerichtet…",
+  "setupDone": "keys ist eingerichtet",
+  "setupDoneBody": "Gib keys in einem Terminal ein; Ablauferinnerungen sind aktiv.",
+  "setupFailed": "Einrichtung abgebrochen: %1"
 }

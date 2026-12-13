@@ -103,6 +103,25 @@ function barMark(counts, reminders) {
   return reminders !== false && (counts.invalid > 0 || counts.expired > 0)
 }
 
+// `keys _installed` -> true, false, or null when the answer is unreadable
+// (then the panel offers nothing).
+function parseInstalled(text) {
+  var data
+  try { data = JSON.parse(String(text || "")) } catch (e) { return null }
+  return data && typeof data === "object" && typeof data.installed === "boolean" ? data.installed : null
+}
+
+// install.sh's first failed check ("  ✗ wl-clipboard: sudo pacman -S …"),
+// as plain text, for the panel to show.
+function setupProblem(output) {
+  var lines = String(output || "").split("\n")
+  for (var i = 0; i < lines.length; i++) {
+    var m = /^\s*\u2717\s+(.+)$/.exec(lines[i].replace(/\x1b\[[0-9;]*m/g, ""))
+    if (m) return m[1].trim().slice(0, 160)
+  }
+  return ""
+}
+
 // The list with keys that need attention first, most serious first; the
 // rest keep their order.
 var ATTENTION_RANK = { invalid: 0, refused: 0, expired: 1, today: 2, soon: 3, "": 4 }
@@ -283,5 +302,6 @@ if (typeof module !== "undefined") {
                      savedName: savedName, displayHint: displayHint, looksLikeKey: looksLikeKey,
                      parseCheck: parseCheck, parseCheckResult: parseCheckResult, daysLeft: daysLeft,
                      attention: attention, summary: summary, byAttention: byAttention,
-                     parseRemindStatus: parseRemindStatus, barMark: barMark }
+                     parseRemindStatus: parseRemindStatus, barMark: barMark,
+                     parseInstalled: parseInstalled, setupProblem: setupProblem }
 }

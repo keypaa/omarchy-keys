@@ -77,5 +77,11 @@
     "few": "%1 eochair ag imeacht go luath",
     "many": "%1 eochair ag imeacht go luath",
     "other": "%1 eochracha ag imeacht go luath"
-  }
+  },
+  "setupTitle": "Críochnaigh an suiteáil",
+  "setupBody": "Cuireann keys sa teirminéal duit agus cuireann meabhrúcháin ar siúl",
+  "setupRunning": "Ag suiteáil…",
+  "setupDone": "Tá keys suiteáilte",
+  "setupDoneBody": "Clóscríobh keys i dteirminéal; tá meabhrúcháin imeachta ar siúl.",
+  "setupFailed": "Stad an tsuiteáil: %1"
 }

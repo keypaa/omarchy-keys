@@ -57,5 +57,11 @@
   },
   "metaSoon": {
     "other": "곧 만료될 키 %1개"
-  }
+  },
+  "setupTitle": "설정 마무리",
+  "setupBody": "터미널에서 keys를 쓸 수 있게 하고 만료 알림을 켭니다",
+  "setupRunning": "설정 중…",
+  "setupDone": "keys 설정이 완료되었습니다",
+  "setupDoneBody": "터미널에서 keys를 입력하세요. 만료 알림이 켜져 있습니다.",
+  "setupFailed": "설정이 중단됨: %1"
 }

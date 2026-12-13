@@ -67,5 +67,11 @@
     "one": "%1 clave por vencer",
     "many": "%1 claves por vencer",
     "other": "%1 claves por vencer"
-  }
+  },
+  "setupTitle": "Terminar configuración",
+  "setupBody": "Pone keys en tu terminal y activa los recordatorios",
+  "setupRunning": "Configurando…",
+  "setupDone": "keys ya está configurado",
+  "setupDoneBody": "Escribe keys en una terminal; los recordatorios de vencimiento están activados.",
+  "setupFailed": "La configuración se detuvo: %1"
 }

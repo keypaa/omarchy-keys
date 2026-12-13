@@ -67,5 +67,11 @@
     "one": "%1 clau que caducarà aviat",
     "many": "%1 claus que caducaran aviat",
     "other": "%1 claus que caducaran aviat"
-  }
+  },
+  "setupTitle": "Acaba la configuració",
+  "setupBody": "Posa keys al terminal i activa els recordatoris",
+  "setupRunning": "Configurant…",
+  "setupDone": "keys està configurat",
+  "setupDoneBody": "Escriu keys en un terminal; els recordatoris de caducitat estan activats.",
+  "setupFailed": "La configuració s'ha aturat: %1"
 }

@@ -62,5 +62,11 @@
   "metaSoon": {
     "one": "%1 võti aegub varsti",
     "other": "%1 võtit aeguvad varsti"
-  }
+  },
+  "setupTitle": "Lõpeta seadistamine",
+  "setupBody": "Paigaldab keys terminali ja lülitab meeldetuletused sisse",
+  "setupRunning": "Seadistamine…",
+  "setupDone": "keys on seadistatud",
+  "setupDoneBody": "Kirjuta terminalis keys; aegumise meeldetuletused on sisse lülitatud.",
+  "setupFailed": "Seadistamine peatus: %1"
 }

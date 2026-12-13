@@ -1,5 +1,5 @@
 """The `keys` command line: arguments, dispatch, and the hidden helpers the
-panel and shell completion call (_sniff, _hold, _complete).
+panel and shell completion call (_sniff, _hold, _complete, _installed).
 
 The commands themselves live in cmd_keys (managing keys), cmd_projects
 (using them: run, env, vars, projects, init) and cmd_tools (skill, doctor).
@@ -203,6 +203,11 @@ def main(argv=None, store=None):
         return 0
     if argv[:1] == ["_complete"]:
         return complete(store, argv[1] if len(argv) > 1 else "")
+    if argv[:1] == ["_installed"]:
+        # For the panel: has install.sh linked this checkout's CLI yet?
+        from .doctor import installed
+        print(json.dumps({"installed": installed()}))
+        return 0
     if argv[:1] == ["_sniff"]:
         print(json.dumps(sniff(), ensure_ascii=False))
         return 0

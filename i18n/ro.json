@@ -67,5 +67,11 @@
     "one": "%1 cheie expiră curând",
     "few": "%1 chei expiră curând",
     "other": "%1 de chei expiră curând"
-  }
+  },
+  "setupTitle": "Finalizează configurarea",
+  "setupBody": "Pune keys în terminal și activează reamintirile",
+  "setupRunning": "Se configurează…",
+  "setupDone": "keys este configurat",
+  "setupDoneBody": "Scrie keys într-un terminal; reamintirile de expirare sunt active.",
+  "setupFailed": "Configurarea s-a oprit: %1"
 }

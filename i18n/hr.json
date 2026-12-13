@@ -67,5 +67,11 @@
     "one": "%1 ključ uskoro istječe",
     "few": "%1 ključa uskoro istječu",
     "other": "%1 ključeva uskoro istječe"
-  }
+  },
+  "setupTitle": "Dovrši postavljanje",
+  "setupBody": "Stavlja keys u terminal i uključuje podsjetnike",
+  "setupRunning": "Postavljanje…",
+  "setupDone": "keys je postavljen",
+  "setupDoneBody": "Upiši keys u terminalu; podsjetnici o isteku su uključeni.",
+  "setupFailed": "Postavljanje je zaustavljeno: %1"
 }

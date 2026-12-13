@@ -153,6 +153,11 @@ the way Omarchy links its own), or `--project` into one repo.
 
 - `keys check` covers Cohere, Fireworks, Perplexity, Tavily and ElevenLabs.
 
+### v3.4.0: one-line install (shipped)
+
+- `omarchy plugin add` installs keys from GitHub, `omarchy plugin update`
+  updates it, and the panel finishes the setup.
+
 ## Later
 
 - Switch to a `forget(text)` IPC method on Omarchy's clipboard manager once

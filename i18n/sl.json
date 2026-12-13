@@ -72,5 +72,11 @@
     "two": "%1 ključa kmalu potečeta",
     "few": "%1 ključi kmalu potečejo",
     "other": "%1 ključev kmalu poteče"
-  }
+  },
+  "setupTitle": "Dokončaj nastavitev",
+  "setupBody": "V terminal doda keys in vklopi opomnike",
+  "setupRunning": "Nastavljanje…",
+  "setupDone": "keys je nastavljen",
+  "setupDoneBody": "V terminalu vpišite keys; opomniki o poteku so vklopljeni.",
+  "setupFailed": "Nastavitev se je ustavila: %1"
 }
