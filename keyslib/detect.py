@@ -47,7 +47,7 @@ def suggest_name(provider, taken):
     base = re.sub(r"[^a-z0-9]+", "-", (provider or "").lower()).strip("-")[:56] or "key"
     if not base[0].isalnum():
         base = "key-" + base
-    taken = set(taken)
+    taken = {t.casefold() for t in taken if t}  # `OpenRouter` takes `openrouter` too
     if base not in taken:
         return base
     n = 2

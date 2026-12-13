@@ -7,7 +7,7 @@ it is unit-tested directly.
 import datetime as dt
 import re
 
-VERSION = "3.1.1"
+VERSION = "3.1.2"
 
 # The attributes stored on each keyring item. Order matters only for display.
 # `var` is stored only when it was set explicitly; otherwise it is derived from
@@ -89,6 +89,18 @@ def mask(secret):
         return "••••"
     prefix = re.match(r"^[A-Za-z]{1,4}[-_]", secret)
     return (prefix.group(0) if prefix else "") + "…" + secret[-4:]
+
+
+def case_twin(name, taken):
+    """The taken name that differs from `name` only in case, or None.
+
+    Names are matched exactly by the keyring, so `openai` and `OpenAI` could
+    be two keys that look like one; keys refuses to create the second."""
+    folded = (name or "").casefold()
+    for other in taken:
+        if other and other != name and other.casefold() == folded:
+            return other
+    return None
 
 
 def validate_name(name):

@@ -159,6 +159,9 @@ keys rm openrouter
 `keys edit` changes any of these, or renames the key, without touching the
 secret.
 
+Names are unique, ignoring case: with `openai` saved, `keys add OpenAI` is
+refused rather than creating a second key that looks like the first.
+
 To replace a key (you rotated it, or it expired), copy the new one and save
 it under the same name: `keys add -c --force openrouter`. The new key is
 stored first, and the old one goes only once that worked. It keeps the old

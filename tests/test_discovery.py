@@ -42,6 +42,7 @@ class DetectTest(unittest.TestCase):
         self.assertEqual(detect.suggest_name("OpenRouter", set()), "openrouter")
         self.assertEqual(detect.suggest_name("OpenRouter", {"openrouter", "openrouter-2"}), "openrouter-3")
         self.assertEqual(detect.suggest_name("x.ai", set()), "x-ai")
+        self.assertEqual(detect.suggest_name("OpenRouter", {"OpenRouter"}), "openrouter-2")
         cli.validate_name(detect.suggest_name("!!!", set()))
 
 

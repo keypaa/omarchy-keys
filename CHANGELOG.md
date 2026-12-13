@@ -4,6 +4,16 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [3.1.2] - 2026-12-13
+
+### Fixed
+
+- Two keys could have names that differ only in case (`openai` and `OpenAI`),
+  which list and copy as different keys but look like one. `keys add` and
+  `keys edit --rename` now refuse such a name, and the name `keys` picks for a
+  new key skips it (`openrouter-2` when `OpenRouter` exists). A key can still
+  change its own case; keys saved before keep their names.
+
 ## [3.1.1] - 2026-12-12
 
 ### Changed
@@ -389,6 +399,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[3.1.2]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.1.2
 [3.1.1]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.1.1
 [3.1.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.1.0
 [3.0.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.0.0

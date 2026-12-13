@@ -7,7 +7,7 @@ import os
 import sys
 
 from . import clipboard, detect, sysclip
-from .model import (KeysError, display_provider, entry, format_projects, mask, parse_projects, validate_date, validate_name,
+from .model import (KeysError, case_twin, display_provider, entry, format_projects, mask, parse_projects, validate_date, validate_name,
                     validate_provider, validate_var)
 from .ui import say, warn
 
@@ -33,6 +33,10 @@ def cmd_add(store, args):
         validate_name(args.name)
         if args.name in taken and not args.force:
             raise KeysError("a key named %r already exists (use --force to replace it)" % args.name)
+        twin = None if args.name in taken else case_twin(args.name, taken)
+        if twin:
+            raise KeysError("a key named %r already exists; names differ only in case, so pick another name "
+                            "(or keys add --force %s to replace it)" % (twin, twin))
     provider = validate_provider(args.provider) if args.provider else ""
     projects = parse_projects(args.project) if args.project is not None else None
     var = validate_var(args.var) if args.var else ""
@@ -193,6 +197,10 @@ def cmd_edit(store, args):
         validate_name(args.rename)
         if args.rename != name and store.get(args.rename):
             raise KeysError("a key named %r already exists" % args.rename)
+        twin = case_twin(args.rename, {a.get("name") for a in store.list()} - {name})
+        if twin:
+            raise KeysError("a key named %r already exists; names that differ only in case would look like one key"
+                            % twin)
         new["name"] = args.rename
         changes.append("renamed to %s" % args.rename)
     if args.provider:

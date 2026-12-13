@@ -44,6 +44,20 @@ class AddListTest(unittest.TestCase):
         self.assertEqual(r.code, 0)
         self.assertIn("Replaced", r.out)
 
+    def test_names_that_differ_only_in_case_are_one_name(self):
+        add(self.store, "openai", "OpenAI")
+        for extra in ((), ("--force",)):
+            r = run(self.store, "add", "OpenAI", "--provider", "OpenAI", *extra)
+            self.assertEqual(r.code, 1)
+            self.assertIn("'openai' already exists", r.err)
+        self.assertEqual(len(self.store.items), 1)
+        add(self.store, "other", "OpenAI")
+        r = run(self.store, "edit", "other", "--rename", "OPENAI")
+        self.assertEqual(r.code, 1)
+        self.assertIn("'openai' already exists", r.err)
+        # A key may change its own case.
+        self.assertEqual(run(self.store, "edit", "openai", "--rename", "OpenAI").code, 0)
+
     def test_add_rejects_bad_input_before_reading_the_secret(self):
         self.assertEqual(run(self.store, "add", "x", "--provider", "P", stdin="\n").code, 1)
         self.assertEqual(run(self.store, "add", "x", "--provider", "P", stdin="sk-abc def\n").code, 1)
