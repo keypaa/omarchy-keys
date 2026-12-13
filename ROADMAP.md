@@ -174,7 +174,7 @@ Most keys start life in a plain `.env`. `keys import [FILE]` (default
   the repo's `.keys` so `keys run` gives the same environment. Never prints a
   value, and `test_leaks.py` covers every path.
 
-### v3.6.0: scanned (next)
+### v3.6.0: scanned (shipped)
 
 `keys scan [PATH]…` finds where keys sit in plain text on disk: old `.env`
 files, shell history, config files and scripts.

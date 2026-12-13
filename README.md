@@ -23,7 +23,8 @@ recognising the provider. From then on it is:
 - **used by coding agents** without them ever seeing it (`keys skill install`);
 - **checked** with its own provider when you ask (`keys check`), with the
   credit left where the provider says;
-- **imported** from the `.env` files they started in (`keys import --move`);
+- **imported** from the `.env` files they started in (`keys import --move`),
+  and **found** wherever else they were left in plain text (`keys scan`);
 - **remembered**: a notification a week before a key expires, and a mark on the
   bar icon once one has expired or stopped working (`keys remind off` if you'd
   rather not).
@@ -48,6 +49,7 @@ keys: HF_TOKEN, OPENROUTER_API_KEY -> python
 [Run a command with keys](#run-a-command-with-keys) ·
 [Write a .env](#write-a-env) ·
 [Move keys out of a .env](#move-keys-out-of-a-env) ·
+[Find keys left in plain text](#find-keys-left-in-plain-text) ·
 [What can I use here?](#what-can-i-use-here) ·
 [Project files (.keys)](#project-files-keys) ·
 [Check a key with its provider](#check-a-key-with-its-provider) ·
@@ -132,6 +134,7 @@ in the keyring: `keys rm NAME` first if you want them gone.
 | `keys run [PROJECT] [--key NAME[=VAR]]… [--dry-run] [-q] -- CMD…` | Run CMD with keys in its environment | Yes, into CMD only |
 | `keys env [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--remove] [--add-gitignore] [--force] [--dry-run]` | Merge keys into a `.env` (`0600`) | Yes, into the file |
 | `keys init [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--force]` | Write or extend the repo's `.keys` | No |
+| `keys scan [PATH…] [--no-history] [--json]` | Find keys left in plain text on disk; exits 1 if any | Yes, compared in memory |
 | `keys import [FILE] [--project P,Q] [-y] [--move] [--dry-run]` | Move the keys in a `.env` into the keyring; `--move` also takes them out of the file and names them in `.keys` | Stores them |
 | `keys vars [PROJECT] [--json]` | Variables available here | No |
 | `keys projects [--json]` | Projects, their keys and variables | No |
@@ -317,6 +320,44 @@ keeps everything else (and goes if nothing else was in it). Afterwards
 `.env` again for a tool that insists on one. If the `.env` was ever
 committed, `keys import` says so: those keys are in git's history, so rotate
 them. Nothing is printed but masked hints.
+
+## Find keys left in plain text
+
+```bash
+keys scan                  # this folder, and your shell history
+keys scan ~/Work ~/.config # just these
+keys scan --json           # for scripts; exits 1 when it finds any
+```
+
+```text
+3 keys in plain text, in 2 files (looked at 2,274 files (1,910 of them text), and your shell history):
+
+  ~/.bash_history  (shell history)
+    line 1042  openrouter  sk-…a3f2
+    Fix: Shell history keeps what you typed: rotate this key with its provider
+    (then keys add -c --force NAME), and delete that line from ~/.bash_history.
+
+  api/.env
+    line 3  hf-main  hf_…9k2c
+    line 4  an unsaved Tavily key  tvly-…5f99
+    Fix: keys import --move api/.env
+```
+
+It looks for two things: each saved key's exact secret (decrypted and
+compared in memory, never written anywhere), and keys you haven't saved,
+recognised by their provider's whole format, not just the prefix (OpenRouter,
+Anthropic, OpenAI, Hugging Face, Groq, xAI, Gemini, Replicate, Perplexity,
+Tavily, GitHub, Fireworks, NVIDIA, Cerebras, Firecrawl). Placeholders from
+documentation (`sk-or-v1-xxxx…`, `your-key-here`) don't count. Each finding is
+the file, the line, the key's name or provider, and its masked hint, never
+the text around it, and each file gets its fix: `keys import --move` for a
+`.env`, `keys env --remove` for one `keys env` wrote, rotating a key that git
+tracks or your shell history kept.
+
+The walk only reads. It skips `.git`, `node_modules`, virtualenvs, caches,
+build output and browser profiles, binaries and files over 1 MB, follows no
+symlink out of the paths you gave, and stops after 100,000 files. A large
+tree takes a while (about 15 s for 80,000 files); a project, under a second.
 
 ## What can I use here?
 
@@ -538,6 +579,8 @@ just without its credits.
   `/proc/PID/environ`, as with any environment variable.
 - **In a `.env`**, they are on disk, readable by you only. Prefer `keys run`
   where the tool allows it.
+- **On a scan**, `keys scan` decrypts every saved key to look for it in your
+  files, in memory only; it prints masked hints and writes nothing.
 - **On the network**, a key goes only to its own provider's fixed endpoint,
   and only when you run `keys check` or press Ctrl+T in the panel (see
   [Check a key with its provider](#check-a-key-with-its-provider)). Nothing else in `keys` opens a
@@ -568,12 +611,12 @@ bin/keys              launcher
 keyslib/              the CLI. cli (arguments and dispatch) calls the commands
                       in cmd_keys (add, list, copy, edit, rm), cmd_projects
                       (run, env, vars, projects, init), cmd_health (check,
-                      remind), cmd_import (import) and cmd_tools (skill,
-                      doctor). Under them:
+                      remind), cmd_import (import), cmd_scan (scan) and
+                      cmd_tools (skill, doctor). Under them:
                       model, store (libsecret), clipboard, sysclip, omarchy
                       (shell IPC), inject, dotenv, gitguard, projectfile,
-                      detect, check (the only network code), remind, skill,
-                      doctor
+                      detect, check (the only network code), remind, scan,
+                      skill, doctor
 docs/panel.png        the README screenshot (demo keys, not real ones)
 skill/keys/SKILL.md   the agent skill
 Panel.qml, Model.js   the Omarchy bar plugin (manifest.json, i18n/)

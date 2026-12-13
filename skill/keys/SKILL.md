@@ -174,4 +174,4 @@ a reason to doubt, not routinely.
 | `keys env [PROJECT] [--add-gitignore]` | Write `.env` (0600). Ask the user first | Yes, into the file |
 | `keys check [NAME] [--json]` | Ask the key's own provider whether it works (network; only when in doubt) | Yes, sent only to that provider |
 | `keys doctor [--json]` | Check the user's setup; each problem with its fix | No |
-| `keys add`, `keys import`, `keys copy`, `keys rm`, `keys edit`, `keys remind` | The user's commands, for managing keys | Don't run them for the user |
+| `keys add`, `keys import`, `keys scan`, `keys copy`, `keys rm`, `keys edit`, `keys remind` | The user's commands, for managing keys | Don't run them for the user |

@@ -4,6 +4,22 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [3.6.0] - 2026-12-13
+
+### Added
+
+- **`keys scan [PATH…]`** finds keys left in plain text: this folder and
+  your shell history by default, or the paths given. It matches each saved
+  key's exact secret in memory, and keys you haven't saved by their
+  provider's whole format (15 providers), skipping documentation
+  placeholders. It reports file, line, key and masked hint, never the text
+  around it, with a fix per file (`keys import --move` for a `.env`, rotating
+  a key that git tracks or the shell history kept), and exits 1 when it finds
+  any. `--json` for scripts, `--no-history` to leave the history out.
+- The walk is bounded: no `.git`, dependencies, caches or browser profiles,
+  no binaries or files over 1 MB, no symlink out of the paths given, at most
+  100,000 files.
+
 ## [3.5.0] - 2026-12-13
 
 ### Added
@@ -468,6 +484,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[3.6.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.6.0
 [3.5.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.5.0
 [3.4.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.4.0
 [3.3.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.3.0

@@ -14,6 +14,7 @@ does for users is in [README.md](README.md).
 | `keyslib/cmd_projects.py` | `run`, `env`, `init`, `vars`, `projects` |
 | `keyslib/cmd_health.py` | `check`, `remind` |
 | `keyslib/cmd_import.py` | `import` |
+| `keyslib/cmd_scan.py`, `scan.py` | `scan`: the report, and the walk and matching |
 | `keyslib/cmd_tools.py` | `skill`, `doctor` |
 | `keyslib/model.py` | Pure logic: validation, masking, providers and their variables, `VERSION` |
 | `keyslib/store.py` | GNOME Keyring through libsecret; the only code that reads a secret |

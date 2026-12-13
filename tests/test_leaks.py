@@ -139,7 +139,7 @@ class LeakTest(unittest.TestCase):
         k("check", "--providers"), k("remind"), k("remind", "now"), k("remind", "--json"), k("list", "--json")
         with open(checks.state_path()) as f:
             self.assert_no_leak("checks.json", f.read())
-        for command in ("add", "list", "copy", "edit", "run", "env", "init", "import", "vars", "check", "remind",
+        for command in ("add", "list", "copy", "edit", "run", "env", "init", "import", "scan", "vars", "check", "remind",
                         "skill", "doctor", "rm"):
             k(command, "--help")
         with mock.patch.object(clipboard, "copy") as copy:
@@ -181,6 +181,22 @@ class LeakTest(unittest.TestCase):
         self.assertEqual(self.store.items["huggingface"][1], CANARY_HF)
         with open(env) as f:
             self.assertEqual(f.read(), "DEBUG=1\n")  # the values left the file
+        self.check_everything()
+
+    def test_scan(self):
+        k = self.keys
+        os.makedirs("svc")
+        with open(os.path.join("svc", ".env"), "w") as f:
+            f.write("OPENROUTER_API_KEY=%s\nHF_TOKEN=%s\n" % (CANARY, CANARY_HF))
+        home = os.environ["HOME"]
+        os.makedirs(home, exist_ok=True)
+        with open(os.path.join(home, ".bash_history"), "w") as f:
+            f.write("export HF_TOKEN=%s\ncurl -H 'Authorization: Bearer %s'\n" % (CANARY_HF, CANARY))
+        with mock.patch.dict(os.environ, {"HISTFILE": ""}):
+            r = k("scan")
+            k("scan", "--json"), k("scan", "svc"), k("scan", "--no-history"), k("scan", "--help")
+        self.assertEqual(r.code, 1)
+        self.assertIn("openrouter", r.out)
         self.check_everything()
 
     def test_add_from_clipboard(self):

@@ -16,6 +16,7 @@ from .cmd_projects import cmd_run, cmd_env, cmd_vars, cmd_projects, cmd_init
 from .cmd_tools import cmd_skill, cmd_doctor
 from .cmd_health import cmd_check, cmd_remind
 from .cmd_import import cmd_import
+from .cmd_scan import cmd_scan
 from .model import KeysError, PROVIDER_NAMES, VERSION, entry, validate_name  # noqa: F401 (validate_name: re-exported)
 from .ui import warn
 
@@ -35,6 +36,7 @@ EPILOG = """examples:
   keys init --key openrouter              write a .keys file naming them, then
   keys run -- python train.py             ...use it from anywhere in the repo
   keys import --move                      move the keys in ./.env into the keyring
+  keys scan ~/Work                        find keys left in plain text there
 
   keys check                              ask each provider whether its key still works
   keys remind off                         no expiry notifications or bar mark
@@ -120,6 +122,12 @@ def parser():
                     help="then take the values out of the file and name the keys in .keys")
     im.add_argument("--dry-run", action="store_true", help="show what it would do, change nothing")
 
+    sc = sub.add_parser("scan", help="find keys left in plain text on disk (masked; exits 1 if any)")
+    sc.add_argument("paths", nargs="*", metavar="PATH",
+                    help="files or folders (default: this folder, and your shell history)")
+    sc.add_argument("--no-history", action="store_true", help="leave out the shell history")
+    sc.add_argument("--json", action="store_true")
+
     vs = sub.add_parser("vars", help="which variables are available here (no secrets)")
     vs.add_argument("project", nargs="?", help="default: the nearest .keys, else every key")
     vs.add_argument("--json", action="store_true")
@@ -154,7 +162,7 @@ def parser():
 
 
 COMMANDS = {"add": cmd_add, "list": cmd_list, "ls": cmd_list, "copy": cmd_copy, "cp": cmd_copy,
-            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "import": cmd_import, "vars": cmd_vars, "projects": cmd_projects, "skill": cmd_skill, "doctor": cmd_doctor, "check": cmd_check, "remind": cmd_remind, "rm": cmd_rm, "remove": cmd_rm}
+            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "import": cmd_import, "scan": cmd_scan, "vars": cmd_vars, "projects": cmd_projects, "skill": cmd_skill, "doctor": cmd_doctor, "check": cmd_check, "remind": cmd_remind, "rm": cmd_rm, "remove": cmd_rm}
 
 
 COMPLETION_WORD_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")

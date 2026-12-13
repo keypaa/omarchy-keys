@@ -13,7 +13,7 @@ _keys() {
   local cur prev words cword
   _init_completion -n = || return
 
-  local commands="add list ls copy cp edit run env init import vars projects check remind skill doctor rm remove"
+  local commands="add list ls copy cp edit run env init import scan vars projects check remind skill doctor rm remove"
 
   # The first word after `keys`.
   local i cmd="" cmd_index=0
@@ -83,6 +83,7 @@ _keys() {
     env) flags="--key --output --remove --add-gitignore --force --dry-run" ;;
     init) flags="--key --output --force" ;;
     import) flags="--project --yes --move --dry-run" ;;
+    scan) flags="--no-history --json" ;;
     vars | projects | doctor) flags="--json" ;;
     check) flags="--json --providers" ;;
     remind) flags="--quiet --json" ;;
@@ -105,10 +106,13 @@ _keys() {
         COMPREPLY=($(compgen -W "install status uninstall" -- "$cur")) ;;
       remind)
         COMPREPLY=($(compgen -W "on off status now" -- "$cur")) ;;
-      import)
+      import | scan)
         compopt -o filenames 2>/dev/null
         COMPREPLY=($(compgen -f -- "$cur")) ;;
     esac
+  elif [[ $cmd == scan ]]; then
+    compopt -o filenames 2>/dev/null
+    COMPREPLY=($(compgen -f -- "$cur"))
   elif [[ $cmd == check ]]; then
     COMPREPLY=($(compgen -W "$(_keys_words names)" -- "$cur"))
   elif [[ $cmd == run ]]; then
