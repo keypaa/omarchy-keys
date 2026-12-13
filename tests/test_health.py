@@ -143,6 +143,61 @@ class CheckTest(unittest.TestCase):
             200, b'{"is_available": true, "balance_infos": [{"currency": "USD", "total_balance": "4.20"}]}'))
         self.assertEqual(r["detail"], "works, $4.20 left")
 
+    def test_v33_providers_endpoints(self):
+        keys = {"Cohere": "a" * 40, "Fireworks": "fw_" + "a" * 40, "Perplexity": "pplx-" + "a" * 48,
+                "Tavily": "tvly-dev-" + "a" * 32, "ElevenLabs": "sk_" + "a" * 48}
+        for provider, key in keys.items():
+            self.assertEqual(check.check(provider, key, connect=answer(200, b"{}"))["status"], "ok", provider)
+        where = [(h, p) for h, _, p, _ in FakeConnection.calls]
+        self.assertEqual(where, [("api.cohere.com", "/v1/models?page_size=1"),
+                                 ("api.fireworks.ai", "/inference/v1/models"),
+                                 ("api.perplexity.ai", "/v1/models"),
+                                 ("api.tavily.com", "/usage"),
+                                 ("api.elevenlabs.io", "/v1/user/subscription")])
+        eleven = FakeConnection.calls[-1][3]
+        self.assertEqual(eleven["xi-api-key"], keys["ElevenLabs"])
+        self.assertNotIn("Authorization", eleven)
+        self.assertEqual(check.spec_for("Fireworks AI"), check.PROVIDERS["fireworks"])
+
+    def test_v33_providers_refuse_other_keys(self):
+        for provider, key in [("Perplexity", "a" * 40),           # no pplx- prefix
+                              ("Tavily", "pplx-" + "a" * 40),
+                              ("Cohere", "tvly-" + "a" * 32),     # another provider's prefix
+                              ("Fireworks", OR_KEY),
+                              ("ElevenLabs", "sk-ant-api03-" + "x" * 40)]:
+            self.assertEqual(check.check(provider, key, connect=answer(200))["status"], "refused", provider)
+        self.assertEqual(FakeConnection.calls, [])
+
+    def test_v33_provider_details(self):
+        tv = "tvly-" + "a" * 32
+        body = json.dumps({"key": {"usage": 150, "limit": 1000}, "account": {"plan_usage": 1, "plan_limit": 2}})
+        r = check.check("Tavily", tv, connect=answer(200, body.encode()))
+        self.assertEqual((r["detail"], r["credit"]), ("works, 850 credits left", 850))
+        body = json.dumps({"key": {"usage": 5, "limit": None}, "account": {"plan_usage": 200, "plan_limit": 1000}})
+        self.assertEqual(check.check("Tavily", tv, connect=answer(200, body.encode()))["detail"],
+                         "works, 800 credits left")
+        for odd in (b'{"key": "x", "account": []}', b'{"key": {"usage": "1", "limit": 5}}', b"[]"):
+            self.assertEqual(check.check("Tavily", tv, connect=answer(200, odd))["detail"], "works")
+        el = "sk_" + "a" * 48
+        r = check.check("ElevenLabs", el, connect=answer(200, b'{"character_count": 2500, "character_limit": 10000}'))
+        self.assertEqual(r["detail"], "works, 7,500 credits left")
+
+    def test_elevenlabs_restricted_key_is_not_invalid(self):
+        el = "sk_" + "a" * 48
+        denied = json.dumps({"detail": {"status": "missing_permissions", "message": el}}).encode()
+        r = check.check("ElevenLabs", el, connect=answer(401, denied))
+        self.assertEqual(r["status"], "ok")
+        self.assertNotIn(el, json.dumps(r))
+        bad = json.dumps({"detail": {"status": "invalid_api_key"}}).encode()
+        for body in (bad, b"not json", b'{"detail": "missing_permissions"}', b"x" * (check.MAX_BODY + 10)):
+            self.assertEqual(check.check("ElevenLabs", el, connect=answer(401, body))["status"], "invalid")
+        r = check.check("ElevenLabs", el, connect=answer(400, bad))  # some invalid keys get a 400
+        self.assertEqual(r, {"status": "invalid", "detail": "api.elevenlabs.io refused it (HTTP 400)"})
+        self.assertEqual(check.check("ElevenLabs", el, connect=answer(400, denied))["status"], "error")
+        self.assertEqual(check.check("ElevenLabs", el, connect=answer(400, b"{}"))["status"], "error")
+        # Only ElevenLabs reads a refusal; elsewhere a 401 means the key is bad.
+        self.assertEqual(check.check("Firecrawl", FC_KEY, connect=answer(401, denied))["status"], "invalid")
+
 
 class CheckCommandTest(unittest.TestCase):
     def setUp(self):

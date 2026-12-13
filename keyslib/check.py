@@ -132,8 +132,49 @@ def _xai(data, headers):
     return {}
 
 
+def _left(limit, used):
+    limit, used = _number(limit), _number(used)
+    if limit is None or used is None or limit <= 0:
+        return None
+    return max(limit - used, 0)
+
+
+def _tavily(data, headers):
+    if not isinstance(data, dict):
+        return {}
+    key, account = data.get("key"), data.get("account")
+    # The key's own cap when it has one, else the plan's.
+    left = _left(key.get("limit"), key.get("usage")) if isinstance(key, dict) else None
+    if left is None and isinstance(account, dict):
+        left = _left(account.get("plan_limit"), account.get("plan_usage"))
+    return {"detail": "%s credits left" % _fmt(left), "credit": left} if left is not None else {}
+
+
+def _elevenlabs(data, headers):
+    if not isinstance(data, dict):
+        return {}
+    left = _left(data.get("character_limit"), data.get("character_count"))
+    return {"detail": "%s credits left" % _fmt(left), "credit": left} if left is not None else {}
+
+
+def _elevenlabs_denied(status, data):
+    # ElevenLabs keys are restricted by default: a real key without the User
+    # permission is turned away from the plan with missing_permissions, which
+    # only a key ElevenLabs recognised can get. A bad key gets invalid_api_key,
+    # with a 401 or, for some shapes of key, a 400.
+    d = data.get("detail") if isinstance(data, dict) else None
+    reason = d.get("status") if isinstance(d, dict) else None
+    if reason == "missing_permissions" and status in (401, 403):
+        return {"status": OK, "detail": "works (it has no permission to read the plan)"}
+    if reason == "invalid_api_key":
+        return {"status": INVALID, "detail": "api.elevenlabs.io refused it (HTTP %d)" % status}
+    return None
+
+
 # provider (normalised) -> how to check it. `prefix`: the key must match it.
-# `auth`: "bearer" or the name of the header that carries the key.
+# `auth`: "bearer" or the name of the header that carries the key. `denied`:
+# reads a 400/401/403 answer, for a provider whose status code alone doesn't
+# say whether the key is bad.
 PROVIDERS = {
     "openrouter": {"host": "openrouter.ai", "path": "/api/v1/key", "prefix": r"sk-or-", "read": _openrouter},
     "openai": {"host": "api.openai.com", "path": "/v1/models", "prefix": r"sk-"},
@@ -153,9 +194,15 @@ PROVIDERS = {
     "replicate": {"host": "api.replicate.com", "path": "/v1/account", "prefix": r"r8_", "read": _replicate},
     "cerebras": {"host": "api.cerebras.ai", "path": "/v1/models", "prefix": r"csk-"},
     "together": {"host": "api.together.xyz", "path": "/v1/models"},
+    "cohere": {"host": "api.cohere.com", "path": "/v1/models?page_size=1"},
+    "fireworks": {"host": "api.fireworks.ai", "path": "/inference/v1/models"},
+    "perplexity": {"host": "api.perplexity.ai", "path": "/v1/models", "prefix": r"pplx-"},
+    "tavily": {"host": "api.tavily.com", "path": "/usage", "prefix": r"tvly-", "read": _tavily},
+    "elevenlabs": {"host": "api.elevenlabs.io", "path": "/v1/user/subscription", "auth": "xi-api-key",
+                   "read": _elevenlabs, "denied": _elevenlabs_denied},
 }
 ALIASES = {"hf": "huggingface", "google": "gemini", "googleai": "gemini", "mistralai": "mistral",
-           "togetherai": "together"}
+           "togetherai": "together", "fireworksai": "fireworks"}
 
 
 def spec_for(provider):
@@ -216,6 +263,14 @@ def check(provider, secret, connect=None):
     finally:
         conn.close()
 
+    denied = spec.get("denied")
+    if denied and status in (400, 401, 403) and len(body) <= MAX_BODY:
+        try:
+            answer = denied(status, json.loads(body.decode("utf-8")))
+        except (UnicodeDecodeError, ValueError):
+            answer = None
+        if answer:
+            return answer
     if status in (401, 403):
         return {"status": INVALID, "detail": "%s refused it (HTTP %d)" % (spec["host"], status)}
     if status == 402:

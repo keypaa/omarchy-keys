@@ -149,6 +149,10 @@ the way Omarchy links its own), or `--project` into one repo.
 - The bar icon turns to an alert, in the urgent colour, while a key is refused
   or expired; `keys remind off` turns it off with the notifications.
 
+### v3.3.0: more checks (shipped)
+
+- `keys check` covers Cohere, Fireworks, Perplexity, Tavily and ElevenLabs.
+
 ## Later
 
 - Switch to a `forget(text)` IPC method on Omarchy's clipboard manager once
@@ -158,4 +162,5 @@ the way Omarchy links its own), or `--project` into one repo.
   omacom/omarchy#22778, #22788, #22567, discussion #17993).
 
 - More providers in `keys check` as they publish a read-only key endpoint
-  (Exa only has one for admin keys today).
+  that refuses a bad key: Exa (admin keys only today), NVIDIA (its model list
+  answers anyone), Voyage, WandB.

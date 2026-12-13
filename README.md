@@ -344,7 +344,7 @@ Sending a key somewhere is exactly what `keys` otherwise never does, so
 - **Fixed endpoints.** Each provider's host and path are constants in
   [`keyslib/check.py`](keyslib/check.py); `keys check --providers` lists them.
   No setting, `.keys` file, environment variable or server answer can change
-  where a key goes. Providers that aren't in the list (Exa, Tavily, …) are
+  where a key goes. Providers that aren't in the list (Exa, NVIDIA, …) are
   reported as "no key check", and their keys are never read.
 - **Only to its own provider.** The key must carry its provider's prefix
   (`sk-or-` for OpenRouter, `fc-` for Firecrawl, …), and must not carry
@@ -412,12 +412,12 @@ provider works too: name it with `--provider`, and the variable defaults to
 |---|---|---|---|
 | Anthropic | `sk-ant-` | `ANTHROPIC_API_KEY` | ✓ |
 | Cerebras | `csk-` | `CEREBRAS_API_KEY` | ✓ |
-| Cohere | – | `CO_API_KEY` | – |
+| Cohere | – | `CO_API_KEY` | ✓ |
 | DeepSeek | – | `DEEPSEEK_API_KEY` | ✓ balance |
-| ElevenLabs | – | `ELEVENLABS_API_KEY` | – |
+| ElevenLabs | – | `ELEVENLABS_API_KEY` | ✓ credits left |
 | Exa | – | `EXA_API_KEY` | – |
 | Firecrawl | `fc-` | `FIRECRAWL_API_KEY` | ✓ credits left |
-| Fireworks | `fw_` | `FIREWORKS_API_KEY` | – |
+| Fireworks | `fw_` | `FIREWORKS_API_KEY` | ✓ |
 | Gemini | `AIza` | `GEMINI_API_KEY` | ✓ |
 | GitHub | `ghp_`, `gho_`, `github_pat_` | `GITHUB_TOKEN` | ✓ account, expiry |
 | Groq | `gsk_` | `GROQ_API_KEY` | ✓ |
@@ -426,9 +426,9 @@ provider works too: name it with `--provider`, and the variable defaults to
 | NVIDIA | `nvapi-` | `NVIDIA_API_KEY` | – |
 | OpenAI | `sk-proj-`, `sk-svcacct-`, `sk-admin-` | `OPENAI_API_KEY` | ✓ |
 | OpenRouter | `sk-or-` | `OPENROUTER_API_KEY` | ✓ credit left |
-| Perplexity | `pplx-` | `PERPLEXITY_API_KEY` | – |
+| Perplexity | `pplx-` | `PERPLEXITY_API_KEY` | ✓ |
 | Replicate | `r8_` | `REPLICATE_API_TOKEN` | ✓ account |
-| Tavily | `tvly-` | `TAVILY_API_KEY` | – |
+| Tavily | `tvly-` | `TAVILY_API_KEY` | ✓ credits left |
 | Together | – | `TOGETHER_API_KEY` | ✓ |
 | Voyage | `pa-` | `VOYAGE_API_KEY` | – |
 | WandB | – | `WANDB_API_KEY` | – |
@@ -436,6 +436,12 @@ provider works too: name it with `--provider`, and the variable defaults to
 
 A bare `sk-` identifies nothing (OpenAI's older keys, DeepSeek and others all
 use it), so for those `keys` asks rather than guesses.
+
+The rest can't be checked yet, each for a reason: Exa's usage endpoint takes
+only admin keys, NVIDIA's model list answers anyone (so it can't tell a good
+key from a bad one), and Voyage and WandB publish no simple read-only call.
+An ElevenLabs key without the "User" permission still checks as working,
+just without its credits.
 
 ## Where keys keeps things
 

@@ -4,6 +4,18 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [3.3.0] - 2026-12-13
+
+### Added
+
+- `keys check` (and Ctrl+T in the panel) checks five more providers, each at
+  a documented read-only endpoint, tested live to refuse a bad key:
+  **Cohere**, **Fireworks**, **Perplexity** (`pplx-` keys only), **Tavily**
+  (`tvly-` keys only, with the credits left) and **ElevenLabs** (with the
+  credits left). ElevenLabs keys are restricted by default, so one without
+  the "User" permission checks as working rather than refused.
+- The README says why Exa, NVIDIA, Voyage and WandB still can't be checked.
+
 ## [3.2.0] - 2026-12-13
 
 ### Added
@@ -411,6 +423,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[3.3.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.3.0
 [3.2.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.2.0
 [3.1.2]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.1.2
 [3.1.1]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.1.1
