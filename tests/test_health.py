@@ -211,6 +211,16 @@ class RemindTest(unittest.TestCase):
         remind.run_now(self.entries(gh="2027-03-12"), dt.date(2027, 3, 9), send)  # renewed
         self.assertEqual(sent[-1], "API key gh expires in 3 days")
 
+    def test_status_json_for_the_panel(self):
+        store = FakeStore()
+        with mock.patch.object(remind, "timer_active", return_value=True):
+            r = run(store, "remind", "status", "--json")
+            self.assertEqual(json.loads(r.out), {"reminders": None, "timer": False})
+            remind.set_setting(True)
+            self.assertEqual(json.loads(run(store, "remind", "--json").out), {"reminders": True, "timer": True})
+            remind.set_setting(False)
+            self.assertEqual(json.loads(run(store, "remind", "--json").out), {"reminders": False, "timer": False})
+
     def test_off_sends_nothing(self):
         remind.set_setting(False)
         sent = remind.run_now(self.entries(gh="2027-03-01"), self.today, lambda t, b: True)

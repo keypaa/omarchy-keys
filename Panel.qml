@@ -72,6 +72,12 @@ Panel {
     if (c.soon) parts.push(strings.tn("metaSoon", c.soon).arg(Commons.I18n.formatNumber(c.soon)))
     return parts.join(" · ")
   }
+  // Whether reminders are on (`keys remind status --json`): true, false, or
+  // null when never set up. Off hides the bar mark too.
+  property var reminders: null
+  // The bar icon turns to an alert, in the urgent color, while a key is
+  // refused or expired. Keys expiring soon only show in the panel.
+  readonly property bool marked: Model.barMark(attentionCounts, reminders)
   readonly property string heroMeta: adding ? strings.t("addTitle")
     : attentionText !== "" ? attentionText : phrases[phraseIndex % phrases.length]
 
@@ -95,6 +101,7 @@ Panel {
   // key added in a terminal shows up without reloading anything).
   onOpenedChanged: {
     if (!opened) return
+    readReminders()
     today = new Date()
     query = ""
     selectedIndex = 0
@@ -132,6 +139,27 @@ Panel {
   // A refresh asked for while a list is running runs again after it, so a
   // key saved meanwhile is never missed.
   property bool refreshAgain: false
+  // The bar mark needs the list while the panel is closed: once when the
+  // shell starts, then every hour (a key expires at midnight; one checked or
+  // added in a terminal shows by the next hour). `keys list` reads names and
+  // dates only: nothing is decrypted, and a locked keyring isn't prompted for.
+  Component.onCompleted: { readReminders(); refresh() }
+  Timer {
+    interval: 60 * 60 * 1000
+    repeat: true
+    running: true
+    onTriggered: {
+      if (root.opened) return
+      root.today = new Date()
+      root.readReminders()
+      root.refresh()
+    }
+  }
+
+  function readReminders() {
+    if (!remindProc.running) remindProc.running = true
+  }
+
   function refresh() {
     if (listProc.running) refreshAgain = true
     else listProc.running = true
@@ -317,6 +345,15 @@ Panel {
   }
 
   Process {
+    id: remindProc
+    command: [root.keysBin, "remind", "status", "--json"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.reminders = Model.parseRemindStatus(text)
+    }
+  }
+
+  Process {
     id: checkProc
     property var entry: null
     property bool outDone: false
@@ -366,8 +403,10 @@ Panel {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: "\u{F0306}"
-    tooltipText: root.opened ? "" : strings.t("tooltip")
+    // md-key, or md-key-alert while a key needs replacing.
+    text: root.marked ? "\u{F1983}" : "\u{F0306}"
+    active: root.marked
+    tooltipText: root.opened ? "" : root.marked ? strings.t("tooltip") + " · " + root.attentionText : strings.t("tooltip")
     onPressed: function(mouseButton) { root.toggle() }
   }
 

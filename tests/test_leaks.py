@@ -136,7 +136,7 @@ class LeakTest(unittest.TestCase):
         echo = ("bad key: " + CANARY).encode()
         with mock.patch.object(checks, "_connection", answer(401, echo, [("X-Key", CANARY)])):
             k("check"), k("check", "openrouter", "--json")
-        k("check", "--providers"), k("remind"), k("remind", "now"), k("list", "--json")
+        k("check", "--providers"), k("remind"), k("remind", "now"), k("remind", "--json"), k("list", "--json")
         with open(checks.state_path()) as f:
             self.assert_no_leak("checks.json", f.read())
         for command in ("add", "list", "copy", "edit", "run", "env", "init", "vars", "check", "remind",

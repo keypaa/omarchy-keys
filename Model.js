@@ -87,6 +87,22 @@ function summary(entries, today) {
   return out
 }
 
+// `keys remind status --json` -> whether reminders are on: true, false, or
+// null when never set up. Anything malformed counts as not set up.
+function parseRemindStatus(text) {
+  var data
+  try { data = JSON.parse(String(text || "")) } catch (e) { return null }
+  if (!data || typeof data !== "object") return null
+  return data.reminders === true || data.reminders === false ? data.reminders : null
+}
+
+// The bar icon is marked when a key no longer works (refused by its provider,
+// or not its provider's) or has expired; a key that expires soon only shows
+// in the panel. Turning reminders off turns the mark off too.
+function barMark(counts, reminders) {
+  return reminders !== false && (counts.invalid > 0 || counts.expired > 0)
+}
+
 // The list with keys that need attention first, most serious first; the
 // rest keep their order.
 var ATTENTION_RANK = { invalid: 0, refused: 0, expired: 1, today: 2, soon: 3, "": 4 }
@@ -266,5 +282,6 @@ if (typeof module !== "undefined") {
                      cleanProjects: cleanProjects, cleanProvider: cleanProvider, addCommand: addCommand,
                      savedName: savedName, displayHint: displayHint, looksLikeKey: looksLikeKey,
                      parseCheck: parseCheck, parseCheckResult: parseCheckResult, daysLeft: daysLeft,
-                     attention: attention, summary: summary, byAttention: byAttention }
+                     attention: attention, summary: summary, byAttention: byAttention,
+                     parseRemindStatus: parseRemindStatus, barMark: barMark }
 }

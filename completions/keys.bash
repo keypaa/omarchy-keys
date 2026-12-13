@@ -84,7 +84,7 @@ _keys() {
     init) flags="--key --output --force" ;;
     vars | projects | doctor) flags="--json" ;;
     check) flags="--json --providers" ;;
-    remind) flags="--quiet" ;;
+    remind) flags="--quiet --json" ;;
     skill) flags="--project --harness" ;;
     rm | remove) flags="--yes" ;;
   esac

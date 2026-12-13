@@ -35,7 +35,7 @@ EPILOG = """examples:
   keys run -- python train.py             ...use it from anywhere in the repo
 
   keys check                              ask each provider whether its key still works
-  keys remind off                         no expiry notifications
+  keys remind off                         no expiry notifications or bar mark
 
   keys skill install                      teach your coding agents to use keys
 
@@ -122,9 +122,10 @@ def parser():
     ck.add_argument("--json", action="store_true")
     ck.add_argument("--providers", action="store_true", help="list the providers and hosts keys can check")
 
-    rm_ = sub.add_parser("remind", help="notifications before keys expire (on, off, status, now)")
+    rm_ = sub.add_parser("remind", help="notifications and a bar mark for expiring keys (on, off, status, now)")
     rm_.add_argument("action", nargs="?", choices=["on", "off", "status", "now"])
     rm_.add_argument("-q", "--quiet", action="store_true")
+    rm_.add_argument("--json", action="store_true", help="status as JSON")
 
     dr = sub.add_parser("doctor", help="check that everything keys relies on is in place")
     dr.add_argument("--json", action="store_true")

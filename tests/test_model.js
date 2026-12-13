@@ -175,4 +175,22 @@ test("byAttention: refused, expired, expiring first; the rest in order", () => {
   assert.deepStrictEqual(M.byAttention(list, today).map(x => x.name), ["d", "f", "b", "a", "c"])
 })
 
+test("bar mark: refused or expired keys, unless reminders are off", () => {
+  assert.strictEqual(M.parseRemindStatus('{"reminders": true, "timer": true}'), true)
+  assert.strictEqual(M.parseRemindStatus('{"reminders": false}'), false)
+  assert.strictEqual(M.parseRemindStatus('{"reminders": null}'), null)
+  assert.strictEqual(M.parseRemindStatus('{"reminders": "off"}'), null)
+  assert.strictEqual(M.parseRemindStatus("not json"), null)
+  assert.strictEqual(M.parseRemindStatus("null"), null)
+  const today = new Date(2027, 2, 1)
+  const e = (expires, status) => ({ name: "k", provider: "", projects: [], expires: expires || "",
+                                    check: status ? { status, detail: "" } : null })
+  const counts = list => M.summary(list, today)
+  assert.strictEqual(M.barMark(counts([e(), e("2027-03-05")]), true), false)   // soon: panel only
+  assert.strictEqual(M.barMark(counts([e("", "invalid")]), true), true)
+  assert.strictEqual(M.barMark(counts([e("", "refused")]), null), true)
+  assert.strictEqual(M.barMark(counts([e("2027-01-01")]), true), true)
+  assert.strictEqual(M.barMark(counts([e("2027-01-01")]), false), false)
+})
+
 console.log(`${passed} passed`)

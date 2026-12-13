@@ -4,6 +4,18 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [3.2.0] - 2026-12-13
+
+### Added
+
+- **A mark on the bar icon.** While a key is refused by its provider or has
+  expired, the bar icon turns to the key-and-alert glyph in the urgent colour,
+  and its tooltip says which ("API keys · 1 key expired"). Keys expiring soon
+  only show in the panel. The icon reads the list when the shell starts, when
+  the panel opens and every hour; nothing is decrypted, and a locked keyring
+  isn't prompted for. `keys remind off` turns the mark off too.
+- `keys remind status --json`, for the panel and scripts.
+
 ## [3.1.2] - 2026-12-13
 
 ### Fixed
@@ -399,6 +411,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[3.2.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.2.0
 [3.1.2]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.1.2
 [3.1.1]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.1.1
 [3.1.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.1.0

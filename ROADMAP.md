@@ -144,6 +144,11 @@ the way Omarchy links its own), or `--project` into one repo.
   attention first, a header that counts what needs it, a test button.
 - The panel in Omarchy's languages.
 
+### v3.2.0: marked (shipped)
+
+- The bar icon turns to an alert, in the urgent colour, while a key is refused
+  or expired; `keys remind off` turns it off with the notifications.
+
 ## Later
 
 - Switch to a `forget(text)` IPC method on Omarchy's clipboard manager once
@@ -152,7 +157,5 @@ the way Omarchy links its own), or `--project` into one repo.
   https://github.com/omacom/omarchy/discussions/22979 (related:
   omacom/omarchy#22778, #22788, #22567, discussion #17993).
 
-- A mark on the bar icon when a key is refused or expired (off with
-  reminders).
 - More providers in `keys check` as they publish a read-only key endpoint
   (Exa only has one for admin keys today).

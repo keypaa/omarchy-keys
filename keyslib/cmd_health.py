@@ -84,6 +84,11 @@ def cmd_remind(store, args):
         remind.disable()
         say("Reminders off. Expiry dates still show in `keys list` and the panel.")
         return 0
+    if action == "status" and args.json:
+        # For the panel, which hides its bar mark when reminders are off.
+        on = remind.setting()
+        print(json.dumps({"reminders": on, "timer": bool(on) and remind.timer_active()}))
+        return 0
     entries = sorted_entries(store)
     if action == "now":
         sent = remind.run_now(entries)

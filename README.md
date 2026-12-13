@@ -23,8 +23,9 @@ recognising the provider. From then on it is:
 - **used by coding agents** without them ever seeing it (`keys skill install`);
 - **checked** with its own provider when you ask (`keys check`), with the
   credit left where the provider says;
-- **remembered**: a notification a week before a key expires (`keys remind off`
-  if you'd rather not).
+- **remembered**: a notification a week before a key expires, and a mark on the
+  bar icon once one has expired or stopped working (`keys remind off` if you'd
+  rather not).
 
 Coding agents: read [skill/keys/SKILL.md](skill/keys/SKILL.md) to use keys,
 and [AGENTS.md](AGENTS.md) to work on this repo.
@@ -115,7 +116,7 @@ gone.
 | `keys vars [PROJECT] [--json]` | Variables available here | No |
 | `keys projects [--json]` | Projects, their keys and variables | No |
 | `keys check [NAME…] [--json] [--providers]` | Ask each key's own provider whether it works | Yes, sent only to its provider |
-| `keys remind [on\|off\|status\|now]` | Expiry notifications | No |
+| `keys remind [on\|off\|status\|now] [--json]` | Expiry notifications and the bar mark; `--json` gives the status for scripts | No |
 | `keys doctor [--json]` | Check the setup | No |
 | `keys skill install\|status\|uninstall [--project] [--harness LIST]` | Teach coding agents to use keys | No |
 
@@ -194,6 +195,13 @@ saying why: refused by their provider or expired (in the theme's urgent
 colour), or expiring within two weeks (in its warning colour). The header
 counts them ("1 key refused · 1 key expiring soon") in place of its rotating
 tagline.
+
+You see it without opening the panel too: while a key is refused or expired,
+the bar icon turns to the key-and-alert glyph in the urgent colour, and its
+tooltip says which. Keys merely expiring soon don't mark the bar. The icon
+reads the list (names and dates, nothing decrypted) when the shell starts,
+each time the panel opens, and every hour; `keys remind off` turns the mark
+off along with the notifications.
 
 The stethoscope on the selected row (or under the pointer) tests the key with
 its provider, like Ctrl+T; it shows only for [providers keys can
@@ -359,7 +367,7 @@ concern keys with an expiry date: `keys edit NAME --expires YYYY-MM-DD`.
 `install.sh` turns them on:
 
 ```bash
-keys remind off      # stop the timer and the notifications
+keys remind off      # stop the timer, the notifications and the bar mark
 keys remind on       # back on
 keys remind          # are they on, and which keys expire when
 ```
