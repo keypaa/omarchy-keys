@@ -158,6 +158,35 @@ the way Omarchy links its own), or `--project` into one repo.
 - `omarchy plugin add` installs keys from GitHub, `omarchy plugin update`
   updates it, and the panel finishes the setup.
 
+### v3.5.0: imported (next)
+
+Most keys start life in a plain `.env`. `keys import [FILE]` (default
+`./.env`) moves them into the keyring:
+
+- Reads the file with the same parser as `keys env`, and keeps only values
+  that look like keys. Each gets a provider (from its prefix, else from its
+  variable: `TAVILY_API_KEY` is Tavily), a suggested name, and its variable.
+- Shows the plan with masked hints only, and asks before saving (`--yes` to
+  skip). A key already in the keyring (the same secret, compared in memory) is
+  matched to its name rather than saved twice; a name that's taken is never
+  overwritten.
+- Then offers to finish the move: take the values out of the file, and write
+  the repo's `.keys` so `keys run` gives the same environment. Never prints a
+  value, and `test_leaks.py` covers every path.
+
+### v3.6.0: scanned (planned)
+
+`keys scan [PATH]…` finds where keys sit in plain text on disk: old `.env`
+files, shell history, config files and scripts.
+
+- Looks for each saved key's exact secret, matched in memory, and for strings
+  with a known provider's prefix that `keys` doesn't hold.
+- Reports file, line, key name and masked hint, never the text around it,
+  with the fix for each: `keys import` for a `.env`, rotating a key found in
+  shell history or a committed file.
+- Bounded: skips `.git`, `node_modules`, binaries and large files, follows no
+  symlinks out of the paths given, and reads nothing over the network.
+
 ## Later
 
 - Switch to a `forget(text)` IPC method on Omarchy's clipboard manager once
