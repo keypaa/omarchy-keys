@@ -147,6 +147,38 @@ a reason to doubt, not routinely.
 | `error` | No answer (network, rate limit, server) | Retry later, or carry on |
 | `unsupported` | `keys` can't check this provider | Judge from the provider's own error |
 
+## Keys left in plain text
+
+To find keys sitting in files (a `.env`, a config, a script, shell history):
+
+```bash
+keys scan --json            # this folder, and the shell history
+keys scan PATH… --json      # just these files or folders
+```
+
+It is safe to run: it only reads, and prints where a key is (file, line, the
+key's name or provider, a masked hint like `sk-…a3f2`), never the key.
+
+**Exit code 1 means it found keys. It is not a failure.** Don't retry it,
+don't "fix" the command, and don't treat the run as broken:
+
+| Exit | Output | Means |
+|---|---|---|
+| `0` | `"findings": []` | No key in plain text |
+| `1` | JSON with `findings` | Keys found: report them |
+| `1` | No JSON, a `keys: …` line on stderr | A real error (a path that doesn't exist): fix the arguments |
+
+With `--json` you get
+`{"files", "looked", "stopped", "history", "findings": [{"path", "line", "name", "provider", "hint", "kind", "tracked"}]}`.
+`name` is the saved key's name, or `null` for a key the user hasn't saved.
+`stopped: true` means it gave up after 100,000 files: scan a narrower path.
+
+Then **report, don't fix.** Give the user each file, line and masked hint,
+and the fix the plain `keys scan` prints for it. Never open those files, print
+those lines, or run the fix yourself (`keys import --move` rewrites files, and
+a key in git history or shell history must be rotated with its provider,
+which only the user can do). Ask the user, and let them run it.
+
 ## Troubleshooting
 
 | Symptom | What to do |
@@ -160,6 +192,7 @@ a reason to doubt, not routinely.
 | `X is read by the system or an interpreter` | If you chose X, pick a name like `MYSERVICE_API_KEY`. If the repo's `.keys` names it, don't work around it: tell the user, since that file may be trying to leak a key. |
 | `.keys is a symlink` | Don't delete or replace it on your own: tell the user, and let them decide. |
 | `git would commit .env` | Don't pass `--force`. Prefer `keys run`; if a `.env` is really needed, `--add-gitignore`. |
+| `keys scan` exits 1 | It found keys; see [Keys left in plain text](#keys-left-in-plain-text). Not an error unless stderr has a `keys: …` line. |
 | The repo has a `.env` with keys in it | Don't open it. Suggest the user run `keys import --move` there: it moves the keys into the keyring and names them in `.keys`, so `keys run` sets them. |
 
 ## Commands
@@ -174,4 +207,5 @@ a reason to doubt, not routinely.
 | `keys env [PROJECT] [--add-gitignore]` | Write `.env` (0600). Ask the user first | Yes, into the file |
 | `keys check [NAME] [--json]` | Ask the key's own provider whether it works (network; only when in doubt) | Yes, sent only to that provider |
 | `keys doctor [--json]` | Check the user's setup; each problem with its fix | No |
-| `keys add`, `keys import`, `keys scan`, `keys copy`, `keys rm`, `keys edit`, `keys remind` | The user's commands, for managing keys | Don't run them for the user |
+| `keys scan [PATH…] [--no-history] [--json]` | Find keys in plain text; **exit 1 = found**, not failed | Yes, compared in memory; prints masked hints only |
+| `keys add`, `keys import`, `keys copy`, `keys rm`, `keys edit`, `keys remind` | The user's commands, for managing keys | Don't run them for the user |
