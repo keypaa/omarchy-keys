@@ -69,5 +69,7 @@
   "setupDone": "keys er satt opp",
   "setupDoneBody": "Skriv keys i en terminal; utløpspåminnelser er på.",
   "setupFailed": "Oppsettet stoppet: %1",
-  "plaintext": "Nøkkelringen din har ikke passord, så nøkler lagres ukryptert på disken. Kjør keys doctor for detaljer."
+  "plaintext": "Nøkkelringen din har ikke passord, så nøkler lagres ukryptert på disken. Kjør keys doctor for detaljer.",
+  "unlockTitle": "Lås opp nøklene dine",
+  "unlockBody": "Skriv passordet til nøkkelringen"
 }

@@ -17,8 +17,10 @@ from .ui import say, tilde, warn
 
 PLAIN_HEADER = b"[keyring]"
 ENCRYPTED_HEADER = b"GnomeKeyring\n\r\0\n"
+ENCRYPTED_FILE = "API_keys.keyring"  # the keyring `keys encrypt` makes
 SCHEMA_LINE = b"value=dev.keypaa.keys"
 HELP_URL = "https://github.com/keypaa/omarchy-keys#is-your-keyring-encrypted"
+FIX = "Omarchy sets it up this way. To encrypt your keys: keys encrypt (%s)" % HELP_URL
 
 
 def keyring_dir():
@@ -39,7 +41,7 @@ def file_format(path):
 
 
 def default_file():
-    """The keyring new keys go to: the one `default` names, else login."""
+    """The desktop's default keyring: the one `default` names, else login."""
     try:
         with open(os.path.join(keyring_dir(), "default"), encoding="utf-8") as f:
             name = f.read(256).strip()
@@ -48,6 +50,16 @@ def default_file():
     if not name or "/" in name:
         name = "login"
     return os.path.join(keyring_dir(), name + ".keyring")
+
+
+def encrypted_file():
+    """Where `keys encrypt` puts keys, whether or not it exists."""
+    return os.path.join(keyring_dir(), ENCRYPTED_FILE)
+
+
+def target_file():
+    """The keyring a new key goes to."""
+    return encrypted_file() if os.path.exists(encrypted_file()) else default_file()
 
 
 def _count_keys(path):
@@ -60,8 +72,8 @@ def _count_keys(path):
 
 def plain_files():
     """[(path, number of keys saved by `keys`)] for each unencrypted keyring
-    that matters: the default one, and any other that holds keys."""
-    default = default_file()
+    that matters: the one new keys go to, and any other that holds keys."""
+    target = target_file()
     try:
         names = sorted(os.listdir(keyring_dir()))
     except OSError:
@@ -71,7 +83,7 @@ def plain_files():
         path = os.path.join(keyring_dir(), name)
         if name.endswith(".keyring") and file_format(path) == "plain":
             count = _count_keys(path)
-            if count or path == default:
+            if count or path == target:
                 out.append((path, count))
     return out
 
@@ -86,7 +98,7 @@ def warning():
     found = plain_files()
     if not found:
         return ""
-    return "%s. This is Omarchy's default. What you can do: %s" % (describe(found[0][0]), HELP_URL)
+    return "%s. %s" % (describe(found[0][0]), FIX)
 
 
 # ---- before saving a key --------------------------------------------------------
@@ -100,10 +112,10 @@ def warn_before_saving():
     """Say so before a key goes into an unencrypted keyring. In a terminal, ask
     once, and remember a yes; anywhere else, warn and carry on.
     -> False when the answer was no."""
-    default = default_file()
-    if file_format(default) != "plain" or os.path.exists(_accepted_path()):
+    target = target_file()
+    if file_format(target) != "plain" or os.path.exists(_accepted_path()):
         return True
-    warn("%s. This is Omarchy's default. What you can do: %s" % (describe(default), HELP_URL))
+    warn("%s. %s" % (describe(target), FIX))
     if not (sys.stdin.isatty() and sys.stderr.isatty()):
         return True
     try:

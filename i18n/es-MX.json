@@ -74,5 +74,7 @@
   "setupDone": "keys ya está configurado",
   "setupDoneBody": "Escribe keys en una terminal; los recordatorios de vencimiento están activados.",
   "setupFailed": "La configuración se detuvo: %1",
-  "plaintext": "Tu llavero no tiene contraseña, así que las claves se guardan sin cifrar en el disco. Detalles con keys doctor."
+  "plaintext": "Tu llavero no tiene contraseña, así que las claves se guardan sin cifrar en el disco. Detalles con keys doctor.",
+  "unlockTitle": "Desbloquea tus claves",
+  "unlockBody": "Escribe la contraseña del llavero"
 }

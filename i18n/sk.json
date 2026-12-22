@@ -74,5 +74,7 @@
   "setupDone": "keys je nastavený",
   "setupDoneBody": "Napíšte keys do terminálu; pripomienky expirácie sú zapnuté.",
   "setupFailed": "Nastavenie sa zastavilo: %1",
-  "plaintext": "Vaša kľúčenka nemá heslo, takže sa kľúče ukladajú na disk nešifrované. Podrobnosti: keys doctor."
+  "plaintext": "Vaša kľúčenka nemá heslo, takže sa kľúče ukladajú na disk nešifrované. Podrobnosti: keys doctor.",
+  "unlockTitle": "Odomknúť kľúče",
+  "unlockBody": "Zadajte heslo kľúčenky"
 }

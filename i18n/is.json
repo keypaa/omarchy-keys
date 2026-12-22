@@ -69,5 +69,7 @@
   "setupDone": "keys er uppsett",
   "setupDoneBody": "Skrifaðu keys í flugstöð; áminningar um gildistíma eru kveiktar.",
   "setupFailed": "Uppsetningu lauk ekki: %1",
-  "plaintext": "Lyklakippan þín er ekki með lykilorð, svo lyklar eru geymdir ódulkóðaðir á disknum. Nánar: keys doctor."
+  "plaintext": "Lyklakippan þín er ekki með lykilorð, svo lyklar eru geymdir ódulkóðaðir á disknum. Nánar: keys doctor.",
+  "unlockTitle": "Aflæstu lyklunum þínum",
+  "unlockBody": "Sláðu inn lykilorð lyklakippunnar"
 }

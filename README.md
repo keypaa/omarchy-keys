@@ -12,7 +12,8 @@ everything inside it, the command included, is just `keys`.
 
 > **On a stock Omarchy, the keyring isn't encrypted.** Omarchy sets GNOME
 > Keyring up without a password, and a keyring without one is a readable file.
-> See [Is your keyring encrypted?](#is-your-keyring-encrypted)
+> `keys encrypt` moves your keys into one that is. See
+> [Is your keyring encrypted?](#is-your-keyring-encrypted)
 
 Most providers show an API key once, at creation. Copy it, press Ctrl+V in
 the panel (or run `keys add -c`), and `keys` saves it in GNOME Keyring,
@@ -143,6 +144,8 @@ in the keyring: `keys rm NAME` first if you want them gone.
 | `keys env [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--remove] [--add-gitignore] [--force] [--dry-run]` | Merge keys into a `.env` (`0600`) | Yes, into the file |
 | `keys init [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--force]` | Write or extend the repo's `.keys` | No |
 | `keys scan [PATH…] [--no-history] [--json]` | Find keys left in plain text on disk; exits 1 if any | Yes, compared in memory |
+| `keys encrypt [-y] [--dry-run]` | Move your keys into an encrypted keyring of their own | Yes, from one keyring to the other |
+| `keys unlock` | Type the keyring's password, in your desktop's window | No |
 | `keys import [FILE] [--project P,Q] [-y] [--move] [--dry-run]` | Move the keys in a `.env` into the keyring; `--move` also takes them out of the file and names them in `.keys` | Stores them |
 | `keys vars [PROJECT] [--json]` | Variables available here | No |
 | `keys projects [--json]` | Projects, their keys and variables | No |
@@ -563,7 +566,7 @@ just without its credits.
 
 | What | Where | Secret? |
 |---|---|---|
-| Keys | GNOME Keyring, one item per key, schema `dev.keypaa.keys`; Seahorse shows them as "API key: NAME (Provider)" | The item's secret; its attributes are metadata only |
+| Keys | GNOME Keyring (its “API keys” keyring after `keys encrypt`, the default one before), one item per key, schema `dev.keypaa.keys`; Seahorse shows them as "API key: NAME (Provider)" | The item's secret; its attributes are metadata only |
 | Last check results | `~/.local/state/keys/checks.json` | No: names, statuses, dates |
 | Reminders already sent | `~/.local/state/keys/reminded.json` | No |
 | Reminders on or off | `~/.config/keys/config.json` | No |
@@ -596,31 +599,48 @@ it), and your disk encryption, if you have it, while the computer is off.
 with access to your home folder included, and so can whoever gets a backup or
 a copy of your home folder.
 
-**What you can do today:**
+### Encrypt your keys
 
-- Leave that file alone. Don't edit it, delete it, or take lines out of it:
-  the keyring service owns it, and other apps' passwords are in it.
-- Keep it out of dotfile repos and unencrypted backups. If a copy got out,
-  make new keys at the providers.
-- Set a password on it, in Seahorse (Passwords and Keys): right-click the
-  keyring, Change Password. GNOME Keyring then encrypts the file in place.
-  The cost: if Omarchy logs you in automatically, the keyring stays locked
-  until you type that password, once per session, for every app that uses it.
+```bash
+keys encrypt --dry-run    # what would move
+keys encrypt
+```
 
-`keys` can't do this for you yet. The options are in the
-[roadmap](ROADMAP.md#to-decide-encrypted-at-rest).
+It makes a second keyring, “API keys”, with a password you choose in your
+desktop's own window, and moves your keys into it. Nothing else changes: same
+names, same commands, same panel. Other apps' passwords stay where they are,
+and those apps won't ask for anything new.
+
+- **Once per session**, the first time you use a key, you type that password.
+  Nobody can recover it: forget it, and you make new keys at the providers.
+- **Nothing is lost on the way.** Every key is copied, read back and compared
+  before any original is removed. If it's interrupted, both copies are there
+  and running it again finishes the move.
+- **A blank password is refused**: it would mean no encryption.
+- **Old copies** may survive in backups, snapshots and free disk space. If one
+  of those worries you, make new keys at the providers.
+
+It protects the file, not an open keyring: once unlocked, any program running
+as you can ask for the keys, as with every keyring.
+
+Don't edit or delete the old keyring file yourself, or take lines out of it:
+the keyring service owns it, and other apps' passwords are in it.
 
 ### When the keyring is locked
 
-A keyring with a password stays locked until someone types it. `keys` then says
-so rather than showing an empty list. In a terminal, `keys list` opens your
-desktop's password window; the panel, scripts, agents and timers never do.
+`keys` says so rather than showing an empty list. Type the password from:
+
+- **the panel**: press Enter on **Unlock your keys**;
+- **a terminal**: `keys unlock`, or just use a key and it asks.
+
+Scripts, agents and timers get an error instead of a surprise window. Expiry
+reminders and the bar mark wait until you've unlocked it.
 
 ## Security model
 
 - **At rest**, secrets are only in GNOME Keyring, which encrypts them if your
   keyring has a password. **Omarchy's default keyring has none, so there they
-  are plain text on disk**: see
+  are plain text on disk** until you run `keys encrypt`: see
   [Is your keyring encrypted?](#is-your-keyring-encrypted). Item attributes
   (name, provider, projects, variable, dates, the masked hint) are not
   treated as secret, so `list`, `edit`, completion and the panel never read
@@ -681,8 +701,8 @@ bin/keys              launcher
 keyslib/              the CLI. cli (arguments and dispatch) calls the commands
                       in cmd_keys (add, list, copy, edit, rm), cmd_projects
                       (run, env, vars, projects, init), cmd_health (check,
-                      remind), cmd_import (import), cmd_scan (scan) and
-                      cmd_tools (skill, doctor). Under them:
+                      remind), cmd_import (import), cmd_scan (scan),
+                      cmd_encrypt (encrypt, unlock) and cmd_tools (skill, doctor). Under them:
                       model, store (libsecret), atrest (is the keyring
                       encrypted), clipboard, sysclip, omarchy
                       (shell IPC), inject, dotenv, gitguard, projectfile,

@@ -6,6 +6,7 @@ password window. Skipped where gnome-keyring, dbus-daemon or PyGObject is
 missing, unless KEYS_INTEGRATION=1 (CI), which makes that a failure.
 """
 
+import contextlib
 import json
 import os
 import pty
@@ -34,6 +35,63 @@ ctime=1700000000
 mtime=0
 lock-on-idle=false
 lock-after=false
+"""
+
+
+# Stands in for the desktop's password window (gcr-prompter), over the same
+# D-Bus protocol: argv are the answers in turn, "-" to cancel. gcr's own
+# exchange encrypts them; through ctypes, since its Python binding crashes.
+PASSWORD_WINDOW = r"""
+import ctypes, sys
+from gi.repository import Gio, GLib
+for lib in ("libgcr-base-3.so.1", "libgcr-4.so.4"):
+    try:
+        C = ctypes.CDLL(lib)
+        break
+    except OSError:
+        pass
+P, S = ctypes.c_void_p, ctypes.c_char_p
+C.gcr_secret_exchange_new.restype, C.gcr_secret_exchange_new.argtypes = P, [S]
+C.gcr_secret_exchange_begin.restype, C.gcr_secret_exchange_begin.argtypes = S, [P]
+C.gcr_secret_exchange_receive.argtypes = [P, S]
+C.gcr_secret_exchange_send.restype, C.gcr_secret_exchange_send.argtypes = S, [P, S, ctypes.c_ssize_t]
+answers, exchanges = sys.argv[1:], {}
+NAME = "org.gnome.keyring.internal.Prompter"
+XML = '''<node><interface name="%s">
+<method name="BeginPrompting"><arg type="o" direction="in"/></method>
+<method name="PerformPrompt"><arg type="o" direction="in"/><arg type="s" direction="in"/>
+<arg type="a{sv}" direction="in"/><arg type="s" direction="in"/></method>
+<method name="StopPrompting"><arg type="o" direction="in"/></method></interface></node>''' % NAME
+bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+
+def reply(to, path, method, args):
+    bus.call(to, path, NAME + ".Callback", method, args, None, 0, -1, None, None)
+
+def asked(connection, sender, path, interface, method, params, invocation, *rest):
+    args = params.unpack()
+    callback = args[0]
+    invocation.return_value(None)
+    if method == "BeginPrompting":
+        exchanges[callback] = C.gcr_secret_exchange_new(None)
+        first = C.gcr_secret_exchange_begin(exchanges[callback]).decode()
+        reply(sender, callback, "PromptReady", GLib.Variant("(sa{sv}s)", ("", {}, first)))
+    elif method == "PerformPrompt":
+        C.gcr_secret_exchange_receive(exchanges[callback], args[3].encode())
+        answer = answers.pop(0) if answers else "-"
+        print(args[1], args[2].get("description", ""), flush=True)
+        props = {}
+        if args[1] == "password" and answer != "-":
+            # gcr wraps its property values twice.
+            props["password-strength"] = GLib.Variant("v", GLib.Variant("i", min(len(answer), 9)))
+        sent = C.gcr_secret_exchange_send(exchanges[callback], None if answer == "-" else answer.encode(), -1)
+        reply(sender, callback, "PromptReady",
+              GLib.Variant("(sa{sv}s)", ("no" if answer == "-" else "yes", props, sent.decode())))
+    else:
+        reply(sender, callback, "PromptDone", GLib.Variant("()", ()))
+
+bus.register_object("/org/gnome/keyring/Prompter", Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], asked, None, None)
+Gio.bus_own_name_on_connection(bus, "org.gnome.keyring.SystemPrompter", 0, lambda *a: print("ready", flush=True), None)
+GLib.MainLoop().run()
 """
 
 
@@ -111,21 +169,49 @@ class IntegrationTest(unittest.TestCase):
             self.addCleanup(lambda: self.end(self.daemon))
         argv = ["gnome-keyring-daemon", "--foreground", "--components=secrets",
                 "--control-directory=" + os.path.join(self.runtime, "keyring")]
-        self.daemon = subprocess.Popen(argv + (["--unlock"] if password else []), env=self.env, text=True,
-                                       stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        self.daemon.stdin.write(password or "")
-        self.daemon.stdin.close()
         last = None
-        deadline = time.monotonic() + 15
-        while time.monotonic() < deadline:
-            try:
-                last = self.is_locked(collection)
-                if not (password and last):
-                    return
-            except GLib.Error as e:
-                last = e
-            time.sleep(0.05)
+        # The daemon itself aborts now and then while starting (about 1 in 30
+        # with 51.1), before keys has any part in it: start it again, visibly.
+        for attempt in range(3):
+            self.daemon = subprocess.Popen(argv + (["--unlock"] if password else []), env=self.env, text=True,
+                                           stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            with contextlib.suppress(BrokenPipeError):
+                self.daemon.stdin.write(password or "")
+                self.daemon.stdin.close()
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline and self.daemon.poll() is None:
+                try:
+                    last = self.is_locked(collection)
+                    if not (password and last):
+                        return
+                except GLib.Error as e:
+                    last = e
+                time.sleep(0.05)
+            if self.daemon.poll() is None:
+                break
+            last = "it exited with %s" % self.daemon.returncode
+            print("gnome-keyring-daemon died while starting (%s)" % self.daemon.returncode, file=sys.stderr)
         self.fail("gnome-keyring-daemon didn't get ready: %s" % last)
+
+    @contextlib.contextmanager
+    def password_window(self, *answers):
+        """The desktop's window, giving `answers`. Yields what it was asked,
+        filled in once it's closed."""
+        window = subprocess.Popen([sys.executable, "-c", PASSWORD_WINDOW, *answers], env=self.env,
+                                  stdout=subprocess.PIPE, text=True)
+        asked = []
+        try:
+            self.assertEqual(window.stdout.readline(), "ready\n")
+            yield asked
+        finally:
+            window.terminate()
+            asked += window.stdout.read().splitlines()
+            window.stdout.close()
+            window.wait(10)
+
+    def file(self, name):
+        with open(os.path.join(self.keyrings, name + ".keyring"), "rb") as f:
+            return f.read()
 
     def passwordless(self):
         with open(os.path.join(self.keyrings, "Default_keyring.keyring"), "w") as f:
@@ -229,6 +315,132 @@ class IntegrationTest(unittest.TestCase):
         self.assertIn(b"type its password", out)
         self.assertIn(b"the keyring is locked. Run", out)
         self.assertNotIn(b"Traceback", out)
+
+    # -- keys encrypt
+
+    def two_keys(self):
+        """An Omarchy keyring with two keys, and another app's password."""
+        self.passwordless()
+        self.keys("add", "main", "--provider", "OpenRouter", "--project", "demo,x", "--expires", "2099-01-01",
+                  stdin=FAKE + "\n")
+        self.keys("add", "judge", "--provider", "OpenRouter", "--var", "JUDGE_API_KEY", stdin=FAKE_2 + "\n")
+        self.python("Secret.password_store_sync(Secret.Schema.new('org.example.App', 0, {}), {}, None, 'App', "
+                    "'other-app-password', None)")
+        self.before = json.loads(self.keys("list", "--json").stdout)
+
+    def python(self, code):
+        """Something the CLI can't do, on the test's own keyring."""
+        r = subprocess.run([sys.executable, "-c", "import gi; gi.require_version('Secret', '1')\n"
+                            "from gi.repository import Secret\nimport sys; sys.path.insert(0, %r)\n"
+                            "from keyslib.store import KeyringStore\n%s" % (str(ROOT), code)],
+                           env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def assert_moved(self):
+        self.assertEqual(json.loads(self.keys("list", "--json").stdout), self.before)  # every detail kept
+        self.sees("main", FAKE)
+        self.keys("run", "--key", "judge", "--", "sh", "-c", 'test "$JUDGE_API_KEY" = "%s"' % FAKE_2)
+        old, new = self.file("Default_keyring"), self.file("API_keys")
+        self.assertTrue(new.startswith(b"GnomeKeyring\n"))
+        for secret in (FAKE, FAKE_2):
+            self.assertNotIn(secret.encode(), old + new)
+        self.assertNotIn(b"dev.keypaa.keys", old)
+        self.assertIn(b"other-app-password", old)  # not ours: untouched
+
+    def assert_untouched(self):
+        self.assertFalse(os.path.exists(os.path.join(self.keyrings, "API_keys.keyring")))
+        self.assertIn(FAKE.encode(), self.file("Default_keyring"))
+        self.assertEqual(json.loads(self.keys("list", "--json").stdout), self.before)
+
+    def test_encrypt_moves_every_key_and_nothing_else(self):
+        self.two_keys()
+        dry = self.keys("encrypt", "--dry-run").stdout
+        self.assertIn("2 keys to move", dry)
+        self.keys("encrypt", code=1)  # not a terminal, no --yes
+        self.assert_untouched()
+        with self.password_window(PASSWORD) as asked:
+            out = self.keys("encrypt", "--yes").stdout
+        self.assertEqual(len(asked), 1)
+        self.assertIn("Removed the unencrypted originals", out)
+        self.assert_moved()
+        self.assertIn("already in their own encrypted keyring", self.keys("encrypt").stdout)
+        self.assertIs(json.loads(self.keys("_installed").stdout)["plaintext"], False)
+        self.keys("scan", self.home)
+        # New keys go there too, with no warning, and the rest of a key's life works.
+        added = self.keys("add", "third", "--provider", "OpenRouter", stdin=FAKE + "\n")
+        self.assertEqual(added.stderr, "")
+        self.assertNotIn(FAKE.encode(), self.on_disk())
+        self.keys("edit", "third", "--rename", "fourth")
+        self.keys("add", "fourth", "--force", stdin=FAKE_2 + "\n")
+        self.sees("fourth", FAKE_2)
+        self.keys("rm", "fourth", "--yes")
+
+        # The next session: locked until its password is typed, once.
+        self.start("API_5fkeys")
+        self.assertIn("the keyring is locked", self.keys("list", code=1).stderr)
+        self.assertIn("the keyring is locked", self.keys("add", "new", "--provider", "OpenRouter",
+                                                         stdin=FAKE + "\n", code=1).stderr)
+        self.assertIn("locked until you use a key", self.keys("doctor", code=self.doctor_code()).stdout)
+        self.assertIn("no expiry date was checked", self.keys("remind", "now").stderr)
+        with self.password_window("-"):
+            self.assertIn("the keyring is locked", self.keys("unlock", code=1).stderr)
+        with self.password_window("wrong", PASSWORD) as asked:
+            self.assertIn("Unlocked: 2 keys", self.keys("unlock").stdout)
+        self.assertEqual(len(asked), 2)
+        self.assert_moved()
+
+    def test_encrypt_cancelled_or_with_a_blank_password(self):
+        self.two_keys()
+        with self.password_window("-"):
+            self.assertIn("Cancelled; nothing changed", self.keys("encrypt", "--yes", code=1).stdout)
+        self.assert_untouched()
+        with self.password_window("", "yes"):  # "Store passwords unencrypted?"
+            self.assertIn("a blank password means no encryption", self.keys("encrypt", "--yes", code=1).stderr)
+        self.assert_untouched()
+
+    def test_encrypt_picks_up_where_it_stopped(self):
+        self.two_keys()
+        # Stopped after copying one key, before removing anything.
+        with self.password_window(PASSWORD):
+            self.python("s = KeyringStore(prompt=False); assert s.create_encrypted()\n"
+                        "s.copy_in([i for i in s.outside_encrypted() if i.get_attributes()['name'] == 'main'][0])")
+        self.assertIn(FAKE.encode(), self.file("Default_keyring"))
+        self.assertEqual(json.loads(self.keys("list", "--json").stdout), self.before)  # each key once
+        self.assertIn("keys encrypt", self.keys("edit", "main", "--project", "y", code=1).stderr)
+        # Locked, half of the list must not pass for all of it.
+        self.start("API_5fkeys")
+        self.assertIn("the keyring is locked", self.keys("list", code=1).stderr)
+        with self.password_window(PASSWORD):
+            self.keys("encrypt", "--yes")
+        self.assert_moved()
+
+    def test_encrypt_stops_when_two_copies_differ(self):
+        self.two_keys()
+        with self.password_window(PASSWORD):
+            self.python("s = KeyringStore(prompt=False); assert s.create_encrypted()\n"
+                        "from keyslib import store\n"
+                        "s.store({'name': 'main', 'provider': 'OpenRouter'}, 'not-the-same-value', store.ENCRYPTED)")
+        r = self.keys("encrypt", "--yes", code=1)
+        self.assertIn("main is in both keyrings with different values", r.stderr)
+        self.assertIn(FAKE.encode(), self.file("Default_keyring"))
+        self.assertIn(FAKE_2.encode(), self.file("Default_keyring"))
+        # The way out it gives: the right value replaces both copies.
+        self.keys("add", "main", "--force", stdin=FAKE + "\n")
+        self.keys("encrypt", "--yes")
+        self.sees("main", FAKE)
+        self.assertNotIn(b"dev.keypaa.keys", self.file("Default_keyring"))
+
+    def test_encrypt_when_there_is_nothing_to_do(self):
+        self.start("login", PASSWORD)
+        self.assertIn("already encrypted", self.keys("encrypt", "--yes").stdout)
+        self.assertFalse(os.path.exists(os.path.join(self.keyrings, "API_keys.keyring")))
+
+    def test_encrypt_before_the_first_key(self):
+        self.passwordless()
+        with self.password_window(PASSWORD):
+            self.assertIn("New keys go there", self.keys("encrypt", "--yes").stdout)
+        self.assertEqual(self.keys("add", "main", "--provider", "OpenRouter", stdin=FAKE + "\n").stderr, "")
+        self.assertNotIn(FAKE.encode(), self.on_disk())
 
     def test_no_secret_service(self):
         for argv in (["list"], ["copy", "main"], ["add", "main", "--provider", "OpenRouter"], ["scan"]):

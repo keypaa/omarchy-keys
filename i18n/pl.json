@@ -79,5 +79,7 @@
   "setupDone": "keys jest skonfigurowany",
   "setupDoneBody": "Wpisz keys w terminalu; przypomnienia o wygaśnięciu są włączone.",
   "setupFailed": "Konfiguracja została przerwana: %1",
-  "plaintext": "Twój pęk kluczy nie ma hasła, więc klucze są zapisywane na dysku bez szyfrowania. Szczegóły: keys doctor."
+  "plaintext": "Twój pęk kluczy nie ma hasła, więc klucze są zapisywane na dysku bez szyfrowania. Szczegóły: keys doctor.",
+  "unlockTitle": "Odblokuj swoje klucze",
+  "unlockBody": "Wpisz hasło pęku kluczy"
 }

@@ -9,15 +9,23 @@ answer is only believed once the keyring is known to be unlocked.
 """
 
 import contextlib
+import hmac
 import sys
 
 from .model import ATTRS, KeyringError, KeyringLocked, KeysError, item_label
 from .ui import warn
 
 SCHEMA_NAME = "dev.keypaa.keys"
+BUS_NAME = "org.freedesktop.secrets"
+# The keyring `keys encrypt` makes. GNOME Keyring names its D-Bus path and its
+# file (atrest.ENCRYPTED_FILE) after the label.
+ENCRYPTED_LABEL = "API keys"
+ENCRYPTED = "/org/freedesktop/secrets/collection/API_5fkeys"
 
 # GDBusError: nobody owns the name (2, 3), or starting its owner failed (23-32).
 NO_SERVICE = {2, 3} | set(range(23, 33))
+# GDBusError: no such method (19), object, interface or property (41-43).
+NO_OBJECT = {19, 41, 42, 43}
 SECRET_IS_LOCKED = 2
 
 
@@ -37,6 +45,10 @@ def explain(domain, code, message):
                         "Check it with: keys doctor")
 
 
+def is_encrypted_item(item):
+    return item.get_object_path().startswith(ENCRYPTED + "/")
+
+
 @contextlib.contextmanager
 def keyring_errors():
     """Turn GLib errors into KeysErrors: a message and a fix, no traceback."""
@@ -51,6 +63,10 @@ def keyring_errors():
 
 
 class KeyringStore:
+    """Keys live in the encrypted keyring `keys encrypt` makes, once it exists,
+    and in the desktop's default keyring until then. While a move between the
+    two is unfinished a key can be in both; the encrypted copy is the one used."""
+
     def __init__(self, prompt=None):
         """`prompt`: whether a locked keyring may ask for its password. By
         default only in a terminal, never for the panel, a timer or an agent."""
@@ -70,52 +86,112 @@ class KeyringStore:
         # (an empty `var` means "derived from the provider").
         return {k: v for k, v in attrs.items() if k in ATTRS and v}
 
-    def _default_collection(self):
-        service = self.Secret.Service.get_sync(self.Secret.ServiceFlags.NONE, None)
-        return service, self.Secret.Collection.for_alias_sync(
-            service, "default", self.Secret.CollectionFlags.NONE, None)
+    # -- which keyring, and is it open
+
+    _held = None
+
+    def _service(self):
+        # Held here: libsecret only keeps a weak reference, and an item whose
+        # service is gone hangs when its secret is asked for.
+        if self._held is None:
+            self._held = self.Secret.Service.get_sync(self.Secret.ServiceFlags.NONE, None)
+        return self._held
+
+    def _locked_at(self, path):
+        """Whether the keyring at `path` is locked, asked afresh; None when
+        there is no such keyring. Never unlocks it."""
+        with keyring_errors():
+            try:
+                reply = self._service().get_connection().call_sync(
+                    BUS_NAME, path, "org.freedesktop.DBus.Properties", "Get",
+                    self.GLib.Variant("(ss)", ("org.freedesktop.Secret.Collection", "Locked")),
+                    None, 0, -1, None)
+            except Exception as e:
+                if getattr(e, "domain", "") == "g-dbus-error-quark" and e.code in NO_OBJECT:
+                    return None
+                raise
+            return bool(reply.unpack()[0])
+
+    def has_encrypted(self):
+        """Whether `keys encrypt` made its keyring."""
+        return self._locked_at(ENCRYPTED) is not None
+
+    def _home(self):
+        """The path of the keyring new keys go to; None before there is any."""
+        if self.has_encrypted():
+            return ENCRYPTED
+        with keyring_errors():
+            collection = self.Secret.Collection.for_alias_sync(
+                self._service(), "default", self.Secret.CollectionFlags.NONE, None)
+            return collection.get_object_path() if collection else None
 
     def locked(self):
-        """Whether the default keyring is locked. Never unlocks it."""
-        with keyring_errors():
-            _, collection = self._default_collection()
-            return collection is not None and bool(collection.get_locked())
+        home = self._home()
+        return home is not None and bool(self._locked_at(home))
 
-    def _open(self):
-        """Return with the default keyring unlocked, or raise KeyringLocked."""
-        if not self.locked():
+    def _open(self, path=None):
+        """Return with the keyring (by default, the one keys go to) unlocked,
+        or raise KeyringLocked."""
+        path = path or self._home()
+        if path is None or not self._locked_at(path):
             return
         # A keyring without a password (Omarchy's default) also says it's locked
         # until something opens it. The service's Unlock opens it at once; for
         # one with a password it only returns a prompt, which isn't shown
         # unless it's asked for.
         with keyring_errors():
-            service, collection = self._default_collection()
-            service.call_sync("Unlock", self.GLib.Variant("(ao)", ([collection.get_object_path()],)),
-                              0, -1, None)
-        if not self.locked():
+            self._service().call_sync("Unlock", self.GLib.Variant("(ao)", ([path],)), 0, -1, None)
+        if self._opened(path):
             return
         if self.prompt:
             warn("the keyring is locked: type its password in the window that opens")
             with contextlib.suppress(KeyringError), keyring_errors():
-                service, collection = self._default_collection()
-                service.unlock_sync([collection], None)
-            if not self.locked():
+                service = self._service()
+                service.load_collections_sync(None)
+                service.unlock_sync([c for c in service.get_collections() if c.get_object_path() == path], None)
+            if self._opened(path):
                 return
         raise KeyringLocked()
 
-    def _search(self):
-        # No LOAD_SECRETS flag: only attributes come back, nothing is decrypted.
+    def _opened(self, path):
+        if self._locked_at(path):
+            return False
+        # libsecret keeps the items it met while the keyring was locked, with
+        # no names on them: start over with a fresh connection. Items fetched
+        # before this are dead, hence _ready().
+        self.Secret.Service.disconnect()
+        self._held = None
+        return True
+
+    def unlock(self):
+        """Ask for the password, wherever this runs: the user just asked to."""
+        self.prompt = True
+        self._open()
+
+    # -- items
+
+    def _items(self, name=None):
+        """The keyring items for one key, or all; the encrypted keyring's first.
+        No LOAD_SECRETS flag: only attributes come back, nothing is decrypted."""
         with keyring_errors():
-            items = self.Secret.password_search_sync(self.schema, {}, self.Secret.SearchFlags.ALL, None)
-            return [dict(item.get_attributes()) for item in items]
+            items = self._service().search_sync(self.schema, {"name": name} if name else {},
+                                                self.Secret.SearchFlags.ALL, None)
+        return sorted(items, key=lambda i: not is_encrypted_item(i))
 
     def list(self):
-        found = self._search()
-        if found:
-            return found
-        self._open()
-        return self._search()
+        # A locked encrypted keyring must open first: with a move unfinished,
+        # what the old one still holds would pass for the whole list.
+        if self.has_encrypted():
+            self._open()
+        items = self._items()
+        if not items:
+            self._open()
+            items = self._items()
+        found = {}
+        for item in items:
+            attrs = dict(item.get_attributes())
+            found.setdefault(attrs.get("name"), attrs)
+        return list(found.values())
 
     def get(self, name):
         for attrs in self.list():
@@ -123,7 +199,32 @@ class KeyringStore:
                 return attrs
         return None
 
+    def _ready(self, item):
+        """`item`, with its keyring open and fetched afresh."""
+        path, name = item.get_object_path(), item.get_attributes().get("name")
+        self._open(path.rsplit("/", 1)[0])
+        for fresh in self._items(name):
+            if fresh.get_object_path() == path:
+                return fresh
+        raise KeysError("%s changed in the keyring meanwhile; try again" % name)
+
+    def _secret_of(self, item):
+        item = self._ready(item)
+        with keyring_errors():
+            item.load_secret_sync(None)
+            value = item.get_secret()
+        text = value.get_text() if value else None
+        if text is None:
+            raise KeysError("the keyring returned no secret for %r" % item.get_attributes().get("name"))
+        return text
+
     def secret(self, name):
+        if self.has_encrypted():
+            self._open()
+            items = self._items(name)
+            if not items:
+                raise KeysError("no key named %r" % name)
+            return self._secret_of(items[0])
         with keyring_errors():
             value = self.Secret.password_lookup_sync(self.schema, {"name": name}, None)
         if value is None:
@@ -132,44 +233,119 @@ class KeyringStore:
             raise KeysError("no key named %r" % name)
         return value
 
-    def store(self, attrs, secret):
+    def store(self, attrs, secret, collection=None):
         attrs = self._clean(attrs)
         self._open()
+        collection = collection or (ENCRYPTED if self.has_encrypted() else self.Secret.COLLECTION_DEFAULT)
         with keyring_errors():
-            ok = self.Secret.password_store_sync(
-                self.schema, attrs, self.Secret.COLLECTION_DEFAULT, item_label(attrs), secret, None)
+            ok = self.Secret.password_store_sync(self.schema, attrs, collection, item_label(attrs), secret, None)
         if not ok:
             raise KeysError("the keyring refused to store the key")
-
-    def _items(self, name):
-        with keyring_errors():
-            service = self.Secret.Service.get_sync(self.Secret.ServiceFlags.NONE, None)
-            return service.search_sync(self.schema, {"name": name}, self.Secret.SearchFlags.ALL, None)
 
     def replace(self, name, attrs, secret):
         """Store the new secret, and only then delete the old item: if storing
         fails (a locked keyring, a dismissed prompt), the old key survives."""
-        before = {i.get_object_path(): i for i in self._items(name)}
+        before = {i.get_object_path() for i in self._items(name)}
         self.store(attrs, secret)
-        after = {i.get_object_path() for i in self._items(name)}
-        if after - set(before):  # a new item: the old ones go
-            for path, item in before.items():
-                with keyring_errors():
-                    item.delete_sync(None)
-        # Otherwise libsecret replaced the item in place (same attributes).
+        after = self._items(name)
+        # A new item, or (same attributes) one libsecret replaced in place.
+        new = [i for i in after if i.get_object_path() not in before] or after[:1]
+        kept = {i.get_object_path() for i in new}
+        for item in after:
+            if item.get_object_path() not in kept:
+                self._delete(item)
+
+    def _delete(self, item):
+        item = self._ready(item)
+        with keyring_errors():
+            item.delete_sync(None)
 
     def update(self, name, attrs):
         """Replace an item's attributes in place. The secret is not touched."""
         self._open()
         items = self._items(name)
+        if len(items) > 1 and is_encrypted_item(items[0]):
+            raise KeysError("%s is still in the old keyring too. Finish the move first: keys encrypt" % name)
         if len(items) != 1:
             raise KeysError("expected one keyring item named %r, found %d" % (name, len(items)))
+        item = self._ready(items[0])
         attrs = self._clean(attrs)
         with keyring_errors():
-            items[0].set_attributes_sync(self.schema, attrs, None)
-            items[0].set_label_sync(item_label(attrs), None)
+            item.set_attributes_sync(self.schema, attrs, None)
+            item.set_label_sync(item_label(attrs), None)
 
     def remove(self, name):
         self._open()
+        items = self._items(name)
+        for item in items:
+            self._delete(item)
+        return bool(items)
+
+    # -- keys encrypt: from the old keyring into the encrypted one
+
+    def create_encrypted(self):
+        """Make the encrypted keyring; the desktop asks for its password.
+        -> False when that was cancelled."""
         with keyring_errors():
-            return self.Secret.password_clear_sync(self.schema, {"name": name}, None)
+            try:
+                made = self.Secret.Collection.create_sync(self._service(), ENCRYPTED_LABEL, None,
+                                                          self.Secret.CollectionCreateFlags.NONE, None)
+            except Exception as e:
+                # Cancelled: libsecret then looks for a keyring at "/".
+                if getattr(e, "domain", "") == "g-dbus-error-quark" and e.code in NO_OBJECT:
+                    return False
+                raise
+        if made is None:
+            return False
+        self._made = made
+        if made.get_object_path() != ENCRYPTED:
+            with keyring_errors():
+                made.delete_sync(None)  # just made, and empty
+            raise KeysError("this Secret Service names keyrings in a way keys doesn't know, so nothing was "
+                            "changed. keys encrypt needs GNOME Keyring")
+        return True
+
+    def drop_empty_encrypted(self):
+        """Take back a keyring create_encrypted() just made. Refuses one that
+        holds anything."""
+        with keyring_errors():
+            self._made.load_items_sync(None)
+            if self._made.get_items():
+                raise KeysError("the “%s” keyring isn't empty; left it alone" % ENCRYPTED_LABEL)
+            self._made.delete_sync(None)
+
+    def outside_encrypted(self):
+        """The items still in another keyring."""
+        return [i for i in self._items() if not is_encrypted_item(i)]
+
+    def copy_in(self, item):
+        """Put a copy of `item` in the encrypted keyring, then check it: read
+        back from the keyring, secret and details must be the same. The
+        original isn't touched. -> False when it was there already."""
+        attrs, secret = self._clean(dict(item.get_attributes())), self._secret_of(item)
+        name = attrs.get("name")
+        self._open()
+        existing = [i for i in self._items(name) if is_encrypted_item(i)]
+        if existing:
+            self._same(existing[0], secret, name)
+            return False
+        self.store(attrs, secret, ENCRYPTED)
+        copies = [i for i in self._items(name) if is_encrypted_item(i)]
+        if len(copies) != 1 or self._clean(dict(copies[0].get_attributes())) != attrs:
+            raise KeysError("the copy of %s didn't come back the same; nothing was removed" % name)
+        self._same(copies[0], secret, name)
+        return True
+
+    def _same(self, copy, secret, name):
+        if not hmac.compare_digest(self._secret_of(copy).encode(), secret.encode()):
+            raise KeysError("%s is in both keyrings with different values; nothing was removed. Copy the right "
+                            "one from its provider, then: keys add -c --force %s" % (name, name))
+
+    def remove_original(self, item):
+        """Delete an item copy_in() copied, after checking the copy once more."""
+        name = item.get_attributes().get("name")
+        copies = [i for i in self._items(name) if is_encrypted_item(i)]
+        if is_encrypted_item(item) or len(copies) != 1:
+            raise KeysError("%s has no copy in the encrypted keyring; kept it where it is" % name)
+        self._same(copies[0], self._secret_of(item), name)
+        self._delete(item)

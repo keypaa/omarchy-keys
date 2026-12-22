@@ -74,5 +74,7 @@
   "setupDone": "keys ir iestatīts",
   "setupDoneBody": "Termināļa logā ierakstiet keys; derīguma atgādinājumi ir ieslēgti.",
   "setupFailed": "Iestatīšana apturēta: %1",
-  "plaintext": "Jūsu atslēgu saišķim nav paroles, tāpēc atslēgas diskā tiek glabātas nešifrētas. Sīkāk: keys doctor."
+  "plaintext": "Jūsu atslēgu saišķim nav paroles, tāpēc atslēgas diskā tiek glabātas nešifrētas. Sīkāk: keys doctor.",
+  "unlockTitle": "Atslēdziet savas atslēgas",
+  "unlockBody": "Ievadiet atslēgu saišķa paroli"
 }

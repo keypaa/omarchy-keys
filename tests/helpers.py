@@ -62,6 +62,36 @@ class FakeStore:
         return self.items.pop(name, None) is not None
 
 
+class MovableStore(FakeStore):
+    """FakeStore with the second, encrypted keyring `keys encrypt` moves to."""
+
+    def __init__(self):
+        super().__init__()
+        self.encrypted = None  # None: not made yet
+
+    def has_encrypted(self):
+        return self.encrypted is not None
+
+    def create_encrypted(self):
+        self.encrypted = {}
+        return True
+
+    def unlock(self):
+        pass
+
+    def outside_encrypted(self):
+        return [mock.Mock(get_attributes=lambda a=attrs: a) for attrs, _ in self.items.values()
+                if attrs["name"] not in (self.encrypted or {})]
+
+    def copy_in(self, item):
+        name = item.get_attributes()["name"]
+        self.secret(name)
+
+    def remove_original(self, item):
+        name = item.get_attributes()["name"]
+        self.encrypted[name] = self.items[name]
+
+
 class Result:
     def __init__(self, code, out, err):
         self.code, self.out, self.err = code, out, err

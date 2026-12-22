@@ -74,5 +74,7 @@
   "setupDone": "keys nustatytas",
   "setupDoneBody": "Terminale įveskite keys; galiojimo pabaigos priminimai įjungti.",
   "setupFailed": "Sąranka sustabdyta: %1",
-  "plaintext": "Jūsų raktinė neturi slaptažodžio, todėl raktai diske saugomi nešifruoti. Išsamiau: keys doctor."
+  "plaintext": "Jūsų raktinė neturi slaptažodžio, todėl raktai diske saugomi nešifruoti. Išsamiau: keys doctor.",
+  "unlockTitle": "Atrakinkite raktus",
+  "unlockBody": "Įveskite raktinės slaptažodį"
 }

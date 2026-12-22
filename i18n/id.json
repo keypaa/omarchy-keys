@@ -64,5 +64,7 @@
   "setupDone": "keys sudah disiapkan",
   "setupDoneBody": "Ketik keys di terminal; pengingat kedaluwarsa aktif.",
   "setupFailed": "Penyiapan dihentikan: %1",
-  "plaintext": "Keyring Anda tidak memiliki kata sandi, jadi kunci disimpan di disk tanpa enkripsi. Jalankan keys doctor untuk detailnya."
+  "plaintext": "Keyring Anda tidak memiliki kata sandi, jadi kunci disimpan di disk tanpa enkripsi. Jalankan keys doctor untuk detailnya.",
+  "unlockTitle": "Buka kunci Anda",
+  "unlockBody": "Ketik kata sandi keyring"
 }

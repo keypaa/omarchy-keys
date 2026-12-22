@@ -5,7 +5,7 @@ import sys
 
 from . import check as checks, remind
 from .cmd_keys import LAUNCHER, sorted_entries
-from .model import KeysError, validate_name
+from .model import KeyringLocked, KeysError, validate_name
 from .ui import say, warn
 
 MARKS = {checks.OK: "✓", checks.INVALID: "✗", checks.ERROR: "!", checks.UNSUPPORTED: "–", checks.REFUSED: "✗"}
@@ -90,7 +90,12 @@ def cmd_remind(store, args):
         print(json.dumps({"reminders": on, "timer": bool(on) and remind.timer_active()}))
         return 0
     if action == "now":
-        sent = remind.run_now(sorted_entries(store))
+        try:
+            sent = remind.run_now(sorted_entries(store))
+        except KeyringLocked as e:
+            # Every morning until a key is first used: not a failed timer.
+            warn("%s; no expiry date was checked" % e.problem)
+            return 0
         if not args.quiet:
             for name, stage in sent:
                 say("Reminded: %s (%s)" % (name, stage))

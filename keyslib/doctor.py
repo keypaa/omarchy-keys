@@ -64,6 +64,9 @@ def check_keyring(store_factory):
         store = store_factory()
         entries = [entry(a) for a in store.list()]
     except KeyringLocked as e:
+        if os.path.exists(atrest.encrypted_file()):  # its normal state until first used
+            yield Finding(s, OK, "your keys' own keyring, locked until you use a key (keys unlock)")
+            return
         yield Finding(s, WARN, e.problem, e.fix + ". Normally your login unlocks it; if it asks every time, "
                       "its password isn't your login password.")
         return
@@ -97,22 +100,16 @@ def check_encryption():
     for path, count in plain:
         held = "" if not count else " (%d key%s now)" % (count, "" if count == 1 else "s")
         yield Finding(s, WARN, atrest.describe(path) + held,
-                      "This is Omarchy's default. Don't edit or delete that file. What you can do: %s"
-                      % atrest.HELP_URL)
-    if not plain and atrest.file_format(atrest.default_file()) == "encrypted":
+                      atrest.FIX + ". Don't edit or delete that file yourself.")
+    if not plain and atrest.file_format(atrest.target_file()) == "encrypted":
         yield Finding(s, OK, "encrypted on disk with its password")
 
 
 def collection_locked(store):
-    """True/False for the default collection, None if it can't tell. Never unlocks."""
-    Secret = getattr(store, "Secret", None)
-    if Secret is None:
-        return None
+    """True/False for the keyring keys go to, None if it can't tell. Never unlocks."""
     try:
-        service = Secret.Service.get_sync(Secret.ServiceFlags.NONE, None)
-        collection = Secret.Collection.for_alias_sync(service, "default", Secret.CollectionFlags.NONE, None)
-        return None if collection is None else bool(collection.get_locked())
-    except Exception:
+        return store.locked()
+    except (AttributeError, KeysError):
         return None
 
 

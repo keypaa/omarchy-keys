@@ -69,5 +69,7 @@
   "setupDone": "keys ist eingerichtet",
   "setupDoneBody": "Gib keys in einem Terminal ein; Ablauferinnerungen sind aktiv.",
   "setupFailed": "Einrichtung abgebrochen: %1",
-  "plaintext": "Dein Schlüsselbund hat kein Passwort, daher liegen Schlüssel unverschlüsselt auf der Festplatte. Details mit keys doctor."
+  "plaintext": "Dein Schlüsselbund hat kein Passwort, daher liegen Schlüssel unverschlüsselt auf der Festplatte. Details mit keys doctor.",
+  "unlockTitle": "Schlüssel entsperren",
+  "unlockBody": "Gib das Passwort des Schlüsselbunds ein"
 }

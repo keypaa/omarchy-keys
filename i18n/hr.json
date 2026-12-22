@@ -74,5 +74,7 @@
   "setupDone": "keys je postavljen",
   "setupDoneBody": "Upiši keys u terminalu; podsjetnici o isteku su uključeni.",
   "setupFailed": "Postavljanje je zaustavljeno: %1",
-  "plaintext": "Vaš privjesak ključeva nema lozinku pa se ključevi spremaju na disk nešifrirani. Pojedinosti: keys doctor."
+  "plaintext": "Vaš privjesak ključeva nema lozinku pa se ključevi spremaju na disk nešifrirani. Pojedinosti: keys doctor.",
+  "unlockTitle": "Otključajte svoje ključeve",
+  "unlockBody": "Upišite lozinku privjeska ključeva"
 }

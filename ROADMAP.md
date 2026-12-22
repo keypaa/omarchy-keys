@@ -12,7 +12,7 @@ These hold in every version:
    environment (`run`), a `.env` file you asked for (`env`), written `0600`,
    or, since v3, its own provider's fixed endpoint when you run `keys check`.
    The keyring itself is only encrypted if it has a password, and Omarchy's
-   default one has none: see "To decide" below.
+   default one has none: `keys encrypt` makes one that has.
 2. **Never in full on screen.** `keys` itself never prints a secret (a
    command it runs can: see "Next"). Listings show a
    masked hint (`sk-…a3f2`), and dry runs name variables and keys, not values.
@@ -190,27 +190,22 @@ files, shell history, config files and scripts.
 - Bounded: skips `.git`, `node_modules`, binaries and large files, follows no
   symlinks out of the paths given, and reads nothing over the network.
 
-## To decide: encrypted at rest
+## Next: encrypted at rest (built, not released)
 
 Omarchy's default keyring has no password, so GNOME Keyring keeps it as
-readable text. `keys` now detects that and warns; it doesn't fix it yet. All
-three options encrypt the keys on disk, and none stops a program running as
-you from asking the unlocked keyring.
+readable text. `keys encrypt` moves the keys into a keyring of their own,
+“API keys”, with a password typed once per session (`keys unlock`, or the
+panel). Other apps aren't affected.
 
-| | A. Password on the default keyring | B. A separate encrypted keyring for keys | C. As B, unlocked by the TPM |
-|---|---|---|---|
-| Protects | Every app's secrets | Only keys saved by `keys` | Only keys saved by `keys` |
-| With autologin | One password prompt per session, from the first app that needs a secret | One prompt per session, the first time you use a key | No prompt |
-| Without autologin | No prompt, if it becomes the login keyring with the login password | One prompt per session | No prompt |
-| Other apps | Browsers, chat and mail apps wait for that prompt | Unaffected | Unaffected |
-| Weak point | Everything waits on one prompt | One more password to remember | A program running as you can ask for the unsealing too; firmware or board changes need a recovery password |
+Chosen over a password on the default keyring, which makes every app wait for
+it when Omarchy logs you in by itself.
 
-Whichever is built, moving the keys follows the same order: save each key in
-its encrypted place, read it back and compare in memory, and only then remove
-that one old item through the keyring service. Never edit the keyring file,
-never touch another app's items, stop at the first mismatch with the old copy
-intact, and be safe to run again. The old text may survive in free disk
-blocks and backups, so it ends by listing the keys worth replacing.
+**Could follow: unlocked by the TPM.** The same keyring, its password sealed by
+the computer's TPM (`systemd-creds`), so there's no prompt at all. It would
+still protect a stolen file or backup. Against it: a program running as you
+could ask for the unsealing too, a firmware or board change needs a recovery
+password, and unlocking without a prompt relies on a GNOME Keyring interface
+that is explicitly unsupported.
 
 ## Next: masked output
 

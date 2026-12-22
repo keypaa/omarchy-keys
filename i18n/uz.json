@@ -69,5 +69,7 @@
   "setupDone": "keys sozlandi",
   "setupDoneBody": "Terminalda keys deb yozing; muddati tugash eslatmalari yoqilgan.",
   "setupFailed": "Sozlash to‘xtadi: %1",
-  "plaintext": "Kalitlar bog'lamingizda parol yo'q, shuning uchun kalitlar diskda shifrlanmagan holda saqlanadi. Batafsil: keys doctor."
+  "plaintext": "Kalitlar bog'lamingizda parol yo'q, shuning uchun kalitlar diskda shifrlanmagan holda saqlanadi. Batafsil: keys doctor.",
+  "unlockTitle": "Kalitlaringizni qulfdan chiqaring",
+  "unlockBody": "Kalitlar bog'lami parolini kiriting"
 }

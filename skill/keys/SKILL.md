@@ -194,10 +194,10 @@ which only the user can do). Ask the user, and let them run it.
 | Symptom | What to do |
 |---|---|
 | `keys: command not found` | `keys` isn't installed, or only its panel is. Tell the user: `omarchy plugin add https://github.com/keypaa/omarchy-keys --enable`, then **Finish setup** in the panel (or run `~/.config/omarchy/plugins/keypaa.keys/install.sh`). |
-| `the keyring is locked`, or a hang on a `keys` call | Ask the user to run `keys list` in their own terminal and type the keyring's password, then retry. It doesn't mean their keys are gone. |
+| `the keyring is locked`, or a hang on a `keys` call | Ask the user to run `keys unlock` in their own terminal, or open the panel, and type the keyring's password; then retry. Don't run it for them: it opens a password window on their screen. It doesn't mean their keys are gone. |
 | `no Secret Service is running`, or `can't reach your desktop session's D-Bus` | You may be in a sandbox, a container or over ssh. Tell the user the message; it has the fix. |
 | `expiry: "expired"`, or 401/403 from the provider | `keys check NAME --json`, then see [Is the key still good?](#is-the-key-still-good). |
-| `your keyring has no password` (a warning) | The command still worked. Tell the user once: their keys are unencrypted on disk, and `keys doctor` has the details. Don't try to fix the keyring yourself. |
+| `your keyring has no password` (a warning) | The command still worked. Tell the user once: their keys are unencrypted on disk, and `keys encrypt` fixes it. They run it, not you: it asks for a new password. |
 | `two keys want the same variable` | Bind explicitly: `keys init --key NAME=VAR`, or ask the user which key to use. |
 | `X goes into curl's arguments` | Do what it says: pipe the header in with `printf … \| curl -H @-`, or read the variable in code. |
 | `no .keys file here or in a parent folder` | In a repo, run step 2. Otherwise, or for one command: `keys run --key NAME -- …`. |
@@ -220,4 +220,4 @@ which only the user can do). Ask the user, and let them run it.
 | `keys check [NAME] [--json]` | Ask the key's own provider whether it works (network; only when in doubt) | Yes, sent only to that provider |
 | `keys doctor [--json]` | Check the user's setup; each problem with its fix | No |
 | `keys scan [PATH…] [--no-history] [--json]` | Find keys in plain text; **exit 1 = found**, not failed | Yes, compared in memory; prints masked hints only |
-| `keys add`, `keys import`, `keys copy`, `keys rm`, `keys edit`, `keys remind` | The user's commands, for managing keys | Don't run them for the user |
+| `keys add`, `keys import`, `keys encrypt`, `keys unlock`, `keys copy`, `keys rm`, `keys edit`, `keys remind` | The user's commands, for managing keys | Don't run them for the user |

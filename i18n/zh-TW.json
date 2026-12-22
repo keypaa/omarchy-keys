@@ -64,5 +64,7 @@
   "setupDone": "keys 已設定完成",
   "setupDoneBody": "在終端機中輸入 keys；到期提醒已開啟。",
   "setupFailed": "設定已中止：%1",
-  "plaintext": "您的金鑰圈沒有密碼，因此金鑰以未加密的形式儲存在磁碟上。執行 keys doctor 查看詳情。"
+  "plaintext": "您的金鑰圈沒有密碼，因此金鑰以未加密的形式儲存在磁碟上。執行 keys doctor 查看詳情。",
+  "unlockTitle": "解鎖您的金鑰",
+  "unlockBody": "輸入金鑰圈的密碼"
 }

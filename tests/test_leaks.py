@@ -18,7 +18,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from helpers import FakeStore, add, run
+from helpers import FakeStore, MovableStore, add, run
 
 from keyslib import clipboard, inject, omarchy, sysclip
 
@@ -215,6 +215,29 @@ class LeakTest(unittest.TestCase):
             self.keys("scan", folder, "--json")
             self.keys("add", "more", "--provider", "OpenAI", stdin=CANARY + "\n")
         os.unlink(path)  # the test's own copy; everything else must be clean
+        self.check_everything()
+
+    def test_encrypt(self):
+        self.store = MovableStore()
+        add(self.store, "openrouter", "OpenRouter", secret=CANARY)
+        add(self.store, "hf-main", "HuggingFace", secret=CANARY_HF)
+        folder = os.path.join(os.environ["HOME"], "data", "keyrings")
+        os.makedirs(folder)
+        with open(os.path.join(folder, "login.keyring"), "w") as f:
+            f.write("[keyring]\n")
+        with mock.patch.dict(os.environ, {"XDG_DATA_HOME": os.path.dirname(folder)}):
+            self.assertIn("2 keys to move", self.keys("encrypt", "--dry-run").out)
+            self.keys("encrypt")  # not a terminal
+            make = self.store.create_encrypted
+
+            def create():
+                with open(os.path.join(folder, "API_keys.keyring"), "wb") as f:
+                    f.write(b"GnomeKeyring\n\r\0\n")
+                return make()
+            with mock.patch.object(self.store, "create_encrypted", create):
+                r = self.keys("encrypt", "--yes")
+            self.assertIn("Removed the unencrypted originals", r.out, r.err)
+            self.keys("encrypt"), self.keys("unlock"), self.keys("encrypt", "--help"), self.keys("unlock", "--help")
         self.check_everything()
 
     def test_add_from_clipboard(self):

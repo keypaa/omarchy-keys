@@ -69,5 +69,7 @@
   "setupDone": "keys kuruldu",
   "setupDoneBody": "Bir terminalde keys yazın; süre sonu hatırlatıcıları açık.",
   "setupFailed": "Kurulum durdu: %1",
-  "plaintext": "Anahtarlığınızın parolası yok, bu yüzden anahtarlar diskte şifrelenmeden saklanıyor. Ayrıntılar için keys doctor çalıştırın."
+  "plaintext": "Anahtarlığınızın parolası yok, bu yüzden anahtarlar diskte şifrelenmeden saklanıyor. Ayrıntılar için keys doctor çalıştırın.",
+  "unlockTitle": "Anahtarlarınızın kilidini açın",
+  "unlockBody": "Anahtarlık parolasını yazın"
 }

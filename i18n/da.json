@@ -69,5 +69,7 @@
   "setupDone": "keys er sat op",
   "setupDoneBody": "Skriv keys i en terminal; udløbspåmindelser er slået til.",
   "setupFailed": "Opsætningen stoppede: %1",
-  "plaintext": "Din nøglering har ingen adgangskode, så nøgler gemmes ukrypteret på disken. Kør keys doctor for detaljer."
+  "plaintext": "Din nøglering har ingen adgangskode, så nøgler gemmes ukrypteret på disken. Kør keys doctor for detaljer.",
+  "unlockTitle": "Lås dine nøgler op",
+  "unlockBody": "Skriv nøgleringens adgangskode"
 }

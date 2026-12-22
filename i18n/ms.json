@@ -64,5 +64,7 @@
   "setupDone": "keys telah disediakan",
   "setupDoneBody": "Taip keys dalam terminal; peringatan tamat tempoh dihidupkan.",
   "setupFailed": "Persediaan dihentikan: %1",
-  "plaintext": "Keyring anda tiada kata laluan, jadi kunci disimpan pada cakera tanpa penyulitan. Jalankan keys doctor untuk butiran."
+  "plaintext": "Keyring anda tiada kata laluan, jadi kunci disimpan pada cakera tanpa penyulitan. Jalankan keys doctor untuk butiran.",
+  "unlockTitle": "Buka kunci anda",
+  "unlockBody": "Taip kata laluan keyring"
 }

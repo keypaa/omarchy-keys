@@ -15,6 +15,7 @@ does for users is in [README.md](README.md).
 | `keyslib/cmd_health.py` | `check`, `remind` |
 | `keyslib/cmd_import.py` | `import` |
 | `keyslib/cmd_scan.py`, `scan.py` | `scan`: the report, and the walk and matching |
+| `keyslib/cmd_encrypt.py` | `encrypt`, `unlock` |
 | `keyslib/cmd_tools.py` | `skill`, `doctor` |
 | `keyslib/model.py` | Pure logic: validation, masking, providers and their variables, `VERSION` |
 | `keyslib/store.py` | GNOME Keyring through libsecret; the only code that reads a secret |
@@ -77,6 +78,8 @@ after editing QML or `Model.js`, run `omarchy restart shell`.
    clone of yours that `install.sh` links the plugin folder to.
    Never say the keyring is encrypted without checking: Omarchy's default one
    isn't (`atrest.py`).
+   And never move or delete a key without reading its copy back first
+   (`cmd_encrypt.py`), nor open a password window the user didn't ask for.
 6. **No real key data in the repo**: the README screenshot uses demo keys.
 7. **No symlinks in the repo.** The checkout is the plugin folder, and
    `omarchy plugin validate` refuses a plugin folder that holds one (a test

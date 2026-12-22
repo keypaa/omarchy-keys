@@ -74,5 +74,7 @@
   "setupDone": "keys est installé",
   "setupDoneBody": "Tapez keys dans un terminal ; les rappels d'expiration sont actifs.",
   "setupFailed": "Installation interrompue : %1",
-  "plaintext": "Votre trousseau n'a pas de mot de passe : les clés sont stockées en clair sur le disque. Détails avec keys doctor."
+  "plaintext": "Votre trousseau n'a pas de mot de passe : les clés sont stockées en clair sur le disque. Détails avec keys doctor.",
+  "unlockTitle": "Déverrouiller vos clés",
+  "unlockBody": "Saisissez le mot de passe du trousseau"
 }

@@ -23,6 +23,9 @@ class GError(Exception):
 NO_SERVICE = GError("g-dbus-error-quark", 2, "The name org.freedesktop.secrets was not provided by any .service files")
 
 
+DEFAULT = "/org/freedesktop/secrets/collection/login"
+
+
 class FakeKeyring(KeyringStore):
     """KeyringStore over a pretend libsecret: no PyGObject, no D-Bus."""
 
@@ -31,20 +34,29 @@ class FakeKeyring(KeyringStore):
         self.schema = None
         self.prompt = prompt
         self.items, self.is_locked = list(items), locked
-        self.Secret.password_search_sync.side_effect = error or self.search
         self.Secret.password_lookup_sync.side_effect = error or (lambda *a: None)
         self.Secret.Service.get_sync.side_effect = error
-        collection = self.Secret.Collection.for_alias_sync.return_value
-        collection.get_locked.side_effect = lambda: self.is_locked
+        self.Secret.Service.get_sync.return_value.search_sync.side_effect = self.search
+        self.Secret.Collection.for_alias_sync.return_value.get_object_path.return_value = DEFAULT
         self.Secret.Service.get_sync.return_value.call_sync.side_effect = \
             lambda *a: setattr(self, "is_locked", self.is_locked and not passwordless)
         self.unlock = self.Secret.Service.get_sync.return_value.unlock_sync
         self.unlock.side_effect = answer if isinstance(answer, Exception) else \
             lambda *a: setattr(self, "is_locked", not answer)
 
-    def search(self, *args):
+    def _ready(self, item):
+        return item
+
+    def _locked_at(self, path):
+        with keyring_errors():
+            self._service()
+        return self.is_locked if path == DEFAULT else None
+
+    def search(self, schema, wanted, *args):
         # A locked keyring says nothing about what it holds.
-        return [] if self.is_locked else [mock.Mock(get_attributes=lambda a=a: a) for a in self.items]
+        return [] if self.is_locked else [
+            mock.Mock(get_attributes=lambda a=a: a, get_object_path=lambda: DEFAULT + "/1")
+            for a in self.items if a["name"] == wanted.get("name", a["name"])]
 
 
 ITEM = {"name": "openrouter", "provider": "OpenRouter", "hint": "sk-…a3f2"}
@@ -60,7 +72,7 @@ class StoreErrorTest(unittest.TestCase):
             (("g-dbus-error-quark", 2, "x"), "no Secret Service is running", "systemctl --user start"),
             (("g-dbus-error-quark", 23, "x"), "no Secret Service is running", "systemctl --user start"),
             (("g-io-error-quark", 1, "Could not connect: No such file"), "D-Bus", "desktop session"),
-            (("secret-error", 2, "x"), "locked", "keys list"),
+            (("secret-error", 2, "x"), "locked", "keys unlock"),
             (("g-io-error-quark", 36, "GDBus.Error:org.x.Failed: odd\nmore"), "org.x.Failed: odd", "keys doctor"),
             (("other", 1, None), "no reason given", "keys doctor"),
         ]
@@ -85,7 +97,8 @@ class StoreErrorTest(unittest.TestCase):
         for argv in COMMANDS:
             store = FakeKeyring([ITEM], locked=True)
             r = run(store, *argv)
-            self.assertEqual(r.code, 1, argv)
+            # The daily timer isn't a failure: the keyring opens later in the day.
+            self.assertEqual(r.code, 0 if argv == ["remind", "now"] else 1, argv)
             self.assertIn("the keyring is locked", r.err, argv)
             self.assertNotIn("No key", r.out, argv)
             store.unlock.assert_not_called()  # not a terminal: no password window

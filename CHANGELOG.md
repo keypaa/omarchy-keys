@@ -6,6 +6,16 @@ All notable changes to `keys`. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **`keys encrypt`** moves your keys out of an unencrypted keyring into one of
+  their own, “API keys”, with a password you choose. Every key is copied, read
+  back and compared before any original is removed, and an interrupted move
+  carries on when run again. Other apps' passwords aren't touched. A blank
+  password is refused.
+- **`keys unlock`**, and **Unlock your keys** in the panel, open that keyring,
+  once per session.
+
 ### Security
 
 - **Omarchy's default keyring isn't encrypted, and `keys` now says so.**

@@ -74,5 +74,7 @@
   "setupDone": "keys está configurado",
   "setupDoneBody": "Escreve keys num terminal; os lembretes de expiração estão ativos.",
   "setupFailed": "Configuração interrompida: %1",
-  "plaintext": "O seu porta-chaves não tem palavra-passe, por isso as chaves ficam guardadas no disco sem cifra. Detalhes com keys doctor."
+  "plaintext": "O seu porta-chaves não tem palavra-passe, por isso as chaves ficam guardadas no disco sem cifra. Detalhes com keys doctor.",
+  "unlockTitle": "Desbloqueie as suas chaves",
+  "unlockBody": "Escreva a palavra-passe do porta-chaves"
 }

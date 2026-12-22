@@ -18,6 +18,7 @@ from .cmd_tools import cmd_skill, cmd_doctor
 from .cmd_health import cmd_check, cmd_remind
 from .cmd_import import cmd_import
 from .cmd_scan import cmd_scan
+from .cmd_encrypt import cmd_encrypt, cmd_unlock
 from .model import KeysError, PROVIDER_NAMES, VERSION, entry, validate_name  # noqa: F401 (validate_name: re-exported)
 from .ui import warn
 
@@ -41,6 +42,9 @@ EPILOG = """examples:
 
   keys check                              ask each provider whether its key still works
   keys remind off                         no expiry notifications or bar mark
+
+  keys encrypt                            move your keys into an encrypted keyring
+  keys unlock                             open it, once per session
 
   keys skill install                      teach your coding agents to use keys
 
@@ -146,6 +150,12 @@ def parser():
     rm_.add_argument("-q", "--quiet", action="store_true")
     rm_.add_argument("--json", action="store_true", help="status as JSON")
 
+    en = sub.add_parser("encrypt", help="move your keys into an encrypted keyring of their own")
+    en.add_argument("-y", "--yes", action="store_true", help="don't ask before starting")
+    en.add_argument("--dry-run", action="store_true", help="show what would move; change nothing")
+
+    sub.add_parser("unlock", help="type the keyring's password now, in your desktop's window")
+
     dr = sub.add_parser("doctor", help="check that everything keys relies on is in place")
     dr.add_argument("--json", action="store_true")
 
@@ -163,7 +173,7 @@ def parser():
 
 
 COMMANDS = {"add": cmd_add, "list": cmd_list, "ls": cmd_list, "copy": cmd_copy, "cp": cmd_copy,
-            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "import": cmd_import, "scan": cmd_scan, "vars": cmd_vars, "projects": cmd_projects, "skill": cmd_skill, "doctor": cmd_doctor, "check": cmd_check, "remind": cmd_remind, "rm": cmd_rm, "remove": cmd_rm}
+            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "import": cmd_import, "scan": cmd_scan, "encrypt": cmd_encrypt, "unlock": cmd_unlock, "vars": cmd_vars, "projects": cmd_projects, "skill": cmd_skill, "doctor": cmd_doctor, "check": cmd_check, "remind": cmd_remind, "rm": cmd_rm, "remove": cmd_rm}
 
 
 COMPLETION_WORD_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")

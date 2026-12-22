@@ -64,5 +64,7 @@
   "setupDone": "keys 已设置完成",
   "setupDoneBody": "在终端中输入 keys；到期提醒已开启。",
   "setupFailed": "设置已中止：%1",
-  "plaintext": "您的密钥环没有密码，因此密钥以未加密的形式存储在磁盘上。运行 keys doctor 查看详情。"
+  "plaintext": "您的密钥环没有密码，因此密钥以未加密的形式存储在磁盘上。运行 keys doctor 查看详情。",
+  "unlockTitle": "解锁您的密钥",
+  "unlockBody": "输入密钥环的密码"
 }

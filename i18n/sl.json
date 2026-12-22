@@ -79,5 +79,7 @@
   "setupDone": "keys je nastavljen",
   "setupDoneBody": "V terminalu vpišite keys; opomniki o poteku so vklopljeni.",
   "setupFailed": "Nastavitev se je ustavila: %1",
-  "plaintext": "Vaš obroček ključev nima gesla, zato so ključi na disku shranjeni nešifrirano. Podrobnosti: keys doctor."
+  "plaintext": "Vaš obroček ključev nima gesla, zato so ključi na disku shranjeni nešifrirano. Podrobnosti: keys doctor.",
+  "unlockTitle": "Odklenite svoje ključe",
+  "unlockBody": "Vnesite geslo obročka ključev"
 }

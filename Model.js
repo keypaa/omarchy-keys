@@ -118,6 +118,11 @@ function parsePlaintext(text) {
   return !!data && typeof data === "object" && data.plaintext === true
 }
 
+// Whether `keys` failed because the keyring is locked (its message, on stderr).
+function isLocked(stderr) {
+  return /^keys: the keyring is locked\b/m.test(String(stderr || ""))
+}
+
 // install.sh's first failed check ("  ✗ wl-clipboard: sudo pacman -S …"),
 // as plain text, for the panel to show.
 function setupProblem(output) {
@@ -310,5 +315,6 @@ if (typeof module !== "undefined") {
                      parseCheck: parseCheck, parseCheckResult: parseCheckResult, daysLeft: daysLeft,
                      attention: attention, summary: summary, byAttention: byAttention,
                      parseRemindStatus: parseRemindStatus, barMark: barMark,
-                     parseInstalled: parseInstalled, parsePlaintext: parsePlaintext, setupProblem: setupProblem }
+                     parseInstalled: parseInstalled, parsePlaintext: parsePlaintext, isLocked: isLocked,
+                     setupProblem: setupProblem }
 }

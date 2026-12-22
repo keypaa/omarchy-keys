@@ -41,7 +41,7 @@ def fix_for(path, kind, tracked, hits):
     if kind == "keyring":
         fix = ("Don't edit or delete this file: it is GNOME Keyring's own, and taking lines out can break it, "
                "with every app's passwords in it. The keys show because the keyring has no password, so it isn't "
-               "encrypted. What you can do: %s" % atrest.HELP_URL)
+               "encrypted. To encrypt your keys: keys encrypt (%s)" % atrest.HELP_URL)
         return fix + (" git tracks this file, so everything in it is in its history: stop tracking it, and "
                       "replace those keys with their providers." if tracked else "")
     lines = []

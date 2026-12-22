@@ -55,7 +55,7 @@ class CompletionTest(unittest.TestCase):
 
     def test_commands(self):
         self.assertIn("run", self.complete("keys "))
-        self.assertEqual(self.complete("keys e"), ["edit", "env"])
+        self.assertEqual(self.complete("keys e"), ["edit", "encrypt", "env"])
 
     def test_key_names(self):
         self.assertEqual(self.complete("keys copy open"), ["openai", "openrouter"])

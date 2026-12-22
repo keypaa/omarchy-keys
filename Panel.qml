@@ -87,6 +87,9 @@ Panel {
   // (Omarchy's default). Said before a key goes in: at setup, while the
   // keyring holds none, and each time one is added. `keys doctor` has the rest.
   property bool plaintext: false
+  // The keyring wants its password. Asked for only on a keystroke or click
+  // here, never by a refresh; the desktop's own window takes it, not the panel.
+  property bool locked: false
   readonly property string installScript: Model.localPath(Qt.resolvedUrl("install.sh"))
   readonly property string heroMeta: adding ? strings.t("addTitle")
     : attentionText !== "" ? attentionText : phrases[phraseIndex % phrases.length]
@@ -167,6 +170,13 @@ Panel {
     }
   }
 
+  // Closed first: the panel holds the keyboard, which the password window needs.
+  function unlock() {
+    if (unlockProc.running) return
+    unlockProc.running = true
+    root.close()
+  }
+
   function runSetup() {
     if (settingUp || installed !== false) return
     settingUp = true
@@ -189,6 +199,7 @@ Panel {
 
   function startAdd() {
     if (adding) return
+    if (locked) { unlock(); return }
     errorText = ""
     notice = ""
     addStage = "checking"
@@ -246,25 +257,32 @@ Panel {
     command: [root.keysBin, "list", "--json"]
     property int exitCode: -1
     property bool outDone: false
+    property bool errDone: false
     property bool exited: false
 
-    onRunningChanged: if (running) { outDone = false; exited = false }
+    onRunningChanged: if (running) { outDone = false; errDone = false; exited = false }
     stdout: StdioCollector {
       id: listOut
       waitForEnd: true
       onStreamFinished: { listProc.outDone = true; listProc.settle() }
     }
-    stderr: StdioCollector { id: listErr; waitForEnd: true }
+    stderr: StdioCollector {
+      id: listErr
+      waitForEnd: true
+      onStreamFinished: { listProc.errDone = true; listProc.settle() }
+    }
     onExited: function(code) { exitCode = code; exited = true; settle() }
 
     function settle() {
-      if (!outDone || !exited) return
+      if (!outDone || !errDone || !exited) return
       if (root.refreshAgain) {
         root.refreshAgain = false
         Qt.callLater(function() { listProc.running = true })
         return
       }
       var parsed = exitCode === 0 ? Model.parseEntries(listOut.text) : null
+      root.locked = parsed === null && Model.isLocked(listErr.text)
+      if (root.locked) return
       if (parsed === null) {
         root.errorText = strings.t("listFailed").arg(String(listErr.text || "exit " + exitCode).trim().slice(0, 160))
         return
@@ -360,6 +378,14 @@ Panel {
       root.clearSearch()
       root.refresh()
     }
+  }
+
+  // `keys unlock` opens the desktop's password window. Unlocked, the panel
+  // comes back with the list; cancelled, it stays closed.
+  Process {
+    id: unlockProc
+    command: [root.keysBin, "unlock"]
+    onExited: function(code) { if (code === 0) root.open() }
   }
 
   Process {
@@ -530,7 +556,8 @@ Panel {
           } else if (event.key === Qt.Key_PageUp) {
             root.move(-root.visibleRows)
           } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            root.copySelected()
+            if (root.locked) root.unlock()
+            else root.copySelected()
           } else if (ctrl && event.key === Qt.Key_T) {
             root.checkSelected()
           } else if (ctrl && event.key === Qt.Key_S) {
@@ -700,11 +727,23 @@ Panel {
           onActivated: root.runSetup()
         }
 
+        KeyRow {
+          width: parent.width
+          visible: root.locked && !root.adding
+          hasCursor: true
+          name: strings.t("unlockTitle")
+          hint: "Enter"
+          glyph: "\u{F033E}"
+          glyphColor: Commons.Color.accent
+          details: strings.t("unlockBody")
+          onActivated: root.unlock()
+        }
+
         ListView {
           id: list
           width: parent.width
           height: Math.min(count, root.visibleRows) * (root.rowHeight + spacing)
-          visible: count > 0 && !root.adding
+          visible: count > 0 && !root.adding && !root.locked
           clip: true
           spacing: Style.space(2)
           model: root.matches
@@ -757,7 +796,7 @@ Panel {
         // Empty, loading, no-match and error states.
         PlainText {
           width: parent.width
-          visible: root.errorText !== "" || root.notice !== "" || (!root.adding && list.count === 0)
+          visible: root.errorText !== "" || root.notice !== "" || (!root.adding && !root.locked && list.count === 0)
           horizontalAlignment: Text.AlignHCenter
           wrapMode: Text.Wrap
           topPadding: Style.spacing.md
@@ -772,7 +811,7 @@ Panel {
         }
         PlainText {
           width: parent.width
-          visible: root.loaded && root.entries.length === 0 && root.errorText === "" && !root.adding
+          visible: root.loaded && root.entries.length === 0 && root.errorText === "" && !root.adding && !root.locked
           horizontalAlignment: Text.AlignHCenter
           color: root.foreground
           font.pixelSize: Style.font.bodySmall

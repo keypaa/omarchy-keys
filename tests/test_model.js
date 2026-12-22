@@ -203,6 +203,9 @@ test("setup: installed flag and install.sh's first problem, plain text", () => {
   assert.strictEqual(M.parsePlaintext('{"installed": true}'), false)
   assert.strictEqual(M.parsePlaintext("null"), false)
   assert.strictEqual(M.parsePlaintext("oops"), false)
+  assert.strictEqual(M.isLocked("keys: the keyring is locked. Run `keys unlock`"), true)
+  assert.strictEqual(M.isLocked("keys: no key named 'the keyring is locked'"), false)
+  assert.strictEqual(M.isLocked(null), false)
   const out = "Checking dependencies\n  \u2713 python3\n  \u2717 wl-clipboard: sudo pacman -S wl-clipboard\n  \u2717 other\n"
   assert.strictEqual(M.setupProblem(out), "wl-clipboard: sudo pacman -S wl-clipboard")
   assert.strictEqual(M.setupProblem("  \x1b[31m\u2717\x1b[0m no Secret Service running"), "no Secret Service running")

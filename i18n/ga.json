@@ -84,5 +84,7 @@
   "setupDone": "Tá keys suiteáilte",
   "setupDoneBody": "Clóscríobh keys i dteirminéal; tá meabhrúcháin imeachta ar siúl.",
   "setupFailed": "Stad an tsuiteáil: %1",
-  "plaintext": "Níl pasfhocal ar do dhul eochracha, mar sin stóráiltear eochracha gan chriptiú ar an diosca. Sonraí: keys doctor."
+  "plaintext": "Níl pasfhocal ar do dhul eochracha, mar sin stóráiltear eochracha gan chriptiú ar an diosca. Sonraí: keys doctor.",
+  "unlockTitle": "Díghlasáil d'eochracha",
+  "unlockBody": "Clóscríobh pasfhocal an dula eochracha"
 }

@@ -69,5 +69,7 @@
   "setupDone": "keys is ingesteld",
   "setupDoneBody": "Typ keys in een terminal; vervaldatumherinneringen staan aan.",
   "setupFailed": "Instellen gestopt: %1",
-  "plaintext": "Je sleutelbos heeft geen wachtwoord, dus sleutels staan onversleuteld op de schijf. Details met keys doctor."
+  "plaintext": "Je sleutelbos heeft geen wachtwoord, dus sleutels staan onversleuteld op de schijf. Details met keys doctor.",
+  "unlockTitle": "Ontgrendel je sleutels",
+  "unlockBody": "Typ het wachtwoord van je sleutelbos"
 }

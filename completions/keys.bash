@@ -13,7 +13,7 @@ _keys() {
   local cur prev words cword
   _init_completion -n = || return
 
-  local commands="add list ls copy cp edit run env init import scan vars projects check remind skill doctor rm remove"
+  local commands="add list ls copy cp edit run env init import scan encrypt unlock vars projects check remind skill doctor rm remove"
 
   # The first word after `keys`.
   local i cmd="" cmd_index=0
@@ -84,6 +84,7 @@ _keys() {
     init) flags="--key --output --force" ;;
     import) flags="--project --yes --move --dry-run" ;;
     scan) flags="--no-history --json" ;;
+    encrypt) flags="--yes --dry-run" ;;
     vars | projects | doctor) flags="--json" ;;
     check) flags="--json --providers" ;;
     remind) flags="--quiet --json" ;;

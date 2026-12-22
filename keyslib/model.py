@@ -36,7 +36,7 @@ class KeyringError(KeysError):
 class KeyringLocked(KeyringError):
     def __init__(self):
         # Short: the panel shows 160 characters of it.
-        super().__init__("the keyring is locked", "Run `keys list` in a terminal and type the keyring's password, "
+        super().__init__("the keyring is locked", "Run `keys unlock` and type the keyring's password, "
                          "then try again")
 
 

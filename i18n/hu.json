@@ -69,5 +69,7 @@
   "setupDone": "A keys be van állítva",
   "setupDoneBody": "Írd be a keys parancsot terminálban; a lejárati emlékeztetők be vannak kapcsolva.",
   "setupFailed": "A beállítás megszakadt: %1",
-  "plaintext": "A kulcstartónak nincs jelszava, ezért a kulcsok titkosítatlanul tárolódnak a lemezen. Részletek: keys doctor."
+  "plaintext": "A kulcstartónak nincs jelszava, ezért a kulcsok titkosítatlanul tárolódnak a lemezen. Részletek: keys doctor.",
+  "unlockTitle": "Kulcsok feloldása",
+  "unlockBody": "Írd be a kulcstartó jelszavát"
 }
