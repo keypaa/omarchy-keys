@@ -25,6 +25,21 @@ class KeysError(Exception):
     """A user-facing error: printed as `keys: <message>`, exit status 1."""
 
 
+class KeyringError(KeysError):
+    """The keyring can't be used: what's wrong, and what to do about it."""
+
+    def __init__(self, problem, fix=""):
+        super().__init__("%s. %s" % (problem, fix) if fix else problem)
+        self.problem, self.fix = problem, fix
+
+
+class KeyringLocked(KeyringError):
+    def __init__(self):
+        # Short: the panel shows 160 characters of it.
+        super().__init__("the keyring is locked", "Run `keys list` in a terminal and type the keyring's password, "
+                         "then try again")
+
+
 # The variable each provider's own SDK and docs read. Keys are provider names
 # with everything but letters and digits removed, lowercased.
 PROVIDER_VARS = {

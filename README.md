@@ -610,6 +610,12 @@ a copy of your home folder.
 `keys` can't do this for you yet. The options are in the
 [roadmap](ROADMAP.md#to-decide-encrypted-at-rest).
 
+### When the keyring is locked
+
+A keyring with a password stays locked until someone types it. `keys` then says
+so rather than showing an empty list. In a terminal, `keys list` opens your
+desktop's password window; the panel, scripts, agents and timers never do.
+
 ## Security model
 
 - **At rest**, secrets are only in GNOME Keyring, which encrypts them if your

@@ -181,7 +181,7 @@ def complete(store, what):
         else:
             if store is None:
                 from .store import KeyringStore
-                store = KeyringStore()
+                store = KeyringStore(prompt=False)
             entries = [entry(a) for a in store.list()]
             if what == "names":
                 words = sorted(e["name"] for e in entries)

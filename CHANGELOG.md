@@ -26,6 +26,12 @@ All notable changes to `keys`. The format follows
 
 ### Fixed
 
+- Without a Secret Service or a D-Bus session, every command printed a Python
+  traceback. It's now one line with the fix.
+- A locked keyring looked empty: `keys list` said "No keys yet" and
+  `keys scan` "No keys in plain text". Every command now says it's locked. In
+  a terminal it opens the password window; the panel, scripts and timers never
+  do.
 - `keys scan` on the home folder skipped the keyring folder, so it missed an
   unencrypted keyring. It now reads those files, before the rest.
 - For a key found in a keyring file, `keys scan` no longer says to take it out

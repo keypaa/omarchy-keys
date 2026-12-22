@@ -257,7 +257,7 @@ def sniff():
         return {"ok": False, "reason": "not-a-key"}
     provider = detect.provider_for(secret) or ""
     try:
-        taken = {a.get("name") for a in KeyringStore().list()}
+        taken = {a.get("name") for a in KeyringStore(prompt=False).list()}
     except Exception:
         taken = set()
     from .model import default_var

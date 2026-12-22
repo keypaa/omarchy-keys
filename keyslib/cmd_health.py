@@ -89,9 +89,8 @@ def cmd_remind(store, args):
         on = remind.setting()
         print(json.dumps({"reminders": on, "timer": bool(on) and remind.timer_active()}))
         return 0
-    entries = sorted_entries(store)
     if action == "now":
-        sent = remind.run_now(entries)
+        sent = remind.run_now(sorted_entries(store))
         if not args.quiet:
             for name, stage in sent:
                 say("Reminded: %s (%s)" % (name, stage))
@@ -106,7 +105,8 @@ def cmd_remind(store, args):
     if on:
         say("Daily timer: %s" % ("running" if remind.timer_active() else
                                   "installed, not running" if remind.timer_installed() else "missing (keys remind on)"))
-    dated = [e for e in entries if e["expires"]]
+    # Last: the lines above don't need the keyring, and install.sh reads them.
+    dated = [e for e in sorted_entries(store) if e["expires"]]
     if not dated:
         say("No key has an expiry date. Set one with: keys edit NAME --expires YYYY-MM-DD")
     else:

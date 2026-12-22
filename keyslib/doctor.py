@@ -16,7 +16,7 @@ import shutil
 import subprocess
 
 from . import atrest, omarchy, projectfile, skill, sysclip
-from .model import KeysError, VERSION, entry
+from .model import KeyringError, KeyringLocked, KeysError, VERSION, entry
 from .ui import tilde as _tilde
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -63,13 +63,15 @@ def check_keyring(store_factory):
     try:
         store = store_factory()
         entries = [entry(a) for a in store.list()]
-    except KeysError as e:
-        yield Finding(s, FAIL, str(e), "Install python-gobject and libsecret, and make sure "
-                      "gnome-keyring is running (it starts with your session on Omarchy).")
+    except KeyringLocked as e:
+        yield Finding(s, WARN, e.problem, e.fix + ". Normally your login unlocks it; if it asks every time, "
+                      "its password isn't your login password.")
         return
-    except Exception as e:  # D-Bus down, no Secret Service
-        yield Finding(s, FAIL, "no Secret Service answered: %s" % str(e).splitlines()[0][:160],
-                      "Start gnome-keyring (gnome-keyring-daemon --start --components=secrets).")
+    except KeyringError as e:
+        yield Finding(s, FAIL, e.problem, e.fix)
+        return
+    except KeysError as e:
+        yield Finding(s, FAIL, str(e), "Install python-gobject and libsecret.")
         return
     locked = collection_locked(store)
     count = len(entries)
