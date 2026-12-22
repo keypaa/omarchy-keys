@@ -8,7 +8,8 @@ the text around it:
   key), unless it looks like a placeholder from documentation.
 
 The walk is bounded: it skips version-control, dependency, cache and browser
-folders, binaries and large files, follows no symlink out of the paths it was
+folders, binaries and large files (an encrypted keyring is a binary; one stored
+as text is read, and first), follows no symlink out of the paths it was
 given, and stops after MAX_FILES files. It reads only; nothing is sent
 anywhere.
 """
@@ -16,15 +17,16 @@ anywhere.
 import os
 import re
 
-from . import gitguard
+from . import atrest, gitguard
 from .model import mask
 
 MAX_FILE = 1024 * 1024
+MAX_KEYRING = 32 * 1024 * 1024  # a keyring holding a few certificates passes 1 MB
 MAX_FILES = 100000
 SKIP_DIRS = {
     ".git", ".hg", ".svn", "node_modules", ".venv", "venv", "__pycache__", ".mypy_cache", ".pytest_cache",
     ".ruff_cache", ".tox", ".cache", "site-packages", "dist", "build", "target", ".next", ".nuxt", ".gradle",
-    ".cargo", ".rustup", ".npm", ".pnpm-store", ".yarn", "Trash", "keyrings", ".mozilla", "google-chrome",
+    ".cargo", ".rustup", ".npm", ".pnpm-store", ".yarn", "Trash", ".mozilla", "google-chrome",
     "chromium", "BraveSoftware", "Steam", ".steam",
 }
 HISTORY_FILES = (".bash_history", ".zsh_history", ".histfile", ".local/share/fish/fish_history",
@@ -146,13 +148,32 @@ def walk(roots, state, limit=MAX_FILES):
                 yield path
 
 
+def keyring_files(roots):
+    """Keyring files under `roots`. They're looked at first, so the file limit
+    can't leave out the one place every saved key may be in plain text."""
+    folder = os.path.realpath(atrest.keyring_dir())
+    out = []
+    for root in roots:
+        top = os.path.realpath(root)
+        if os.path.isdir(top) and (folder == top or folder.startswith(top.rstrip(os.sep) + os.sep)):
+            try:
+                names = sorted(os.listdir(folder))
+            except OSError:
+                continue
+            # Named the way walk() names them, so none is counted twice.
+            shown = os.path.normpath(os.path.join(os.path.abspath(root), os.path.relpath(folder, top)))
+            out += [os.path.join(shown, n) for n in names if n.endswith(".keyring")]
+    return out
+
+
 def read_data(path):
     """The file's bytes, or None for a large, binary or unreadable file."""
     try:
-        if os.path.getsize(path) > MAX_FILE:
+        limit = MAX_KEYRING if path.endswith(".keyring") else MAX_FILE
+        if os.path.getsize(path) > limit:
             return None
         with open(path, "rb") as f:
-            data = f.read(MAX_FILE + 1)
+            data = f.read(limit + 1)
     except OSError:
         return None
     if b"\0" in data[:8192]:
@@ -187,6 +208,8 @@ def kind_of(path, text):
     base = os.path.basename(path)
     if is_history(path):
         return "history"
+    if base.endswith(".keyring") and text.startswith(atrest.PLAIN_HEADER):
+        return "keyring"
     if base == ".env" or base.startswith(".env.") or base.endswith(".env"):
         if b"# Added by keys" in text:
             return "keys-env"
@@ -198,7 +221,8 @@ def scan(roots, secrets, include_history=False, limit=MAX_FILES):
     """-> (findings, state). findings: dicts with path, line, name, provider,
     hint, kind, tracked. state: files read, and whether the limit stopped it."""
     findings, state = [], {"files": 0, "looked": 0, "stopped": False}
-    paths = list(walk(roots, state, limit))
+    first = keyring_files(roots)
+    paths = first + [p for p in walk(roots, state, limit) if p not in first]
     state["looked"] = len(paths)
     if include_history:
         paths += [h for h in history_files() if h not in paths]

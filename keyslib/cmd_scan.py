@@ -3,7 +3,7 @@
 import json
 import os
 
-from . import scan
+from . import atrest, scan
 from .model import KeysError, display_provider
 from .ui import say
 
@@ -38,6 +38,12 @@ def fix_for(path, kind, tracked, hits):
                 "NAME), and delete %s from %s." % ("this key" if len(hits) == 1 else "these keys",
                                                     "its" if len(hits) == 1 else "each",
                                                     "that line" if len(hits) == 1 else "those lines", shown))
+    if kind == "keyring":
+        fix = ("Don't edit or delete this file: it is GNOME Keyring's own, and taking lines out can break it, "
+               "with every app's passwords in it. The keys show because the keyring has no password, so it isn't "
+               "encrypted. What you can do: %s" % atrest.HELP_URL)
+        return fix + (" git tracks this file, so everything in it is in its history: stop tracking it, and "
+                      "replace those keys with their providers." if tracked else "")
     lines = []
     if kind == "env":
         lines.append("keys import --move %s" % shown)
@@ -81,7 +87,8 @@ def cmd_scan(store, args):
         for path in files:
             hits = [f for f in findings if f["path"] == path]
             say("")
-            say("  %s%s" % (_shown(path), "  (shell history)" if hits[0]["kind"] == "history" else ""))
+            say("  %s%s" % (_shown(path), {"history": "  (shell history)",
+                                               "keyring": "  (the keyring itself)"}.get(hits[0]["kind"], "")))
             width = max(len(str(h["line"])) for h in hits)
             for h in hits:
                 what = h["name"] or "an unsaved %s key" % h["provider"]

@@ -360,6 +360,11 @@ the text around it, and each file gets its fix: `keys import --move` for a
 `.env`, `keys env --remove` for one `keys env` wrote, rotating a key that git
 tracks or your shell history kept.
 
+A scan that covers your home folder also reads the keyring files. If your
+keyring isn't encrypted, every saved key shows up there. Don't take them out
+of that file, which could break the keyring: see
+[Is your keyring encrypted?](#is-your-keyring-encrypted).
+
 The walk only reads. It skips `.git`, `node_modules`, virtualenvs, caches,
 build output and browser profiles, binaries and files over 1 MB, follows no
 symlink out of the paths you gave, and stops after 100,000 files. A large

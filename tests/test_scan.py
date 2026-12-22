@@ -103,6 +103,51 @@ class ScanTest(unittest.TestCase):
         self.assertEqual((code, data["findings"]), (0, []))
         self.assertIn("No keys in plain text", run(self.store, "scan", "--no-history").out)
 
+    def keyring(self, text, name="Default_keyring"):
+        path = os.path.join(self.home, ".local", "share", "keyrings", name + ".keyring")
+        write(path, text, "wb" if isinstance(text, bytes) else "w")
+        return path
+
+    PLAIN = "[keyring]\ndisplay-name=Default keyring\n\n[2]\nsecret=%s\n\n[3]\nsecret=%s\n" % (OR, TV)
+
+    def test_home_scan_reads_the_keyring_and_never_says_to_edit_it(self):
+        path = self.keyring(self.PLAIN)
+        with mock.patch.dict(os.environ, {"XDG_DATA_HOME": ""}):
+            code, data = self.scan_json(self.home)
+            text = run(self.store, "scan", self.home).out
+        self.assertEqual(code, 1)
+        self.assertEqual([(f["path"], f["name"], f["kind"]) for f in data["findings"]],
+                         [(path, "openrouter", "keyring"), (path, None, "keyring")])
+        self.assertEqual(data["looked"], 1)  # read first, not twice
+        self.assertIn("(the keyring itself)", text)
+        self.assertIn("Don't edit or delete this file", text)
+        self.assertIn("#is-your-keyring-encrypted", text)
+        self.assertNotIn("take it out", text)
+        self.assertNotIn("take them out", text)
+        for secret in (OR, TV):
+            self.assertNotIn(secret[6:-4], text + json.dumps(data))
+
+    def test_keyring_is_read_before_the_limit_and_over_the_size_cap(self):
+        self.keyring(self.PLAIN + "#" * scan.MAX_FILE)
+        for i in range(5):
+            write(os.path.join(self.home, "a%d.txt" % i), "x\n")
+        with mock.patch.dict(os.environ, {"XDG_DATA_HOME": ""}):
+            findings, state = scan.scan([self.home], {}, limit=2)
+        self.assertTrue(state["stopped"])
+        self.assertEqual([f["kind"] for f in findings], ["keyring"])
+
+    def test_copied_keyring_elsewhere_and_encrypted_one(self):
+        write("backup/old.keyring", self.PLAIN)
+        self.keyring(b"GnomeKeyring\n\r\0\n" + OR.encode())
+        with mock.patch.dict(os.environ, {"XDG_DATA_HOME": ""}):
+            self.assertEqual(self.scan_json(self.home)[0], 0)
+        self.assertEqual({f["kind"] for f in self.scan_json("backup")[1]["findings"]}, {"keyring"})
+
+    def test_project_scan_leaves_the_keyring_alone(self):
+        self.keyring(self.PLAIN)
+        with mock.patch.dict(os.environ, {"XDG_DATA_HOME": ""}):
+            self.assertEqual(self.scan_json(self.repo)[0], 0)
+
     def test_limit(self):
         for i in range(5):
             write("f%d.txt" % i, "nothing\n")

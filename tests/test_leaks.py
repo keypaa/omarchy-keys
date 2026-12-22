@@ -199,6 +199,24 @@ class LeakTest(unittest.TestCase):
         self.assertIn("openrouter", r.out)
         self.check_everything()
 
+    def test_unencrypted_keyring(self):
+        """Everything that looks at the keyring's own file, with keys in it."""
+        folder = os.path.join(os.environ["HOME"], "data", "keyrings")
+        os.makedirs(folder)
+        path = os.path.join(folder, "login.keyring")
+        with open(path, "w") as f:
+            f.write("[keyring]\n\n[1]\nsecret=%s\n\n[1:attribute0]\nname=xdg:schema\ntype=string\n"
+                    "value=dev.keypaa.keys\n\n[2]\nsecret=%s\n" % (CANARY, CANARY_HF))
+        with mock.patch.dict(os.environ, {"XDG_DATA_HOME": os.path.dirname(folder)}):
+            r = self.keys("doctor")
+            self.assertIn("no password", r.out)
+            self.keys("doctor", "--json"), self.keys("_atrest"), self.keys("_installed")
+            self.assertIn("keyring itself", self.keys("scan", os.environ["HOME"]).out)
+            self.keys("scan", folder, "--json")
+            self.keys("add", "more", "--provider", "OpenAI", stdin=CANARY + "\n")
+        os.unlink(path)  # the test's own copy; everything else must be clean
+        self.check_everything()
+
     def test_add_from_clipboard(self):
         with mock.patch.object(sysclip, "read", return_value=CANARY), \
                 mock.patch.object(omarchy, "forget", return_value=1), \

@@ -176,6 +176,8 @@ don't "fix" the command, and don't treat the run as broken:
 With `--json` you get
 `{"files", "looked", "stopped", "history", "findings": [{"path", "line", "name", "provider", "hint", "kind", "tracked"}]}`.
 `name` is the saved key's name, or `null` for a key the user hasn't saved.
+`kind: "keyring"` is the keyring's own file, stored unencrypted: point the
+user to `keys doctor`, and never suggest removing lines from that file.
 `stopped: true` means it gave up after 100,000 files: scan a narrower path.
 
 Then **report, don't fix.** Give the user each file, line and masked hint,

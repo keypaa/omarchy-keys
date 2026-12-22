@@ -17,6 +17,14 @@ All notable changes to `keys`. The format follows
   before saving there. It's told from the file's header, and no value is ever
   shown.
 
+### Fixed
+
+- `keys scan` on the home folder skipped the keyring folder, so it missed an
+  unencrypted keyring. It now reads those files, before the rest.
+- For a key found in a keyring file, `keys scan` no longer says to take it out
+  of the file, which could break the keyring. It points to
+  [Is your keyring encrypted?](README.md#is-your-keyring-encrypted) instead.
+
 ## [3.6.0] - 2026-12-13
 
 ### Added
