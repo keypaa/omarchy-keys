@@ -42,7 +42,12 @@ Run from the repo root (`discover -s tests`; a single module needs the same
 form: `-p 'test_health.py'`). `tests/helpers.py` gives an in-memory keyring
 (`FakeStore`) and points `XDG_STATE_HOME` and `XDG_CONFIG_HOME` at a
 throwaway folder; network tests use the fake connection in
-`tests/test_health.py`. Never let a test reach the real keyring, the network,
+`tests/test_health.py`. `tests/test_keyring_integration.py` runs the CLI
+against a real `gnome-keyring-daemon`, passwordless, password-protected and
+locked, on a D-Bus and home of its own; it's skipped where the daemon is
+missing, and `KEYS_INTEGRATION=1` (its CI job) makes that a failure. Run it
+after touching `store.py` or `atrest.py`: the fakes don't know the daemon's
+quirks. Never let a test reach the real keyring, the network,
 the clipboard, systemd or `~/.config`.
 
 The plugin is loaded through a symlink and isn't hot-reloaded by saving:

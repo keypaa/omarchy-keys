@@ -665,8 +665,10 @@ node tests/test_model.js                # the panel's search and parsing
 ```
 
 The Python tests use an in-memory keyring, a fake network and a throwaway
-state folder, and never touch your keys, the network or your settings. CI
-runs both on every push. [AGENTS.md](AGENTS.md) has the layout and the rules
+state folder, and never touch your keys, the network or your settings. One
+file, `tests/test_keyring_integration.py`, starts a real
+`gnome-keyring-daemon` with fake keys, on a private D-Bus and home, with and
+without a password. CI runs them all on every push. [AGENTS.md](AGENTS.md) has the layout and the rules
 a change must keep.
 
 `tests/test_leaks.py` saves a canary secret, runs every command (error paths
