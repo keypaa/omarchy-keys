@@ -2,7 +2,7 @@
 name: keys
 description: >
   Use the user's API keys and tokens (OpenRouter, OpenAI, Anthropic, Hugging
-  Face, Groq, Gemini and others) without ever seeing them, through the `keys`
+  Face, Groq, Gemini and others) by name, without printing them, through the `keys`
   CLI backed by GNOME Keyring. Use whenever code, a test, a script, a dev
   server or an MCP server needs an API key, token or secret; when you meet an
   environment variable like *_API_KEY, *_TOKEN or HF_TOKEN, a .env file, a
@@ -38,6 +38,9 @@ passwords. `keys doctor` says which kind the user has.
    followed by `wl-paste`, or code that prints or logs `os.environ`. To check
    a variable is set, test its presence or length, never its content:
    `keys run -- sh -c 'test -n "$HF_TOKEN" && echo set'`.
+   **`keys run` does not hide what the command prints**: verbose or debug
+   flags (`curl -v`, `--log-level debug`, `set -x`) can print the key. If a
+   value does reach you, don't repeat it; tell the user which key to replace.
 2. **Never ask for a key in the chat**, and never hard-code one in a file. If
    a key is missing, the user saves it themselves (see "A key is missing").
 3. **Code reads keys from the environment**: `os.environ["OPENROUTER_API_KEY"]`,

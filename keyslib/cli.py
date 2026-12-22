@@ -44,8 +44,8 @@ EPILOG = """examples:
 
   keys skill install                      teach your coding agents to use keys
 
-Secrets are read from a hidden prompt or stdin, never from arguments, and no
-command prints one."""
+Secrets are read from a hidden prompt or stdin, never from arguments, and keys
+never prints one. A command you run with a key can: its output isn't filtered."""
 
 
 # ---- parser -----------------------------------------------------------------

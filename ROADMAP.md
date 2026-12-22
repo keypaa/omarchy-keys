@@ -13,7 +13,8 @@ These hold in every version:
    or, since v3, its own provider's fixed endpoint when you run `keys check`.
    The keyring itself is only encrypted if it has a password, and Omarchy's
    default one has none: see "To decide" below.
-2. **Never in full on screen.** No command prints a secret. Listings show a
+2. **Never in full on screen.** `keys` itself never prints a secret (a
+   command it runs can: see "Next"). Listings show a
    masked hint (`sk-…a3f2`), and dry runs name variables and keys, not values.
 3. **Never on argv.** Secrets travel over pipes or through `exec`'s
    environment, never as command-line arguments (argv is world-readable in
@@ -210,6 +211,58 @@ that one old item through the keyring service. Never edit the keyring file,
 never touch another app's items, stop at the first mismatch with the old copy
 intact, and be safe to run again. The old text may survive in free disk
 blocks and backups, so it ends by listing the keys worth replacing.
+
+## Next: masked output
+
+`keys run demo -- printenv OPENROUTER_API_KEY` prints the full key. That's the
+command's own output, and today `keys run` can't touch it: it *becomes* the
+command (`exec`), so nothing is left to filter. A coding agent that runs it has
+the key in its context.
+
+**The mode:** `keys run --mask … -- COMMAND`, or `KEYS_MASK=1` to make it the
+default for an agent's shell (`--no-mask` overrides). Each injected value in
+the command's stdout or stderr becomes `[openrouter sk-…a3f2]`. Off by
+default, where `keys run` stays a plain `exec`.
+
+**How:** `keys` stays as the parent, starts the command, and relays its output.
+
+- *Terminal or not:* when stdout and stderr are both a terminal, the command
+  gets a pseudo-terminal, so colours, prompts, line editing and full-screen
+  programs work, and window resizes are passed on. Otherwise each stream gets
+  its own pipe, so stdout and stderr stay apart and the command still sees that
+  it isn't on a terminal. A redirected stream never goes through the terminal.
+- *Matching:* exact bytes, across writes. Output that could be the start of a
+  value is held until it's settled. So a prompt ending in "s" isn't stuck, up
+  to 3 held bytes are let out after 50 ms, and the matcher still masks the rest
+  if the value follows.
+- *Exit codes and signals:* the command's exit code is `keys`' own. Killed by
+  a signal, `keys` dies by the same one, so `$?` is unchanged. TERM, HUP, INT
+  and QUIT are passed on; on a terminal Ctrl+C goes through the
+  pseudo-terminal, and Ctrl+Z suspends both. The terminal's settings are
+  restored on every way out but SIGKILL.
+- *If `keys` is killed*, the command loses its output and gets SIGHUP or
+  SIGPIPE, never an unmasked stream.
+
+A throwaway prototype held up on split writes, exit codes, TERM, Ctrl+C and a
+typed prompt on a pseudo-terminal, and added no visible delay on 50 MB. Ctrl+Z,
+resizing and full-screen programs are still to be tried.
+
+**What it won't do.** It prevents accidents; it isn't a wall, and the docs and
+`--help` must say so:
+
+- Only the exact value is masked. Base64, URL-encoding, JSON escapes, a value
+  reversed, cut in pieces or interleaved with colour codes all get through.
+- Only stdout and stderr: not files the command writes, `/dev/tty`, the
+  network, `/proc/PID/environ`, or a background process that outlives it.
+- An agent can leave the flag out, or ask the keyring itself.
+- `keys` stays in memory holding the values while the command runs, which the
+  plain `exec` avoids.
+- A value under 8 characters isn't masked: it would match ordinary text.
+
+**Tests it needs:** `test_leaks.py` with a real child printing the canary whole,
+split at every position, on both streams, at the end of output with no newline,
+and on a pseudo-terminal; exit codes 0 to 255, each fatal signal, stdin passed
+through, and a full-screen program resized.
 
 ## Later
 

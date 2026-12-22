@@ -17,6 +17,13 @@ All notable changes to `keys`. The format follows
   before saving there. It's told from the file's header, and no value is ever
   shown.
 
+### Changed
+
+- The README and the skill no longer say agents never see a key. `keys run`
+  gives the command the real key and doesn't filter its output, so
+  `keys run -- printenv OPENROUTER_API_KEY` prints it. A masking mode is
+  designed in the roadmap, not built.
+
 ### Fixed
 
 - `keys scan` on the home folder skipped the keyring folder, so it missed an

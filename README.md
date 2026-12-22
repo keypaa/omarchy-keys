@@ -24,7 +24,9 @@ recognising the provider. From then on it is:
 - **injected** into a command: `keys run inkling -- python train.py`;
 - **written** into a `.env` when a tool insists on one, `0600` and never
   where git would commit it;
-- **used by coding agents** without them ever seeing it (`keys skill install`);
+- **used by coding agents** by name, without the key being pasted into the
+  chat (`keys skill install`). They're told not to print it; nothing stops a
+  command that does;
 - **checked** with its own provider when you ask (`keys check`), with the
   credit left where the provider says;
 - **imported** from the `.env` files they started in (`keys import --move`),
@@ -484,7 +486,7 @@ keys remind          # are they on, and which keys expire when
 ## Coding agents
 
 Agents need two things: to know a key exists and what it's called, and a way
-to use it without seeing it. `keys` ships an [Agent Skill](skill/keys/SKILL.md)
+to use it without the value passing through the chat. `keys` ships an [Agent Skill](skill/keys/SKILL.md)
 that teaches them both: discover with `keys vars`, wire a repo with `keys init`,
 run with `keys run -- …`, never print a value, and never ask you to paste a
 key into the chat. When a key is missing, the agent asks you to save it with
@@ -507,8 +509,13 @@ meant to be committed; re-run the command to update the copy.
 Working on this repo itself? [AGENTS.md](AGENTS.md) is the map: layout,
 tests, and the rules a change must keep.
 
-The skill keeps an honest agent from leaking keys by accident. It can't stop
-one that has a shell as you and means to read them (see below).
+The skill asks an agent not to look; it isn't a wall. `keys run` hands the
+command the real key and doesn't filter what it prints, so
+`keys run -- printenv OPENROUTER_API_KEY`, a verbose HTTP client or a crash
+dump puts the full key in the agent's context, and from there with the agent's
+provider. If that happens, replace the key. A mode that masks keys in the
+output is [designed, not built](ROADMAP.md#next-masked-output). Nor can the
+skill stop an agent that means to read your keys (see below).
 
 ## Providers
 
@@ -613,7 +620,7 @@ a copy of your home folder.
   treated as secret, so `list`, `edit`, completion and the panel never read
   one.
 - **In transit**, a secret moves through pipes or exec's environment, never
-  argv (which any user can read in `ps`). No command prints one.
+  argv (which any user can read in `ps`). `keys` itself never prints one.
 - **On the clipboard**, copies are marked sensitive (`wl-copy --sensitive`),
   so clipboard managers, including Omarchy's history, skip them. After 30s
   the key leaves the clipboard and what you had before comes back, unless
@@ -629,7 +636,9 @@ a copy of your home folder.
   the key by hand.
 - **In a child's environment** (`keys run`), the secrets are visible to that
   process and its children, and to your own user through
-  `/proc/PID/environ`, as with any environment variable.
+  `/proc/PID/environ`, as with any environment variable. What the command
+  prints isn't filtered: if it prints a key, the key is on your screen, in
+  your log or in your agent's context.
 - **In a `.env`**, they are on disk, readable by you only. Prefer `keys run`
   where the tool allows it.
 - **On a scan**, `keys scan` decrypts every saved key to look for it in your
