@@ -73,5 +73,6 @@
   "setupRunning": "Se configurează…",
   "setupDone": "keys este configurat",
   "setupDoneBody": "Scrie keys într-un terminal; reamintirile de expirare sunt active.",
-  "setupFailed": "Configurarea s-a oprit: %1"
+  "setupFailed": "Configurarea s-a oprit: %1",
+  "plaintext": "Inelul de chei nu are parolă, așa că cheile sunt stocate necriptat pe disc. Detalii cu keys doctor."
 }

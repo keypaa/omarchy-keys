@@ -1,5 +1,6 @@
 """The `keys` command line: arguments, dispatch, and the hidden helpers the
-panel and shell completion call (_sniff, _hold, _complete, _installed).
+panel, install.sh and shell completion call (_sniff, _hold, _complete,
+_installed, _atrest).
 
 The commands themselves live in cmd_keys (managing keys), cmd_projects
 (using them: run, env, vars, projects, init) and cmd_tools (skill, doctor).
@@ -222,9 +223,18 @@ def main(argv=None, store=None):
     if argv[:1] == ["_complete"]:
         return complete(store, argv[1] if len(argv) > 1 else "")
     if argv[:1] == ["_installed"]:
-        # For the panel: has install.sh linked this checkout's CLI yet?
+        # For the panel: has install.sh linked this checkout's CLI yet, and
+        # is the keyring stored unencrypted?
+        from .atrest import plain_files
         from .doctor import installed
-        print(json.dumps({"installed": installed()}))
+        print(json.dumps({"installed": installed(), "plaintext": bool(plain_files())}))
+        return 0
+    if argv[:1] == ["_atrest"]:
+        # For install.sh: the unencrypted-keyring warning, or nothing.
+        from .atrest import warning
+        text = warning()
+        if text:
+            print(text)
         return 0
     if argv[:1] == ["_sniff"]:
         print(json.dumps(sniff(), ensure_ascii=False))

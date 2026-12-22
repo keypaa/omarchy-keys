@@ -18,6 +18,11 @@ find out which variables exist, write code that reads them from the
 environment, and run commands through `keys run`, which sets them for that
 command only.
 
+The keyring may not be encrypted: Omarchy's default one is a readable file in
+`~/.local/share/keyrings/`. **Never open, search, copy, edit or delete
+anything in that folder**: it would show you every key, and other apps'
+passwords. `keys doctor` says which kind the user has.
+
 **Where to look:**
 - a command needs a key, once or outside a repo → [Use one key once](#use-one-key-once)
 - a repo's code, tests or dev server need keys → [Workflow (a repo)](#workflow-a-repo)
@@ -186,6 +191,7 @@ which only the user can do). Ask the user, and let them run it.
 | `keys: command not found` | `keys` isn't installed, or only its panel is. Tell the user: `omarchy plugin add https://github.com/keypaa/omarchy-keys --enable`, then **Finish setup** in the panel (or run `~/.config/omarchy/plugins/keypaa.keys/install.sh`). |
 | A keyring unlock prompt, or a hang on the first `keys` call | The keyring is locked: ask the user to unlock it, then retry. |
 | `expiry: "expired"`, or 401/403 from the provider | `keys check NAME --json`, then see [Is the key still good?](#is-the-key-still-good). |
+| `your keyring has no password` (a warning) | The command still worked. Tell the user once: their keys are unencrypted on disk, and `keys doctor` has the details. Don't try to fix the keyring yourself. |
 | `two keys want the same variable` | Bind explicitly: `keys init --key NAME=VAR`, or ask the user which key to use. |
 | `X goes into curl's arguments` | Do what it says: pipe the header in with `printf … \| curl -H @-`, or read the variable in code. |
 | `no .keys file here or in a parent folder` | In a repo, run step 2. Otherwise, or for one command: `keys run --key NAME -- …`. |

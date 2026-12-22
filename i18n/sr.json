@@ -73,5 +73,6 @@
   "setupRunning": "Podešavanje…",
   "setupDone": "keys je podešen",
   "setupDoneBody": "Ukucajte keys u terminalu; podsetnici o isteku su uključeni.",
-  "setupFailed": "Podešavanje je stalo: %1"
+  "setupFailed": "Podešavanje je stalo: %1",
+  "plaintext": "Vaš privezak ključeva nema lozinku, pa se ključevi čuvaju na disku nešifrovani. Detalji: keys doctor."
 }

@@ -198,6 +198,11 @@ test("setup: installed flag and install.sh's first problem, plain text", () => {
   assert.strictEqual(M.parseInstalled('{"installed": true}'), true)
   assert.strictEqual(M.parseInstalled('{"installed": "no"}'), null)
   assert.strictEqual(M.parseInstalled("oops"), null)
+  assert.strictEqual(M.parsePlaintext('{"installed": true, "plaintext": true}'), true)
+  assert.strictEqual(M.parsePlaintext('{"installed": true, "plaintext": "yes"}'), false)
+  assert.strictEqual(M.parsePlaintext('{"installed": true}'), false)
+  assert.strictEqual(M.parsePlaintext("null"), false)
+  assert.strictEqual(M.parsePlaintext("oops"), false)
   const out = "Checking dependencies\n  \u2713 python3\n  \u2717 wl-clipboard: sudo pacman -S wl-clipboard\n  \u2717 other\n"
   assert.strictEqual(M.setupProblem(out), "wl-clipboard: sudo pacman -S wl-clipboard")
   assert.strictEqual(M.setupProblem("  \x1b[31m\u2717\x1b[0m no Secret Service running"), "no Secret Service running")

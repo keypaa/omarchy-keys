@@ -73,5 +73,6 @@
   "setupRunning": "Configurazione in corso…",
   "setupDone": "keys è configurato",
   "setupDoneBody": "Digita keys in un terminale; i promemoria di scadenza sono attivi.",
-  "setupFailed": "Configurazione interrotta: %1"
+  "setupFailed": "Configurazione interrotta: %1",
+  "plaintext": "Il tuo portachiavi non ha una password, quindi le chiavi sono salvate in chiaro sul disco. Dettagli con keys doctor."
 }

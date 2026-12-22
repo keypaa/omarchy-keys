@@ -73,5 +73,6 @@
   "setupRunning": "מגדיר…",
   "setupDone": "keys הוגדר",
   "setupDoneBody": "הקלידו keys בטרמינל; תזכורות פקיעה פועלות.",
-  "setupFailed": "ההגדרה נעצרה: %1"
+  "setupFailed": "ההגדרה נעצרה: %1",
+  "plaintext": "למחזיק המפתחות שלך אין סיסמה, ולכן המפתחות נשמרים בדיסק ללא הצפנה. לפרטים הריצו keys doctor."
 }

@@ -9,7 +9,7 @@ does for users is in [README.md](README.md).
 | Path | What |
 |---|---|
 | `bin/keys` | Launcher: resolves the checkout, imports `keyslib.cli` |
-| `keyslib/cli.py` | Arguments, dispatch, hidden helpers (`_sniff`, `_hold`, `_complete`) |
+| `keyslib/cli.py` | Arguments, dispatch, hidden helpers (`_sniff`, `_hold`, `_complete`, `_installed`, `_atrest`) |
 | `keyslib/cmd_keys.py` | `add`, `list`, `copy`, `edit`, `rm`, and the panel's sniff |
 | `keyslib/cmd_projects.py` | `run`, `env`, `init`, `vars`, `projects` |
 | `keyslib/cmd_health.py` | `check`, `remind` |
@@ -18,6 +18,7 @@ does for users is in [README.md](README.md).
 | `keyslib/cmd_tools.py` | `skill`, `doctor` |
 | `keyslib/model.py` | Pure logic: validation, masking, providers and their variables, `VERSION` |
 | `keyslib/store.py` | GNOME Keyring through libsecret; the only code that reads a secret |
+| `keyslib/atrest.py` | Is the keyring encrypted on disk? From the keyring files' headers, never their values |
 | `keyslib/check.py` | Provider endpoints; the only network code |
 | `keyslib/remind.py` | Expiry reminders and their systemd user timer |
 | `keyslib/clipboard.py`, `sysclip.py`, `omarchy.py` | Clipboard holder, clipboard reads, Omarchy history cleanup over the shell's IPC socket |
@@ -69,6 +70,8 @@ after editing QML or `Model.js`, run `omarchy restart shell`.
    repo**, never to a copied plugin folder: either `omarchy plugin add`'s
    clone (the plugin folder itself; `omarchy plugin update` pulls it) or a
    clone of yours that `install.sh` links the plugin folder to.
+   Never say the keyring is encrypted without checking: Omarchy's default one
+   isn't (`atrest.py`).
 6. **No real key data in the repo**: the README screenshot uses demo keys.
 7. **No symlinks in the repo.** The checkout is the plugin folder, and
    `omarchy plugin validate` refuses a plugin folder that holds one (a test

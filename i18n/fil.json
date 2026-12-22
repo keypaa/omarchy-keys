@@ -68,5 +68,6 @@
   "setupRunning": "Nagse-setup…",
   "setupDone": "Na-setup na ang keys",
   "setupDoneBody": "I-type ang keys sa terminal; naka-on ang mga paalala sa expiry.",
-  "setupFailed": "Huminto ang setup: %1"
+  "setupFailed": "Huminto ang setup: %1",
+  "plaintext": "Walang password ang keyring mo, kaya naka-imbak ang mga key sa disk nang walang encryption. Patakbuhin ang keys doctor para sa detalye."
 }

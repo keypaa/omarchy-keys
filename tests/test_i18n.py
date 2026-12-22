@@ -10,7 +10,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLURAL_JS = "/usr/share/omarchy/shell/Commons/Plural.js"
-KEEP = ("%1", "%2", "Ctrl+V", "Ctrl+T", "Super+Ctrl+V", "keys add -c")
+KEEP = ("%1", "%2", "Ctrl+V", "Ctrl+T", "Super+Ctrl+V", "keys add -c", "keys doctor")
 
 
 def catalogs():

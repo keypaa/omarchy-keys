@@ -15,8 +15,9 @@ import re
 import shutil
 import subprocess
 
-from . import omarchy, projectfile, skill, sysclip
+from . import atrest, omarchy, projectfile, skill, sysclip
 from .model import KeysError, VERSION, entry
+from .ui import tilde as _tilde
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLUGIN_ID = "keypaa.keys"
@@ -85,6 +86,19 @@ def check_keyring(store_factory):
         elif e["expiry"] == "soon":
             yield Finding(s, WARN, "%s expires on %s" % (e["name"], e["expires"]),
                           "Make a new key at the provider before then.")
+
+
+def check_encryption():
+    """Works from the keyring files, so it answers even when the keyring doesn't."""
+    s = "Keyring"
+    plain = atrest.plain_files()
+    for path, count in plain:
+        held = "" if not count else " (%d key%s now)" % (count, "" if count == 1 else "s")
+        yield Finding(s, WARN, atrest.describe(path) + held,
+                      "This is Omarchy's default. Don't edit or delete that file. What you can do: %s"
+                      % atrest.HELP_URL)
+    if not plain and atrest.file_format(atrest.default_file()) == "encrypted":
+        yield Finding(s, OK, "encrypted on disk with its password")
 
 
 def collection_locked(store):
@@ -295,11 +309,6 @@ def check_project(store_factory):
                       % (os.path.relpath(path), len(bindings), "" if len(bindings) == 1 else "s"))
 
 
-def _tilde(path):
-    home = os.path.expanduser("~")
-    return "~" + path[len(home):] if path == home or path.startswith(home + os.sep) else path
-
-
 def repo_root():
     try:
         top = subprocess.run(["git", "rev-parse", "--show-toplevel"], stdout=subprocess.PIPE,
@@ -313,7 +322,7 @@ def repo_root():
 
 def run_checks(store_factory):
     findings = []
-    for check in (lambda: check_keyring(store_factory), check_clipboard, check_install, check_panel,
+    for check in (lambda: check_keyring(store_factory), check_encryption, check_clipboard, check_install, check_panel,
                   lambda: check_agents(repo_root()), check_reminders, lambda: check_project(store_factory)):
         findings.extend(check())
     return findings

@@ -73,5 +73,6 @@
   "setupRunning": "Notiek iestatīšana…",
   "setupDone": "keys ir iestatīts",
   "setupDoneBody": "Termināļa logā ierakstiet keys; derīguma atgādinājumi ir ieslēgti.",
-  "setupFailed": "Iestatīšana apturēta: %1"
+  "setupFailed": "Iestatīšana apturēta: %1",
+  "plaintext": "Jūsu atslēgu saišķim nav paroles, tāpēc atslēgas diskā tiek glabātas nešifrētas. Sīkāk: keys doctor."
 }

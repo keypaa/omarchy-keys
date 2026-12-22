@@ -68,5 +68,6 @@
   "setupRunning": "Installerar…",
   "setupDone": "keys är installerat",
   "setupDoneBody": "Skriv keys i en terminal; påminnelser om utgång är på.",
-  "setupFailed": "Installationen stoppades: %1"
+  "setupFailed": "Installationen stoppades: %1",
+  "plaintext": "Din nyckelring har inget lösenord, så nycklar lagras okrypterade på disken. Kör keys doctor för detaljer."
 }

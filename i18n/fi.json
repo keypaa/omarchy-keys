@@ -68,5 +68,6 @@
   "setupRunning": "Asennetaan…",
   "setupDone": "keys on asennettu",
   "setupDoneBody": "Kirjoita keys terminaaliin; vanhenemismuistutukset ovat päällä.",
-  "setupFailed": "Asennus pysähtyi: %1"
+  "setupFailed": "Asennus pysähtyi: %1",
+  "plaintext": "Avainnipullasi ei ole salasanaa, joten avaimet tallennetaan levylle salaamattomina. Lisätietoja: keys doctor."
 }

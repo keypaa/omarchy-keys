@@ -68,5 +68,6 @@
   "setupRunning": "Inasanidi…",
   "setupDone": "keys imesanidiwa",
   "setupDoneBody": "Andika keys kwenye terminal; vikumbusho vya kuisha muda vimewashwa.",
-  "setupFailed": "Usanidi umesimama: %1"
+  "setupFailed": "Usanidi umesimama: %1",
+  "plaintext": "Keyring yako haina nenosiri, kwa hiyo funguo huhifadhiwa kwenye diski bila kusimbwa. Endesha keys doctor kwa maelezo."
 }

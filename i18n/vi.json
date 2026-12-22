@@ -63,5 +63,6 @@
   "setupRunning": "Đang thiết lập…",
   "setupDone": "Đã thiết lập keys",
   "setupDoneBody": "Gõ keys trong terminal; nhắc nhở hết hạn đã được bật.",
-  "setupFailed": "Thiết lập đã dừng: %1"
+  "setupFailed": "Thiết lập đã dừng: %1",
+  "plaintext": "Chùm khóa của bạn không có mật khẩu nên các khóa được lưu trên đĩa mà không mã hóa. Chạy keys doctor để xem chi tiết."
 }

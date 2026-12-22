@@ -15,6 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 _SANDBOX = tempfile.mkdtemp(prefix="keys-tests-")
 os.environ["XDG_STATE_HOME"] = os.path.join(_SANDBOX, "state")
 os.environ["XDG_CONFIG_HOME"] = os.path.join(_SANDBOX, "config")
+os.environ["XDG_DATA_HOME"] = os.path.join(_SANDBOX, "data")  # where the keyring files are
 sys.path.insert(0, str(ROOT))
 
 from keyslib import cli, model  # noqa: E402

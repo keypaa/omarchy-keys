@@ -10,6 +10,10 @@ An API key manager for [Omarchy](https://omarchy.org): a bar panel, a CLI
 called `keys`, and a skill for coding agents. The repo is `omarchy-keys`;
 everything inside it, the command included, is just `keys`.
 
+> **On a stock Omarchy, the keyring isn't encrypted.** Omarchy sets GNOME
+> Keyring up without a password, and a keyring without one is a readable file.
+> See [Is your keyring encrypted?](#is-your-keyring-encrypted)
+
 Most providers show an API key once, at creation. Copy it, press Ctrl+V in
 the panel (or run `keys add -c`), and `keys` saves it in GNOME Keyring,
 recognising the provider. From then on it is:
@@ -57,6 +61,7 @@ keys: HF_TOKEN, OPENROUTER_API_KEY -> python
 [Coding agents](#coding-agents) ·
 [Providers](#providers) ·
 [Where keys keeps things](#where-keys-keeps-things) ·
+[Is your keyring encrypted?](#is-your-keyring-encrypted) ·
 [Security model](#security-model) ·
 [Development](#development)
 
@@ -109,7 +114,8 @@ Then check the whole setup, and again after each Omarchy update:
 keys doctor
 ```
 
-It checks the keyring (reachable, locked or not, expired keys), the
+It checks the keyring (reachable, locked or not, encrypted on disk or not,
+expired keys), the
 clipboard tools, the parts of Omarchy keys relies on (the shell's IPC socket
 and the clipboard manager's methods it calls to clean the history), the
 install, the panel, the agent skill, the reminder timer, and the current
@@ -549,16 +555,58 @@ just without its credits.
 | Last check results | `~/.local/state/keys/checks.json` | No: names, statuses, dates |
 | Reminders already sent | `~/.local/state/keys/reminded.json` | No |
 | Reminders on or off | `~/.config/keys/config.json` | No |
+| Your yes to saving in an unencrypted keyring | `~/.local/state/keys/plaintext-accepted` | No |
 | Reminder timer | `~/.config/systemd/user/keys-remind.{service,timer}` | No |
 | A repo's key names | `.keys` at the repo root, committed | No |
 | A `.env` you asked for | where `keys env` wrote it, `0600` | Yes |
 
+## Is your keyring encrypted?
+
+```bash
+keys doctor
+```
+
+GNOME Keyring encrypts a keyring with its password. When the password is
+empty, it doesn't encrypt at all: the file is readable text, with each secret
+on a line of its own. Omarchy creates the default keyring that way
+(`install/user/default-keyring.sh`), so that logging in automatically never
+stops to ask for a password. Unless you changed it, your keys, and whatever
+other apps keep in that keyring, are in
+`~/.local/share/keyrings/Default_keyring.keyring` in plain text.
+
+`keys doctor` tells you which kind you have. `install.sh`, the panel and
+`keys add` warn you too, before a key goes in; in a terminal, `keys add` asks
+once and remembers a yes.
+
+**What still protects the file:** its permissions (only your user can read
+it), and your disk encryption, if you have it, while the computer is off.
+**What doesn't:** any program running as you can read it, a sandboxed one
+with access to your home folder included, and so can whoever gets a backup or
+a copy of your home folder.
+
+**What you can do today:**
+
+- Leave that file alone. Don't edit it, delete it, or take lines out of it:
+  the keyring service owns it, and other apps' passwords are in it.
+- Keep it out of dotfile repos and unencrypted backups. If a copy got out,
+  make new keys at the providers.
+- Set a password on it, in Seahorse (Passwords and Keys): right-click the
+  keyring, Change Password. GNOME Keyring then encrypts the file in place.
+  The cost: if Omarchy logs you in automatically, the keyring stays locked
+  until you type that password, once per session, for every app that uses it.
+
+`keys` can't do this for you yet. The options are in the
+[roadmap](ROADMAP.md#to-decide-encrypted-at-rest).
+
 ## Security model
 
-- **At rest**, secrets are only in GNOME Keyring, encrypted with your login
-  password. Item attributes (name, provider, projects, variable, dates, the
-  masked hint) are not secret, so `list`, `edit`, completion and the panel
-  never decrypt anything.
+- **At rest**, secrets are only in GNOME Keyring, which encrypts them if your
+  keyring has a password. **Omarchy's default keyring has none, so there they
+  are plain text on disk**: see
+  [Is your keyring encrypted?](#is-your-keyring-encrypted). Item attributes
+  (name, provider, projects, variable, dates, the masked hint) are not
+  treated as secret, so `list`, `edit`, completion and the panel never read
+  one.
 - **In transit**, a secret moves through pipes or exec's environment, never
   argv (which any user can read in `ps`). No command prints one.
 - **On the clipboard**, copies are marked sensitive (`wl-copy --sensitive`),
@@ -613,7 +661,8 @@ keyslib/              the CLI. cli (arguments and dispatch) calls the commands
                       (run, env, vars, projects, init), cmd_health (check,
                       remind), cmd_import (import), cmd_scan (scan) and
                       cmd_tools (skill, doctor). Under them:
-                      model, store (libsecret), clipboard, sysclip, omarchy
+                      model, store (libsecret), atrest (is the keyring
+                      encrypted), clipboard, sysclip, omarchy
                       (shell IPC), inject, dotenv, gitguard, projectfile,
                       detect, check (the only network code), remind, scan,
                       skill, doctor

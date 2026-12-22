@@ -68,5 +68,6 @@
   "setupRunning": "Seadistamine…",
   "setupDone": "keys on seadistatud",
   "setupDoneBody": "Kirjuta terminalis keys; aegumise meeldetuletused on sisse lülitatud.",
-  "setupFailed": "Seadistamine peatus: %1"
+  "setupFailed": "Seadistamine peatus: %1",
+  "plaintext": "Sinu võtmehoidlal pole parooli, seega salvestatakse võtmed kettale krüptimata. Üksikasjad: keys doctor."
 }

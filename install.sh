@@ -142,6 +142,12 @@ install() {
     *) note "$BIN_DIR isn't on your PATH" ;;
   esac
   echo
+  local unencrypted
+  unencrypted=$("$REPO/bin/keys" _atrest 2>/dev/null || true)
+  if [[ -n $unencrypted ]]; then
+    note "$unencrypted"
+    echo
+  fi
   printf '%sDone.%s keys %s\n' "$bold" "$reset" "$("$REPO/bin/keys" --version | cut -d' ' -f2)"
   if command -v omarchy >/dev/null && ((IN_PLUGINS)); then
     cat <<'EOF'

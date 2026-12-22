@@ -73,5 +73,6 @@
   "setupRunning": "Prebieha nastavenie…",
   "setupDone": "keys je nastavený",
   "setupDoneBody": "Napíšte keys do terminálu; pripomienky expirácie sú zapnuté.",
-  "setupFailed": "Nastavenie sa zastavilo: %1"
+  "setupFailed": "Nastavenie sa zastavilo: %1",
+  "plaintext": "Vaša kľúčenka nemá heslo, takže sa kľúče ukladajú na disk nešifrované. Podrobnosti: keys doctor."
 }

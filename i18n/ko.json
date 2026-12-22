@@ -63,5 +63,6 @@
   "setupRunning": "설정 중…",
   "setupDone": "keys 설정이 완료되었습니다",
   "setupDoneBody": "터미널에서 keys를 입력하세요. 만료 알림이 켜져 있습니다.",
-  "setupFailed": "설정이 중단됨: %1"
+  "setupFailed": "설정이 중단됨: %1",
+  "plaintext": "키링에 비밀번호가 없어 키가 암호화되지 않은 채 디스크에 저장됩니다. 자세한 내용은 keys doctor를 실행하세요."
 }

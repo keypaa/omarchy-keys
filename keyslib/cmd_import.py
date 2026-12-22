@@ -16,7 +16,7 @@ import os
 import re
 import sys
 
-from . import detect, dotenv, gitguard, projectfile
+from . import atrest, detect, dotenv, gitguard, projectfile
 from .cmd_projects import add_to_keys_file
 from .model import (KeysError, PROVIDER_NAMES, PROVIDER_VARS, default_var, display_provider, format_projects,
                     mask, parse_projects, reserved_var)
@@ -199,6 +199,8 @@ def cmd_import(store, args):
         return 0
 
     if new:
+        if not atrest.warn_before_saving():
+            return 1
         if not args.yes:
             answer = confirm("Save %d key%s to GNOME Keyring?" % (len(new), "" if len(new) == 1 else "s"))
             if answer is None:

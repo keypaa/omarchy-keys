@@ -6,7 +6,7 @@ import json
 import os
 import sys
 
-from . import clipboard, detect, sysclip
+from . import atrest, clipboard, detect, sysclip
 from .model import (KeysError, case_twin, display_provider, entry, format_projects, mask, parse_projects, validate_date, validate_name,
                     validate_provider, validate_var)
 from .ui import say, warn
@@ -42,6 +42,9 @@ def cmd_add(store, args):
     var = validate_var(args.var) if args.var else ""
     expires = validate_date(args.expires) if args.expires is not None else ""
 
+    # The panel (the one caller of --expect-hint) shows this warning itself.
+    if not args.expect_hint and not atrest.warn_before_saving():
+        return 1
     secret = sysclip.read() if args.from_clipboard else read_secret()
     if args.from_clipboard and not detect.looks_like_key(secret):
         raise KeysError("the clipboard doesn't look like an API key (one word, 16 to 512 characters)")

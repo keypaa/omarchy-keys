@@ -68,5 +68,6 @@
   "setupRunning": "Setting up…",
   "setupDone": "keys is set up",
   "setupDoneBody": "Type keys in a terminal; expiry reminders are on.",
-  "setupFailed": "Setup stopped: %1"
+  "setupFailed": "Setup stopped: %1",
+  "plaintext": "Your keyring has no password, so keys are stored unencrypted on disk. Run keys doctor for details."
 }

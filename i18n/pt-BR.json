@@ -73,5 +73,6 @@
   "setupRunning": "Configurando…",
   "setupDone": "keys está configurado",
   "setupDoneBody": "Digite keys em um terminal; os lembretes de expiração estão ativados.",
-  "setupFailed": "Configuração interrompida: %1"
+  "setupFailed": "Configuração interrompida: %1",
+  "plaintext": "Seu chaveiro não tem senha, então as chaves ficam sem criptografia no disco. Detalhes com keys doctor."
 }

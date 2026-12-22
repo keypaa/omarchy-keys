@@ -111,6 +111,13 @@ function parseInstalled(text) {
   return data && typeof data === "object" && typeof data.installed === "boolean" ? data.installed : null
 }
 
+// The same answer's other half: true only when the keyring is stored unencrypted.
+function parsePlaintext(text) {
+  var data
+  try { data = JSON.parse(String(text || "")) } catch (e) { return false }
+  return !!data && typeof data === "object" && data.plaintext === true
+}
+
 // install.sh's first failed check ("  ✗ wl-clipboard: sudo pacman -S …"),
 // as plain text, for the panel to show.
 function setupProblem(output) {
@@ -303,5 +310,5 @@ if (typeof module !== "undefined") {
                      parseCheck: parseCheck, parseCheckResult: parseCheckResult, daysLeft: daysLeft,
                      attention: attention, summary: summary, byAttention: byAttention,
                      parseRemindStatus: parseRemindStatus, barMark: barMark,
-                     parseInstalled: parseInstalled, setupProblem: setupProblem }
+                     parseInstalled: parseInstalled, parsePlaintext: parsePlaintext, setupProblem: setupProblem }
 }

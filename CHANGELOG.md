@@ -4,6 +4,19 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- **Omarchy's default keyring isn't encrypted, and `keys` now says so.**
+  Omarchy creates it without a password, and GNOME Keyring stores such a
+  keyring as readable text, secrets included. The README said keys were
+  encrypted with your login password; on a stock Omarchy that was wrong.
+  `keys doctor`, `install.sh`, the panel (at setup and when adding a key),
+  `keys add` and `keys import` now warn. In a terminal, `keys add` asks once
+  before saving there. It's told from the file's header, and no value is ever
+  shown.
+
 ## [3.6.0] - 2026-12-13
 
 ### Added

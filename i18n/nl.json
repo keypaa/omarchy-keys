@@ -68,5 +68,6 @@
   "setupRunning": "Bezig met instellen…",
   "setupDone": "keys is ingesteld",
   "setupDoneBody": "Typ keys in een terminal; vervaldatumherinneringen staan aan.",
-  "setupFailed": "Instellen gestopt: %1"
+  "setupFailed": "Instellen gestopt: %1",
+  "plaintext": "Je sleutelbos heeft geen wachtwoord, dus sleutels staan onversleuteld op de schijf. Details met keys doctor."
 }

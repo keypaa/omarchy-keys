@@ -83,6 +83,10 @@ Panel {
   // null until `keys _installed` answers.
   property var installed: null
   property bool settingUp: false
+  // The keyring has no password, so what's saved in it is readable on disk
+  // (Omarchy's default). Said before a key goes in: at setup, while the
+  // keyring holds none, and each time one is added. `keys doctor` has the rest.
+  property bool plaintext: false
   readonly property string installScript: Model.localPath(Qt.resolvedUrl("install.sh"))
   readonly property string heroMeta: adding ? strings.t("addTitle")
     : attentionText !== "" ? attentionText : phrases[phraseIndex % phrases.length]
@@ -363,7 +367,10 @@ Panel {
     command: [root.keysBin, "_installed"]
     stdout: StdioCollector {
       waitForEnd: true
-      onStreamFinished: root.installed = Model.parseInstalled(text)
+      onStreamFinished: {
+        root.installed = Model.parseInstalled(text)
+        root.plaintext = Model.parsePlaintext(text)
+      }
     }
   }
 
@@ -387,8 +394,10 @@ Panel {
       if (!outDone || !exited) return
       root.settingUp = false
       if (exitCode === 0) {
-        Quickshell.execDetached(["omarchy-notification-send", "--transient", "-g", "\u{F0306}",
-          strings.t("setupDone"), strings.t("setupDoneBody")])
+        // The warning stays until it's read; the plain "done" doesn't need to.
+        Quickshell.execDetached(["omarchy-notification-send"].concat(root.plaintext ? [] : ["--transient"]).concat([
+          "-g", "\u{F0306}", strings.t("setupDone"),
+          root.plaintext ? strings.t("plaintext") : strings.t("setupDoneBody")]))
       } else {
         root.errorText = strings.t("setupFailed").arg(Model.setupProblem(setupOut.text) || "exit " + exitCode)
       }
@@ -768,6 +777,16 @@ Panel {
           color: root.foreground
           font.pixelSize: Style.font.bodySmall
           text: strings.t("emptyCommand")
+        }
+
+        PlainText {
+          width: parent.width
+          visible: root.plaintext && (root.adding || root.installed === false
+            || (root.loaded && root.entries.length === 0))
+          text: strings.t("plaintext")
+          color: Commons.Color.warning
+          font.pixelSize: Style.font.caption
+          wrapMode: Text.Wrap
         }
 
         // While saving: what Enter does, and what happens to the clipboard.
