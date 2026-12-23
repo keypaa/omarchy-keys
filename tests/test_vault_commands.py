@@ -190,7 +190,7 @@ class VaultStoreTest(unittest.TestCase):
         age()
         self.ok("list")  # what the panel does by itself: not a use
         self.ok("vars")
-        self.ok("doctor")
+        run(self.store, "doctor")  # it may find something wrong here, such as no wl-clipboard
         self.assertLess(session.locks_in(self.path, 7200), 3601)
         for argv, typed in ((["edit", "main", "--add-project", "x"], ""), (["add", "main", "--force"], SECRET + "\n"),
                             (["run", "x", "--", "true"], "")):
