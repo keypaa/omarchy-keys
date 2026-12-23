@@ -88,7 +88,8 @@ before the vault is made or its password changed, so an error can't lose it.
 3. **The store**: `VaultStore`, with the methods `KeyringStore` has, and
    tests of its own that run the commands on it.
 4. **Opt-in release**: `keys encrypt --vault`. GNOME Keyring stays the default.
-   Someone other than its author reviews the format first.
+   Shipped in v3.9.0, marked as not reviewed outside yet. The review was meant
+   to come first; it now has to come before step 5.
 5. **Default**, once it has held real keys for a while. GNOME Keyring stays
    supported where libsodium is missing.
 6. **Other apps**, separately: they'd need a full Secret Service. Chromium

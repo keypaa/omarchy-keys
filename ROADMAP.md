@@ -206,19 +206,19 @@ it when Omarchy logs you in by itself.
 Omarchy's own look for the keyring's password, instead of GNOME's gray window,
 for unlocking and for choosing one.
 
-## Next: a keyring of our own
+### v3.9.0: a vault of our own (shipped)
 
-Built, not released: an encrypted file for your keys only, without GNOME Keyring. The design, its
-risks and steps: [docs/vault-plan.md](docs/vault-plan.md).
+- **`keys encrypt --vault`**: an encrypted file for your keys only, without
+  GNOME Keyring, as a choice. With `lock`, `password`, `repair`, a recovery
+  code, and the way back. The design, its risks and steps:
+  [docs/vault-plan.md](docs/vault-plan.md).
+- **A review of the whole app**: hostile repos, lost keys, leaks, the panel,
+  and what to do when a password is forgotten.
 
-## Maybe: unlocked by the TPM
+## Next: the vault, reviewed
 
-The `keys encrypt` keyring, its password sealed by
-the computer's TPM (`systemd-creds`), so there's no prompt at all. It would
-still protect a stolen file or backup. Against it: a program running as you
-could ask for the unsealing too, a firmware or board change needs a recovery
-password, and unlocking without a prompt relies on a GNOME Keyring interface
-that is explicitly unsupported.
+Someone other than its author reads the format before it's the default for
+anyone. Until then it stays a choice, marked as new.
 
 ## Next: masked output
 

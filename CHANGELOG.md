@@ -4,7 +4,11 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [3.9.0] - 2026-12-24
+
+**Update if you use `keys scan`, `keys env` or `keys import --move`**: a repo
+made for it could run a command on your computer, and a key could be lost. See
+Security and Fixed.
 
 ### Added
 
@@ -45,7 +49,7 @@ All notable changes to `keys`. The format follows
   the list changed at that moment.
 - Unplugging the monitor that shows the password window left it open, unseen.
 - Values over several lines in a `.env` were cut by `keys env`.
-- `.keys` files are read back before they're written: `xai-2` was refused.
+- A `.keys` file couldn't use a key named like `xai-2`.
 - `keys scan` skipped a shell history over 1 MB without saying so.
 - A key replaced while `keys check` ran got the old one's result.
 - A `keys` that hangs no longer freezes the panel.
@@ -612,6 +616,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[3.9.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.9.0
 [3.8.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.8.0
 [3.7.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.7.0
 [3.6.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.6.0
