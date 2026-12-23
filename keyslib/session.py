@@ -22,6 +22,7 @@ import time
 
 from .model import KeysError
 
+PROCESS_KEYRING = -2         # KEY_SPEC_PROCESS_KEYRING: gone with this process
 USER_KEYRING = -4            # KEY_SPEC_USER_KEYRING
 # Everything for this user's processes, nothing for others: a systemd service
 # doesn't "possess" what a terminal put there.
@@ -48,7 +49,8 @@ def _keyutils():
         _lib.keyctl_set_timeout.argtypes = [serial, ctypes.c_uint]
         _lib.keyctl_revoke.argtypes = [serial]
         _lib.keyctl_unlink.argtypes = [serial, serial]
-        for name in ("search", "read", "setperm", "set_timeout", "revoke", "unlink"):
+        _lib.keyctl_link.argtypes = [serial, serial]
+        for name in ("search", "read", "setperm", "set_timeout", "revoke", "unlink", "link"):
             getattr(_lib, "keyctl_" + name).restype = ctypes.c_long
     return _lib
 
@@ -111,6 +113,9 @@ def _save(name, file, key, after):
             f.write(half)
     except OSError as e:
         raise KeysError("can't keep the vault unlocked: %s" % e.strerror) from None
+    # Some services start without the user's keyring among theirs; then the
+    # kernel lets them add a key, but not say who may use it.
+    lib.keyctl_link(USER_KEYRING, PROCESS_KEYRING)
     kept = lib.add_key(b"user", name, _xor(key, half), SIZE, USER_KEYRING)
     if kept < 0 or lib.keyctl_setperm(kept, PERMISSIONS) < 0 or lib.keyctl_set_timeout(kept, after) < 0:
         why = os.strerror(ctypes.get_errno())

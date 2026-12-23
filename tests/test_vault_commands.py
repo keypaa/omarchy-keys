@@ -155,6 +155,13 @@ class VaultStoreTest(unittest.TestCase):
         self.assertIn("keys repair", run(self.store, "list").err)
         self.assertEqual(self.asked, [])
 
+    def test_from_a_service_without_the_users_keyring(self):
+        code = ("import sys; sys.path.insert(0, %r)\nfrom keyslib import session\n"
+                "assert session._keyutils().keyctl_join_session_keyring(None) > 0\n"
+                "session.save(%r, b'k' * 32)" % (str(integration.ROOT), self.path))
+        subprocess.run([sys.executable, "-c", code], check=True)
+        self.assertEqual(session.load(self.path), b"k" * 32)
+
     def test_the_kernel_forgets_it(self):
         session.save(self.path, self.key, 1)
         self.assertEqual(session.load(self.path), self.key)
