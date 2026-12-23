@@ -195,7 +195,8 @@ files, shell history, config files and scripts.
 Omarchy's default keyring has no password, so GNOME Keyring keeps it as
 readable text. `keys encrypt` moves the keys into a keyring of their own,
 “API keys”, with a password typed once per session (`keys unlock`, or the
-panel). Other apps aren't affected.
+panel). Other apps aren't affected. The bar shows a lock until then, and an
+agent that needs a key asks through a notification.
 
 Chosen over a password on the default keyring, which makes every app wait for
 it when Omarchy logs you in by itself.

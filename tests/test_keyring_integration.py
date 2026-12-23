@@ -11,6 +11,7 @@ import json
 import os
 import pty
 import select
+import resource
 import shutil
 import subprocess
 import sys
@@ -133,6 +134,22 @@ class IntegrationTest(unittest.TestCase):
         self.env = {"PATH": os.environ["PATH"], "HOME": self.home, "XDG_RUNTIME_DIR": self.runtime,
                     "DBUS_SESSION_BUS_ADDRESS": self.address, "LANG": "C.UTF-8"}
         self.daemon = None
+        # Stands in for Omarchy's: writes down what it was asked to show.
+        stubs = os.path.join(self.tmp, "bin")
+        os.mkdir(stubs)
+        self.sent = os.path.join(self.tmp, "sent")
+        stub = os.path.join(stubs, "omarchy-notification-send")
+        with open(stub, "w") as f:
+            f.write('#!/bin/sh\nprintf "%%s|" "$@" >> %s\necho >> %s\n' % (self.sent, self.sent))
+        os.chmod(stub, 0o755)
+        self.env["PATH"] = stubs + os.pathsep + self.env["PATH"]
+
+    def notifications(self):
+        try:
+            with open(self.sent, encoding="utf-8") as f:
+                return f.read().count("--exec")
+        except FileNotFoundError:
+            return 0
 
     @staticmethod
     def end(process):
@@ -173,7 +190,10 @@ class IntegrationTest(unittest.TestCase):
         # The daemon itself aborts now and then while starting (about 1 in 30
         # with 51.1), before keys has any part in it: start it again, visibly.
         for attempt in range(3):
+            # The core limit keeps that off the desktop: 1 tells the kernel
+            # not to report it (0 still would).
             self.daemon = subprocess.Popen(argv + (["--unlock"] if password else []), env=self.env, text=True,
+                                           preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_CORE, (1, 1)),
                                            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             with contextlib.suppress(BrokenPipeError):
                 self.daemon.stdin.write(password or "")
@@ -382,11 +402,23 @@ class IntegrationTest(unittest.TestCase):
                                                          stdin=FAKE + "\n", code=1).stderr)
         self.assertIn("locked until you use a key", self.keys("doctor", code=self.doctor_code()).stdout)
         self.assertIn("no expiry date was checked", self.keys("remind", "now").stderr)
+        # An agent is told to wait and the user is asked, once; no window opens.
+        self.assertEqual(self.notifications(), 1)
+        with self.password_window() as asked:
+            for argv in (["vars"], ["run", "--key", "main", "--", "true"]):
+                self.assertIn("a notification asks the user", self.keys(*argv, code=1).stderr)
+        self.assertEqual((asked, self.notifications()), ([], 1))
+        with open(self.sent, encoding="utf-8") as f:
+            self.assertIn("--exec|%s|unlock|" % (ROOT / "bin" / "keys"), f.read())
+        mark = os.path.join(self.runtime, "keys-unlocked")  # what the panel watches
         with self.password_window("-"):
             self.assertIn("the keyring is locked", self.keys("unlock", code=1).stderr)
+        self.assertFalse(os.path.exists(mark))
         with self.password_window("wrong", PASSWORD) as asked:
             self.assertIn("Unlocked: 2 keys", self.keys("unlock").stdout)
         self.assertEqual(len(asked), 2)
+        self.assertTrue(os.path.exists(mark))
+        self.assertFalse(os.path.exists(os.path.join(self.runtime, "keys-asked")))
         self.assert_moved()
 
     def test_encrypt_cancelled_or_with_a_blank_password(self):

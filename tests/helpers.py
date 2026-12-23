@@ -16,9 +16,24 @@ _SANDBOX = tempfile.mkdtemp(prefix="keys-tests-")
 os.environ["XDG_STATE_HOME"] = os.path.join(_SANDBOX, "state")
 os.environ["XDG_CONFIG_HOME"] = os.path.join(_SANDBOX, "config")
 os.environ["XDG_DATA_HOME"] = os.path.join(_SANDBOX, "data")  # where the keyring files are
+os.environ["XDG_RUNTIME_DIR"] = os.path.join(_SANDBOX, "run")
+os.mkdir(os.environ["XDG_RUNTIME_DIR"], 0o700)
+for _name in ("AI_AGENT", "CLAUDECODE", "CODEX_THREAD_ID", "CURSOR_AGENT", "GEMINI_CLI", "OPENCODE"):
+    os.environ.pop(_name, None)  # the tests may be run by one
 sys.path.insert(0, str(ROOT))
 
-from keyslib import cli, model  # noqa: E402
+from keyslib import cli, model, nudge  # noqa: E402
+
+# Never a notification on the real desktop: what would be sent lands here.
+NOTIFIED = []
+
+
+def _notified(title, body, **options):
+    NOTIFIED.append((title, body, options))
+    return True
+
+
+nudge.ask.__defaults__ = (_notified,)
 
 SECRET = "sk-or-v1-0123456789abcdefa3f2"
 

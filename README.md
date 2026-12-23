@@ -569,6 +569,7 @@ just without its credits.
 | Keys | GNOME Keyring (its “API keys” keyring after `keys encrypt`, the default one before), one item per key, schema `dev.keypaa.keys`; Seahorse shows them as "API key: NAME (Provider)" | The item's secret; its attributes are metadata only |
 | Last check results | `~/.local/state/keys/checks.json` | No: names, statuses, dates |
 | Reminders already sent | `~/.local/state/keys/reminded.json` | No |
+| Whether you've been asked to unlock, and have | `$XDG_RUNTIME_DIR/keys-asked`, `keys-unlocked`, empty files gone at logout | No |
 | Reminders on or off | `~/.config/keys/config.json` | No |
 | Your yes to saving in an unencrypted keyring | `~/.local/state/keys/plaintext-accepted` | No |
 | Reminder timer | `~/.config/systemd/user/keys-remind.{service,timer}` | No |
@@ -628,12 +629,16 @@ the keyring service owns it, and other apps' passwords are in it.
 
 ### When the keyring is locked
 
-`keys` says so rather than showing an empty list. Type the password from:
+The bar icon is a lock instead of a key, and `keys` says so rather than showing
+an empty list. Type the password from:
 
 - **the panel**: press Enter on **Unlock your keys**;
 - **a terminal**: `keys unlock`, or just use a key and it asks.
 
-Scripts, agents and timers get an error instead of a surprise window. Expiry
+A script or an agent that needs a key can't open the password window. It gets
+an error telling it to wait, and you get a notification: click it to type the
+password. There's at most one every ten minutes, however often it retries. If
+you weren't expecting it, ignore it: nothing was given. Expiry
 reminders and the bar mark wait until you've unlocked it.
 
 ## Security model

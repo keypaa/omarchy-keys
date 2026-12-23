@@ -13,6 +13,7 @@ import hmac
 import sys
 
 from .model import ATTRS, KeyringError, KeyringLocked, KeysError, item_label
+from .nudge import by_agent
 from .ui import warn
 
 SCHEMA_NAME = "dev.keypaa.keys"
@@ -67,10 +68,12 @@ class KeyringStore:
     and in the desktop's default keyring until then. While a move between the
     two is unfinished a key can be in both; the encrypted copy is the one used."""
 
+    on_unlock = None  # called when the user has just typed the password
+
     def __init__(self, prompt=None):
         """`prompt`: whether a locked keyring may ask for its password. By
         default only in a terminal, never for the panel, a timer or an agent."""
-        self.prompt = sys.stdin.isatty() and sys.stderr.isatty() if prompt is None else prompt
+        self.prompt = sys.stdin.isatty() and sys.stderr.isatty() and not by_agent() if prompt is None else prompt
         try:
             import gi
             gi.require_version("Secret", "1")
@@ -150,6 +153,8 @@ class KeyringStore:
                 service.load_collections_sync(None)
                 service.unlock_sync([c for c in service.get_collections() if c.get_object_path() == path], None)
             if self._opened(path):
+                if self.on_unlock:
+                    self.on_unlock()
                 return
         raise KeyringLocked()
 

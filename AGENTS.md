@@ -21,6 +21,7 @@ does for users is in [README.md](README.md).
 | `keyslib/store.py` | GNOME Keyring through libsecret; the only code that reads a secret |
 | `keyslib/atrest.py` | Is the keyring encrypted on disk? From the keyring files' headers, never their values |
 | `keyslib/check.py` | Provider endpoints; the only network code |
+| `keyslib/nudge.py` | Locked keyring: the notification asking the user, the file that tells the panel it opened |
 | `keyslib/remind.py` | Expiry reminders and their systemd user timer |
 | `keyslib/clipboard.py`, `sysclip.py`, `omarchy.py` | Clipboard holder, clipboard reads, Omarchy history cleanup over the shell's IPC socket |
 | `keyslib/inject.py`, `dotenv.py`, `projectfile.py`, `gitguard.py` | `run` environment, `.env` reading and merging, `.keys` parsing, git checks |

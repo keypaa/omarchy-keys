@@ -1,0 +1,80 @@
+"""When the keyring is locked: ask the user, and tell the panel once it's open.
+
+A program that isn't in a terminal (an agent, a script) never opens the
+password window: it gets an error, and the user gets a notification that opens
+the window when clicked. At most one per TIMES_OUT, however often it retries.
+
+Both are empty files in the session's runtime folder, gone at logout:
+keys-asked (a notification was sent) and keys-unlocked (the panel watches it,
+to turn its lock back into a key).
+"""
+
+import os
+import time
+
+from .remind import notify
+
+# The commands a program uses keys with. The rest are the user's own, or run
+# by a timer, and an error is enough.
+COMMANDS = {"run", "env", "list", "ls", "vars", "projects", "check"}
+TIMES_OUT = 10 * 60
+# Set by coding agents in the commands they run, some of them in a pseudo-
+# terminal, which would pass for the user's.
+AGENTS = ("AI_AGENT", "CLAUDECODE", "CODEX_THREAD_ID", "CURSOR_AGENT", "GEMINI_CLI", "OPENCODE")
+# Set by Panel.qml, which shows the lock itself.
+PANEL = "KEYS_PANEL"
+GLYPH = "\U000F033E"  # md-lock
+
+
+def _path(name):
+    folder = os.environ.get("XDG_RUNTIME_DIR")
+    return os.path.join(folder, name) if folder else None
+
+
+def _touch(path):
+    try:
+        os.close(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600))
+        os.utime(path)
+        return True
+    except OSError:
+        return False
+
+
+def by_agent():
+    return any(os.environ.get(name) for name in AGENTS)
+
+
+def ask(command, launcher, send=notify):
+    """Notify the user that `command` met a locked keyring. Whether they've
+    been asked, now or in the last few minutes."""
+    if command not in COMMANDS or os.environ.get(PANEL):
+        return False
+    path = _path("keys-asked")
+    if path is None:
+        return False
+    try:
+        if 0 <= time.time() - os.stat(path).st_mtime < TIMES_OUT:
+            return True
+    except OSError:
+        pass
+    # Marked first: if that fails, a retrying script would notify every time.
+    if not _touch(path):
+        return False
+    if send("A program needs your API keys", "`keys %s` stopped: the keyring is locked.\nClick to unlock it, "
+            "or ignore this if you didn't expect it." % command, glyph=GLYPH, sticky=True,
+            command=[launcher, "unlock"]):
+        return True
+    os.unlink(path)
+    return False
+
+
+def unlocked():
+    """The user just typed the password."""
+    asked, mark = _path("keys-asked"), _path("keys-unlocked")
+    if mark is None:
+        return
+    try:
+        os.unlink(asked)
+    except OSError:
+        pass
+    _touch(mark)

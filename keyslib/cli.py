@@ -11,15 +11,15 @@ import json
 import re
 import sys
 
-from . import clipboard
+from . import clipboard, nudge
 from .cmd_keys import DEFAULT_TIMEOUT, cmd_add, cmd_list, cmd_rm, cmd_copy, cmd_edit, sniff
 from .cmd_projects import cmd_run, cmd_env, cmd_vars, cmd_projects, cmd_init
 from .cmd_tools import cmd_skill, cmd_doctor
-from .cmd_health import cmd_check, cmd_remind
+from .cmd_health import LAUNCHER, cmd_check, cmd_remind
 from .cmd_import import cmd_import
 from .cmd_scan import cmd_scan
 from .cmd_encrypt import cmd_encrypt, cmd_unlock
-from .model import KeysError, PROVIDER_NAMES, VERSION, entry, validate_name  # noqa: F401 (validate_name: re-exported)
+from .model import KeyringLocked, KeysError, PROVIDER_NAMES, VERSION, entry, validate_name  # noqa: F401 (validate_name: re-exported)
 from .ui import warn
 
 
@@ -265,9 +265,16 @@ def main(argv=None, store=None):
         if store is None and handler is not cmd_doctor:
             from .store import KeyringStore
             store = KeyringStore()
+            store.on_unlock = nudge.unlocked
         code = handler(store, args)
         if isinstance(code, int):
             return code
+    except KeyringLocked as e:
+        warn(str(e))
+        if not getattr(store, "prompt", True) and nudge.ask(args.cmd, LAUNCHER):
+            warn("a notification asks the user to unlock it. Only they can: "
+                 "if you're a program or an agent, wait for them, then try again")
+        return 1
     except KeysError as e:
         warn(str(e))
         return 1

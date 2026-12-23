@@ -14,7 +14,11 @@ All notable changes to `keys`. The format follows
   carries on when run again. Other apps' passwords aren't touched. A blank
   password is refused.
 - **`keys unlock`**, and **Unlock your keys** in the panel, open that keyring,
-  once per session.
+  once per session. The bar icon is a lock until then.
+- **A script or an agent that meets the locked keyring** gets an error telling
+  it to wait, and you get a notification that opens the password window when
+  you click it. The window never opens by itself, not even for an agent running
+  in a pseudo-terminal.
 
 ### Security
 

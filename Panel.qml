@@ -170,6 +170,16 @@ Panel {
     }
   }
 
+  // Touched by `keys` when the password was typed, in a terminal or from a
+  // notification, so the lock turns back into a key at once. A file, as every
+  // monitor's bar has its own copy of this widget and all of them see it.
+  FileView {
+    path: Quickshell.env("XDG_RUNTIME_DIR") ? Quickshell.env("XDG_RUNTIME_DIR") + "/keys-unlocked" : ""
+    watchChanges: true
+    printErrors: false
+    onFileChanged: { reload(); root.refresh() }
+  }
+
   // Closed first: the panel holds the keyboard, which the password window needs.
   function unlock() {
     if (unlockProc.running) return
@@ -255,6 +265,7 @@ Panel {
   Process {
     id: listProc
     command: [root.keysBin, "list", "--json"]
+    environment: ({ KEYS_PANEL: "1" })  // it shows the lock: no notification
     property int exitCode: -1
     property bool outDone: false
     property bool errDone: false
@@ -492,9 +503,10 @@ Panel {
     anchors.fill: parent
     bar: root.bar
     // md-key, or md-key-alert while a key needs replacing.
-    text: root.marked ? "\u{F1983}" : "\u{F0306}"
-    active: root.marked
-    tooltipText: root.opened ? "" : root.marked ? strings.t("tooltip") + " · " + root.attentionText : strings.t("tooltip")
+    // md-lock while the keyring wants its password: no key can be used yet.
+    text: root.locked ? "\u{F033E}" : root.marked ? "\u{F1983}" : "\u{F0306}"
+    active: root.marked && !root.locked
+    tooltipText: root.opened ? "" : root.locked ? strings.t("unlockTitle") : root.marked ? strings.t("tooltip") + " · " + root.attentionText : strings.t("tooltip")
     onPressed: function(mouseButton) { root.toggle() }
   }
 

@@ -126,10 +126,13 @@ def message(e, s, days):
     return title, body + "\nTurn reminders off: keys remind off"
 
 
-def notify(title, body, run=None):
-    """Send a desktop notification; False when there's no way to."""
+def notify(title, body, run=None, glyph=GLYPH, sticky=False, command=()):
+    """Send a desktop notification; False when there's no way to. On Omarchy,
+    `sticky` keeps it until it's closed and clicking it runs `command`."""
     if shutil.which("omarchy-notification-send"):
-        argv = ["omarchy-notification-send", "-g", GLYPH, title, body]
+        argv = ["omarchy-notification-send", "-g", glyph] + ["--sticky"] * sticky + [title, body]
+        if command:
+            argv += ["--exec", *command]
     elif shutil.which("notify-send"):
         argv = ["notify-send", "--app-name=keys", title, body]
     else:
