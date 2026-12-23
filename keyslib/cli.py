@@ -272,7 +272,7 @@ def main(argv=None, store=None):
     except KeyringLocked as e:
         warn(str(e))
         if not getattr(store, "prompt", True) and nudge.ask(args.cmd, LAUNCHER):
-            warn("a notification asks the user to unlock it. Only they can: "
+            warn("the user has just been asked to unlock it, with a notification. Only they can: "
                  "if you're a program or an agent, wait for them, then try again")
         return 1
     except KeysError as e:

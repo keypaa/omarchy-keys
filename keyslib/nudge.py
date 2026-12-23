@@ -2,7 +2,8 @@
 
 A program that isn't in a terminal (an agent, a script) never opens the
 password window: it gets an error, and the user gets a notification that opens
-the window when clicked. At most one per TIMES_OUT, however often it retries.
+the window when clicked. It stays for SECONDS and there's none within SECONDS
+of the last, so however often the program retries, one is on screen at most.
 
 Both are empty files in the session's runtime folder, gone at logout:
 keys-asked (a notification was sent) and keys-unlocked (the panel watches it,
@@ -17,7 +18,7 @@ from .remind import notify
 # The commands a program uses keys with. The rest are the user's own, or run
 # by a timer, and an error is enough.
 COMMANDS = {"run", "env", "list", "ls", "vars", "projects", "check"}
-TIMES_OUT = 10 * 60
+SECONDS = 30  # the longest Omarchy shows one that closes by itself
 # Set by coding agents in the commands they run, some of them in a pseudo-
 # terminal, which would pass for the user's.
 AGENTS = ("AI_AGENT", "CLAUDECODE", "CODEX_THREAD_ID", "CURSOR_AGENT", "GEMINI_CLI", "OPENCODE")
@@ -46,14 +47,14 @@ def by_agent():
 
 def ask(command, launcher, send=notify):
     """Notify the user that `command` met a locked keyring. Whether they've
-    been asked, now or in the last few minutes."""
+    been asked, now or in the last SECONDS."""
     if command not in COMMANDS or os.environ.get(PANEL):
         return False
     path = _path("keys-asked")
     if path is None:
         return False
     try:
-        if 0 <= time.time() - os.stat(path).st_mtime < TIMES_OUT:
+        if 0 <= time.time() - os.stat(path).st_mtime < SECONDS:
             return True
     except OSError:
         pass
@@ -62,7 +63,7 @@ def ask(command, launcher, send=notify):
         return False
     # Omarchy shows two lines of about 45 characters, and cuts the rest.
     if send("A program needs your API keys", "`keys %s` stopped. Click to unlock,\n"
-            "or ignore this if you didn't expect it." % command, glyph=GLYPH, sticky=True,
+            "or ignore this if you didn't expect it." % command, glyph=GLYPH, seconds=SECONDS,
             command=[launcher, "unlock"]):
         return True
     os.unlink(path)

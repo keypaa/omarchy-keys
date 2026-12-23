@@ -406,7 +406,7 @@ class IntegrationTest(unittest.TestCase):
         self.assertEqual(self.notifications(), 1)
         with self.password_window() as asked:
             for argv in (["vars"], ["run", "--key", "main", "--", "true"]):
-                self.assertIn("a notification asks the user", self.keys(*argv, code=1).stderr)
+                self.assertIn("the user has just been asked", self.keys(*argv, code=1).stderr)
         self.assertEqual((asked, self.notifications()), ([], 1))
         with open(self.sent, encoding="utf-8") as f:
             self.assertIn("--exec|%s|unlock|" % (ROOT / "bin" / "keys"), f.read())

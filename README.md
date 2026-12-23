@@ -637,7 +637,7 @@ an empty list. Type the password from:
 
 A script or an agent that needs a key can't open the password window. It gets
 an error telling it to wait, and you get a notification: click it to type the
-password. There's at most one every ten minutes, however often it retries. If
+password. It stays for 30 seconds, and retrying never piles up more. If
 you weren't expecting it, ignore it: nothing was given. Expiry
 reminders and the bar mark wait until you've unlocked it.
 

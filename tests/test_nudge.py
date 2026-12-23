@@ -44,9 +44,9 @@ class NudgeTest(unittest.TestCase):
 
     def test_once_in_a_while_however_often_it_retries(self):
         for _ in range(3):
-            self.assertIn("a notification asks the user", self.locked("list").err)
+            self.assertIn("the user has just been asked", self.locked("list").err)
         self.assertEqual(len(NOTIFIED), 1)
-        old = os.stat(marker("keys-asked")).st_mtime - nudge.TIMES_OUT - 1
+        old = os.stat(marker("keys-asked")).st_mtime - nudge.SECONDS - 1
         os.utime(marker("keys-asked"), (old, old))
         self.locked("list")
         self.assertEqual(len(NOTIFIED), 2)
@@ -101,8 +101,8 @@ class NudgeTest(unittest.TestCase):
         sent = []
         with mock.patch("shutil.which", return_value="/usr/bin/x"):
             remind.notify("t", "b", run=lambda argv, **k: sent.append(argv) or mock.Mock(returncode=0),
-                          glyph="G", sticky=True, command=["/k", "unlock"])
-        self.assertEqual(sent, [["omarchy-notification-send", "-g", "G", "--sticky", "t", "b",
+                          glyph="G", seconds=60, command=["/k", "unlock"])
+        self.assertEqual(sent, [["omarchy-notification-send", "-g", "G", "-t", "60000", "t", "b",
                                  "--exec", "/k", "unlock"]])
 
     def test_tests_never_reach_the_real_desktop(self):
