@@ -1,0 +1,376 @@
+"""keys encrypt --vault, lock, password and repair.
+
+The move: every key is read, and the vault is made with all of them in one
+save, so there's never a vault with some. Then each is read back from it and
+compared with the original again before that is removed.
+"""
+
+import datetime as dt
+import getpass
+import hmac
+import os
+import sys
+
+from . import newpassword, nudge, omarchy, remind, session, vault, window
+from .model import KeysError, entry
+from .stores import uses_vault
+from .ui import say, tilde, warn
+from .vaultstore import VaultStore
+
+SCREEN = "lockWithScreen"  # in config.json
+
+
+def _count(n):
+    return "%d key%s" % (n, "" if n == 1 else "s")
+
+
+def _yes(question):
+    return input(question + " [y/N] ").strip().lower() in ("y", "yes")
+
+
+def _need_person():
+    if nudge.by_agent() or not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise KeysError("this shows a recovery code only you should see: run it yourself, in a terminal")
+
+
+def show_code():
+    """A new recovery code, shown until the user has it written down, then
+    wiped: the terminal's alternate screen leaves nothing in the scrollback."""
+    code = vault.new_code()
+    sys.stdout.write("\x1b[?1049h\x1b[2J\x1b[H")
+    try:
+        say("Your recovery code:\n\n    %s\n" % code)
+        say("It opens your keys if you forget the password. Write it on paper, or save it in a password\n"
+            "manager. Not beside the vault: together, they open it. It won't be shown again.\n")
+        while True:
+            typed = input("Written down? Type its first five characters: ")
+            if typed.strip().upper().replace("O", "0").replace("I", "1").replace("L", "1") == code[:5]:
+                return code
+    except EOFError:
+        raise KeysError("cancelled; nothing changed") from None
+    finally:
+        sys.stdout.write("\x1b[2J\x1b[?1049l")
+        sys.stdout.flush()
+
+
+def _keep_open(path, v):
+    session.save(path, v.key)
+    nudge.unlocked()
+
+
+# ---- keys encrypt --vault ---------------------------------------------------
+
+def _gnome():
+    from .store import KeyringStore
+    return KeyringStore()  # asks for its password only in a person's terminal
+
+
+def _originals(gnome):
+    gnome.list()  # opens it
+    return [(dict(item.get_attributes()), item) for item in gnome.items()]
+
+
+def cmd_to_vault(args, gnome=None):
+    path = vault.default_path()
+    gnome = gnome or _gnome()
+    originals = _originals(gnome)
+    if uses_vault():
+        return _finish(path, gnome, originals, args)
+    names = [a["name"] for a, _ in originals]
+    twice = sorted({n for n in names if names.count(n) > 1}, key=str.lower)
+    if twice:
+        raise KeysError("%s is in the keyring twice. Finish the earlier move first: keys encrypt" % ", ".join(twice))
+    say("%s to move into a vault: one encrypted file of keys' own, %s, instead of GNOME Keyring."
+        % (_count(len(names)), tilde(path)))
+    for attrs, _ in sorted(originals, key=lambda o: o[0]["name"].lower()):
+        e = entry(attrs)
+        say("  %s  %s  %s" % (e["name"].ljust(max(map(len, names))), e["hint"], e["provider"]))
+    say("\nThis is new. The file's design has had no outside review yet.")
+    say("You'll get a recovery code to write down, then choose a password.")
+    if args.dry_run:
+        say("Dry run: nothing changed.")
+        return 0
+    _need_person()
+    if not args.yes and not _yes("Go ahead?"):
+        say("Nothing changed.")
+        return 0
+    session.check(path)  # before anything: could it be opened here at all?
+    code = show_code()
+    password = newpassword.ask()
+    if password is None:
+        say("Cancelled; nothing changed. The recovery code you saw opens nothing.")
+        return 1
+    originals = _originals(gnome)  # again: that took a while
+    values = [(gnome.clean(attrs), gnome.secret_of(item)) for attrs, item in originals]
+    key = vault.create(path, password, code, values)
+    _keep_open(path, vault.Vault(path, key))
+    say("Copied and checked %s." % _count(len(values)) if values else "Made the vault. New keys go there from now on.")
+    if args.keep:
+        say("The originals stay in GNOME Keyring, unused. To remove them later: keys encrypt --vault")
+        return 0
+    v = vault.Vault(path, key)
+    for attrs, item in _originals(gnome):
+        if _compare(gnome, v, attrs, item) == SAME:
+            gnome.delete(item)
+    left = [attrs["name"] for attrs, _ in _originals(gnome)]
+    if left:
+        warn("these were added or changed during the move, and are still in GNOME Keyring: %s. "
+             "To finish: keys encrypt --vault" % ", ".join(sorted(left)))
+        return 1
+    if originals:
+        say("Removed the originals from GNOME Keyring. Everything works as before, by the same names.")
+    return 0
+
+
+SAME, DETAILS, OTHER, MISSING = "same", "details", "other", "missing"
+
+
+def _compare(gnome, v, attrs, item):
+    """What the vault has by that name: this very key, the same value with
+    other details, another value, or nothing."""
+    held = next((a for a in v.list() if a["name"] == attrs["name"]), None)
+    if held is None:
+        return MISSING
+    if not hmac.compare_digest(v.secret(attrs["name"]).encode(), gnome.secret_of(item).encode()):
+        return OTHER
+    return SAME if held == gnome.clean(attrs) else DETAILS
+
+
+def _finish(path, gnome, originals, args):
+    """The vault is there: what GNOME Keyring still holds."""
+    store = VaultStore()
+    store.list()  # opens it
+    v = vault.Vault(path, session.load(path))
+    if not originals:
+        say("Your keys are already in the vault (%s)." % tilde(path))
+        return 0
+    groups = {SAME: [], DETAILS: [], OTHER: [], MISSING: []}
+    for attrs, item in originals:
+        groups[_compare(gnome, v, attrs, item)].append((attrs, item))
+
+    def names(kind):
+        return ", ".join(sorted(a["name"] for a, _ in groups[kind]))
+    for kind, what in ((SAME, "the same in the vault: to remove from GNOME Keyring"),
+                       (DETAILS, "the same with other details (projects, dates...): the vault's stay"),
+                       (MISSING, "not in the vault: to copy there first (rm it after if you had removed it)"),
+                       (OTHER, "changed since: the vault has another value")):
+        if groups[kind]:
+            say("%s, %s:\n  %s" % (_count(len(groups[kind])), what, names(kind)))
+    if args.dry_run or args.keep:
+        say("Nothing changed.")
+        return 0
+    if not args.yes:
+        if not sys.stdin.isatty():
+            raise KeysError("not a terminal: run this in one")
+        if not _yes("Go ahead?"):
+            say("Nothing changed.")
+            return 0
+        # Never with --yes: which value is right, only the user knows.
+        if groups[OTHER] and _yes("Also remove GNOME Keyring's older value of %s? The vault's stays." % names(OTHER)):
+            for _, item in groups[OTHER]:
+                gnome.delete(item)
+            groups[OTHER] = []
+    kept = []
+    for kind in (SAME, DETAILS, MISSING):
+        for attrs, item in groups[kind]:
+            if kind == MISSING:
+                try:
+                    v.put(gnome.clean(attrs), gnome.secret_of(item), new=True)
+                except vault.VaultError as e:  # perhaps it's there since: compared below
+                    warn(str(e))
+            # Compared again: asking took a while. Never removed unless the
+            # vault gives this very value back.
+            if _compare(gnome, v, attrs, item) in ((SAME, DETAILS) if kind == DETAILS else (SAME,)):
+                gnome.delete(item)
+            else:
+                kept.append(attrs["name"])
+    kept += [a["name"] for a, _ in groups[OTHER]]
+    if kept:
+        warn("GNOME Keyring still holds: %s. The vault has another value, or couldn't take it" % ", ".join(sorted(kept)))
+        return 1
+    say("Removed them from GNOME Keyring.")
+    return 0
+
+
+# ---- keys lock --------------------------------------------------------------
+
+def lock_with_screen():
+    return remind._load(remind.config_path()).get(SCREEN) is True
+
+
+def cmd_lock(store, args):
+    if args.with_screen:
+        if args.with_screen == "on":
+            if not store.has_encrypted():
+                raise KeysError("your keys share the desktop's keyring, which keys doesn't lock. "
+                                "To give them one of their own: keys encrypt")
+            if omarchy.request(window.TARGET, "passwordState") is None:
+                warn("Omarchy's bar with the keys panel does this, and it isn't answering: "
+                     "without it, your keys stay unlocked")
+        config = remind._load(remind.config_path())
+        config[SCREEN] = args.with_screen == "on"
+        remind._save(remind.config_path(), config)
+        say("Your keys lock with your screen from now on." if config[SCREEN]
+            else "Your keys stay unlocked when your screen locks.")
+        return 0
+    store.lock()
+    nudge.unlocked()  # tells the panel to look again
+    say("Locked.")
+    return 0
+
+
+def screen_locked(store_factory):
+    """From the panel, when the screen locks."""
+    if lock_with_screen():
+        store_factory().lock()
+        nudge.unlocked()
+    return 0
+
+
+# ---- keys password ----------------------------------------------------------
+
+def _need_vault():
+    if not uses_vault():
+        raise KeysError("this is for keys' own vault (keys encrypt --vault). GNOME Keyring's password is changed "
+                        "in Seahorse (Passwords and Keys)")
+
+
+def _with_current(path):
+    """The vault, after typing its password now: unlocked isn't enough."""
+    asked = window.ask("verify")
+    if asked is None:
+        key = vault.unlock(path, getpass.getpass("Current password (typing is hidden): "))
+    elif not asked:
+        return None
+    else:
+        key = session.load(path)
+    return vault.Vault(path, key) if key else None
+
+
+def _new_password(path, v, drop=(), found=None):
+    code = show_code()
+    password = newpassword.ask()
+    if password is None:
+        say("Cancelled; nothing changed. Your old password and recovery code still work, not the new code.")
+        return 1
+    try:
+        v.set_password(password, code, drop, found)
+    except vault.SavedAnyway:
+        _keep_open(path, v)
+        raise
+    _keep_open(path, v)
+    say("Done. The new password and recovery code work from now on, the old ones don't.")
+    kept = vault.damaged_copies(path)
+    if kept:
+        warn("the old password still opens the damaged copies kept beside the vault. Delete them once you don't "
+             "need them: %s" % ", ".join(tilde(p) for p in kept))
+    return 0
+
+
+def cmd_password(store, args):
+    _need_vault()
+    _need_person()
+    path = vault.default_path()
+    if args.forgot:
+        v = vault.Vault(path, vault.unlock_with_code(path, getpass.getpass("Recovery code (typing is hidden): ")))
+    else:
+        v = _with_current(path)
+        if v is None:
+            say("Cancelled; nothing changed.")
+            return 1
+    return _new_password(path, v)
+
+
+# ---- keys repair ------------------------------------------------------------
+
+def _opens(path, typed):
+    for way in (vault.unlock, vault.unlock_with_code):
+        try:
+            return way(path, typed)
+        except KeysError:
+            continue
+    return None
+
+
+def _state(path, key):
+    """(what's wrong, or "" ; names of lost values; whether it can be mended)"""
+    if key is None:
+        return "it doesn't open", [], False
+    try:
+        bad, slots, unlisted = vault.Vault(path, key).damage()
+    except KeysError as e:
+        return str(e), [], False
+    wrong = (["lost: " + ", ".join(bad)] if bad else []) + ([] if slots else ["its password part was changed"]) + \
+        (["%d without a name" % unlisted] if unlisted else [])
+    return "; ".join(wrong), bad, True
+
+
+def cmd_repair(store, args):
+    _need_vault()
+    _need_person()
+    path = vault.default_path()
+    backup = path + ".bak"
+    typed = getpass.getpass("Password or recovery code (typing is hidden): ")
+    key, old = _opens(path, typed) or session.load(path), _opens(backup, typed)
+    if key is None and old is None:
+        raise KeysError("that opens neither the vault nor its backup; nothing was changed")
+    wrong, lost, mendable = _state(path, key)
+    if not wrong:
+        say("Nothing is wrong with the vault.")
+        return 0
+    say("The vault: %s." % wrong)
+    if old is not None and not _state(backup, old)[0]:
+        n = len(vault.Vault(backup, old).list())
+        when = dt.datetime.fromtimestamp(os.stat(backup).st_mtime).strftime("%Y-%m-%d %H:%M")
+        say("Its last version, from %s, is fine: %s.%s" % (when, _count(n), _differences(path, key, backup, old)))
+        if _yes("Go back to it? The damaged one is kept beside it."):
+            kept = vault.restore(path, old)
+            _keep_open(path, vault.Vault(path, old))
+            say("Done.%s" % (" The damaged one: %s" % tilde(kept) if kept else ""))
+            return 0
+    if not mendable:
+        raise KeysError("nothing else can be done with it here; nothing was changed")
+    found = _from_backup(backup, old, lost)
+    gone = [name for name in lost if name not in found]
+    say("It can be mended with a new password and recovery code.")
+    if found:
+        say("From the last version, maybe older than what was lost: %s." % ", ".join(sorted(found)))
+    if gone:
+        say("Lost in both, so dropped: %s. Make them again at their providers." % ", ".join(sorted(gone)))
+    if not _yes("Mend it?"):
+        say("Nothing changed.")
+        return 1
+    return _new_password(path, vault.Vault(path, key), gone, found)
+
+
+def _from_backup(backup, key, names):
+    """The values vault.bak still has of these keys."""
+    found = {}
+    for name in names if key is not None else ():
+        try:
+            found[name] = vault.Vault(backup, key).secret(name)
+        except KeysError:
+            continue
+    return found
+
+
+def _differences(path, key, backup, old):
+    """What going back would undo, in words."""
+    try:
+        now, before = vault.Vault(path, key), vault.Vault(backup, old)
+        have = {a["name"]: a for a in now.list()}
+        had = {a["name"]: a for a in before.list()}
+    except (KeysError, TypeError, ValueError):
+        return "\nKeys added or changed after that would be lost: the vault can't be read to say which."
+
+    def changed(name):
+        try:
+            return have[name] != had[name] or now.secret(name) != before.secret(name)
+        except KeysError:
+            return False  # the lost one: that's what going back is for
+    out = ""
+    for what, names in (("doesn't have", have.keys() - had.keys()), ("still has", had.keys() - have.keys()),
+                        ("has an older version of", {n for n in have.keys() & had.keys() if changed(n)})):
+        if names:
+            out += "\nIt %s: %s." % (what, ", ".join(sorted(names)))
+    return out

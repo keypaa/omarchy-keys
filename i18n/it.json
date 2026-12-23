@@ -33,7 +33,7 @@
   "needProvider": "Scrivi il provider, ad esempio DeepSeek",
   "saveFailed": "Salvataggio non riuscito: %1",
   "saved": "Salvata %1",
-  "savedBody": "In GNOME Keyring, e rimossa da appunti e cronologia",
+  "savedBody": "In %1, e rimossa da appunti e cronologia",
   "savedHistory": "La cronologia degli appunti l'ha registrata quando l'hai copiata: aprila con Super+Ctrl+V ed elimina quella voce",
   "searchCount": {
     "one": "Cerca in %1 chiave…",
@@ -84,5 +84,6 @@
   "passwordNew": "Nuova password di crittografia",
   "passwordConfirm": "Conferma nuova password di crittografia",
   "passwordMismatch": "Le password non coincidono!",
-  "passwordBlank": "La password non può essere vuota!"
+  "passwordBlank": "La password non può essere vuota!",
+  "lock": "Blocca"
 }

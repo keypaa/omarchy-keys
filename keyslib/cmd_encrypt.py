@@ -15,8 +15,9 @@ again after an interruption, it carries on where it stopped.
 
 import sys
 
-from . import atrest, nudge
+from . import atrest, newpassword, nudge
 from .model import KeysError, entry
+from .stores import uses_vault
 from .ui import say, tilde, warn
 
 
@@ -43,6 +44,11 @@ def _check_encrypted(store, just_made):
 
 
 def cmd_encrypt(store, args):
+    if args.vault or uses_vault():
+        from .cmd_vault import cmd_to_vault
+        return cmd_to_vault(args)
+    if args.keep:
+        raise KeysError("--keep goes with --vault")
     if not args.dry_run:
         store.prompt = True  # the user is here, and about to type a password anyway
     entries = {a.get("name"): entry(a) for a in store.list()}  # opens the keyring too
@@ -111,14 +117,18 @@ def cmd_encrypt(store, args):
 MAX_PASSWORD = 4096
 
 
-def with_typed_password(store, create):
+def with_typed_password(store, mode):
     """What PasswordWindow.qml runs, with the password on stdin. Exits 0 when
-    the keyring is open, 2 when the password is wrong."""
+    the keyring is open (or, for "_new", the password was handed over), 2 when
+    the password is wrong."""
     typed = sys.stdin.buffer.read(MAX_PASSWORD + 1)
     if len(typed) > MAX_PASSWORD or b"\0" in typed:
         raise KeysError("that password is too long, or holds a character it can't")
     password = typed.decode("utf-8", "strict")
-    if create:
+    if mode == "_new":
+        newpassword.deliver(password)
+        return 0
+    if mode == "_create":
         store.create_with(password)
     elif not store.open_with(password):
         return 2

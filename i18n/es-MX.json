@@ -33,7 +33,7 @@
   "needProvider": "Escribe el proveedor, por ejemplo DeepSeek",
   "saveFailed": "No se pudo guardar: %1",
   "saved": "Se guardó %1",
-  "savedBody": "En GNOME Keyring, y eliminada del portapapeles y de su historial",
+  "savedBody": "En %1, y eliminada del portapapeles y de su historial",
   "savedHistory": "El historial del portapapeles la registró al copiarla: ábrelo con Super+Ctrl+V y borra esa entrada",
   "searchCount": {
     "one": "Buscar en %1 clave…",
@@ -84,5 +84,6 @@
   "passwordNew": "Nueva contraseña de cifrado",
   "passwordConfirm": "Confirma la nueva contraseña de cifrado",
   "passwordMismatch": "¡Las contraseñas no coinciden!",
-  "passwordBlank": "¡La contraseña no puede estar vacía!"
+  "passwordBlank": "¡La contraseña no puede estar vacía!",
+  "lock": "Bloquear"
 }

@@ -33,7 +33,7 @@
   "needProvider": "Skriv inn leverandøren, f.eks. DeepSeek",
   "saveFailed": "Kunne ikke lagre: %1",
   "saved": "Lagret %1",
-  "savedBody": "I GNOME Keyring, og borte fra utklippstavlen og historikken",
+  "savedBody": "I %1, og borte fra utklippstavlen og historikken",
   "savedHistory": "Utklippshistorikken registrerte den da du kopierte den: åpne den med Super+Ctrl+V og slett oppføringen",
   "searchCount": {
     "one": "Søk i %1 nøkkel…",
@@ -79,5 +79,6 @@
   "passwordNew": "Nytt krypteringspassord",
   "passwordConfirm": "Bekreft nytt krypteringspassord",
   "passwordMismatch": "Passordene var ikke like!",
-  "passwordBlank": "Passordet kan ikke være tomt!"
+  "passwordBlank": "Passordet kan ikke være tomt!",
+  "lock": "Lås"
 }

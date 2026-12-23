@@ -33,7 +33,7 @@
   "needProvider": "Wpisz dostawcę, np. DeepSeek",
   "saveFailed": "Nie można zapisać: %1",
   "saved": "Zapisano %1",
-  "savedBody": "W GNOME Keyring, i usunięto ze schowka oraz jego historii",
+  "savedBody": "W %1, i usunięto ze schowka oraz jego historii",
   "savedHistory": "Historia schowka zapisała go przy kopiowaniu: otwórz ją klawiszami Super+Ctrl+V i usuń ten wpis",
   "searchCount": {
     "one": "Szukaj w %1 kluczu…",
@@ -89,5 +89,6 @@
   "passwordNew": "Nowe hasło szyfrowania",
   "passwordConfirm": "Potwierdź nowe hasło szyfrowania",
   "passwordMismatch": "Hasła się nie zgadzają!",
-  "passwordBlank": "Hasło nie może być puste!"
+  "passwordBlank": "Hasło nie może być puste!",
+  "lock": "Zablokuj"
 }

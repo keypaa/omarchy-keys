@@ -33,7 +33,7 @@
   "needProvider": "Scrie furnizorul, de ex. DeepSeek",
   "saveFailed": "Nu s-a putut salva: %1",
   "saved": "%1 salvată",
-  "savedBody": "În GNOME Keyring și scoasă din clipboard și din istoric",
+  "savedBody": "În %1 și scoasă din clipboard și din istoric",
   "savedHistory": "Istoricul clipboardului a înregistrat-o când ai copiat-o: deschide-l cu Super+Ctrl+V și șterge intrarea",
   "searchCount": {
     "one": "Caută în %1 cheie…",
@@ -84,5 +84,6 @@
   "passwordNew": "Noua parolă de criptare",
   "passwordConfirm": "Confirmă noua parolă de criptare",
   "passwordMismatch": "Parolele nu se potrivesc!",
-  "passwordBlank": "Parola nu poate fi goală!"
+  "passwordBlank": "Parola nu poate fi goală!",
+  "lock": "Blochează"
 }

@@ -33,7 +33,7 @@
   "needProvider": "Saisissez le fournisseur, par ex. DeepSeek",
   "saveFailed": "Impossible d'enregistrer : %1",
   "saved": "%1 enregistrée",
-  "savedBody": "Dans le trousseau GNOME, et retirée du presse-papiers et de son historique",
+  "savedBody": "Dans %1, et retirée du presse-papiers et de son historique",
   "savedHistory": "L'historique du presse-papiers l'a enregistrée à la copie : ouvrez-le avec Super+Ctrl+V et supprimez cette entrée",
   "searchCount": {
     "one": "Rechercher parmi %1 clé…",
@@ -84,5 +84,6 @@
   "passwordNew": "Nouveau mot de passe de chiffrement",
   "passwordConfirm": "Confirmez le nouveau mot de passe de chiffrement",
   "passwordMismatch": "Les mots de passe ne correspondent pas !",
-  "passwordBlank": "Le mot de passe ne peut pas être vide !"
+  "passwordBlank": "Le mot de passe ne peut pas être vide !",
+  "lock": "Verrouiller"
 }

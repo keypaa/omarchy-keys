@@ -33,7 +33,7 @@
   "needProvider": "Typ de provider, bijvoorbeeld DeepSeek",
   "saveFailed": "Opslaan mislukt: %1",
   "saved": "%1 opgeslagen",
-  "savedBody": "In GNOME Keyring, en verwijderd van het klembord en uit de geschiedenis",
+  "savedBody": "In %1, en verwijderd van het klembord en uit de geschiedenis",
   "savedHistory": "De klembordgeschiedenis heeft hem bij het kopiëren vastgelegd: open die met Super+Ctrl+V en verwijder dat item",
   "searchCount": {
     "one": "%1 sleutel doorzoeken…",
@@ -79,5 +79,6 @@
   "passwordNew": "Nieuw versleutelingswachtwoord",
   "passwordConfirm": "Bevestig nieuw versleutelingswachtwoord",
   "passwordMismatch": "De wachtwoorden komen niet overeen!",
-  "passwordBlank": "Je wachtwoord mag niet leeg zijn!"
+  "passwordBlank": "Je wachtwoord mag niet leeg zijn!",
+  "lock": "Vergrendelen"
 }

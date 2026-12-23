@@ -254,6 +254,41 @@ class Sandbox(unittest.TestCase):
             self.assertNotIn(secret[9:-4], r.stdout + r.stderr, argv)
         return r
 
+    def talk(self, argv, *answers, code=0):
+        """Run keys in a terminal of its own and answer it: (what to wait for,
+        what to type, or a function of the text so far). -> all it showed"""
+        pid, fd = pty.fork()
+        if pid == 0:
+            os.chdir(self.home)
+            os.execve(sys.executable, [sys.executable, str(ROOT / "bin" / "keys"), *argv], self.env)
+        shown, seen, waiting = "", 0, list(answers)
+        deadline = time.monotonic() + 30
+        try:
+            while time.monotonic() < deadline:
+                if waiting and waiting[0][0] in shown[seen:]:
+                    seen = shown.index(waiting[0][0], seen) + len(waiting[0][0])
+                    answer = waiting.pop(0)[1]
+                    time.sleep(0.05)  # getpass drops what was typed before it asked
+                    os.write(fd, ((answer(shown) if callable(answer) else answer) + "\n").encode())
+                    continue
+                if select.select([fd], [], [], 0.2)[0]:
+                    try:
+                        data = os.read(fd, 4096)
+                    except OSError:
+                        break
+                    if not data:
+                        break
+                    shown += data.decode("utf-8", "replace")
+        finally:
+            os.close(fd)
+            if time.monotonic() >= deadline:
+                os.kill(pid, 9)
+            status = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+        self.assertEqual((status, [w for w, _ in waiting]), (code, []), shown)
+        for secret in (FAKE, FAKE_2):
+            self.assertNotIn(secret[9:-4], shown)
+        return shown
+
     def sees(self, name, secret):
         """The command gets the right value, compared without printing it."""
         self.keys("run", "--key", name, "--", "sh", "-c", 'test "$OPENROUTER_API_KEY" = "%s"' % secret)
@@ -309,10 +344,6 @@ class Sandbox(unittest.TestCase):
     def doctor_code():
         """The doctor also fails on a machine without wl-clipboard (CI)."""
         return 0 if shutil.which("wl-copy") and shutil.which("wl-paste") else 1
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 class IntegrationTest(Sandbox):
@@ -509,3 +540,7 @@ class IntegrationTest(Sandbox):
     def test_no_session_bus(self):
         self.env["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=" + os.path.join(self.tmp, "nothing")
         self.assertIn("desktop session", self.keys("list", code=1).stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

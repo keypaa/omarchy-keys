@@ -1,0 +1,152 @@
+"""The vault's data key while it's unlocked, for every `keys` of this session.
+
+Half of it is in the Linux kernel's keyring for this user, which is never
+swapped and needs no process of ours. The other half is a file in the
+session's runtime folder, which systemd removes when the user's last session
+ends (never, for a user set to linger), even if something keeps running and the
+kernel keeps its half. Neither says anything alone.
+
+Any program running as the user can read both, as with GNOME Keyring.
+"""
+
+import contextlib
+import ctypes
+import fcntl
+import hashlib
+import os
+
+from .model import KeysError
+
+USER_KEYRING = -4            # KEY_SPEC_USER_KEYRING
+# Everything for this user's processes, nothing for others: a systemd service
+# doesn't "possess" what a terminal put there.
+PERMISSIONS = 0x3f3f0000
+SIZE = 32
+TIMEOUT = 0                  # seconds until the kernel forgets it; 0: never
+
+_lib = None
+
+
+def _keyutils():
+    global _lib
+    if _lib is None:
+        try:
+            _lib = ctypes.CDLL("libkeyutils.so.1", use_errno=True)
+        except OSError:
+            raise KeysError("libkeyutils is missing (install keyutils)") from None
+        serial, text = ctypes.c_int32, ctypes.c_char_p
+        _lib.add_key.argtypes = [text, text, text, ctypes.c_size_t, serial]
+        _lib.add_key.restype = serial
+        _lib.keyctl_search.argtypes = [serial, text, text, serial]
+        _lib.keyctl_read.argtypes = [serial, text, ctypes.c_size_t]
+        _lib.keyctl_setperm.argtypes = [serial, ctypes.c_uint32]
+        _lib.keyctl_set_timeout.argtypes = [serial, ctypes.c_uint]
+        _lib.keyctl_revoke.argtypes = [serial]
+        _lib.keyctl_unlink.argtypes = [serial, serial]
+        for name in ("search", "read", "setperm", "set_timeout", "revoke", "unlink"):
+            getattr(_lib, "keyctl_" + name).restype = ctypes.c_long
+    return _lib
+
+
+def _names(path):
+    """What the two halves are called: one pair per vault."""
+    name = "keys-vault-" + hashlib.sha256(os.path.realpath(path).encode("utf-8", "surrogateescape")).hexdigest()[:16]
+    folder = os.environ.get("XDG_RUNTIME_DIR")
+    return name.encode(), os.path.join(folder, name) if folder else None
+
+
+@contextlib.contextmanager
+def _alone(file):
+    """The two halves change together, whoever else is at it."""
+    try:
+        fd = os.open(file + ".lock", os.O_RDWR | os.O_CREAT | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+    except OSError as e:
+        raise KeysError("can't use %s: %s" % (os.path.dirname(file), e.strerror)) from None
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def _xor(a, b):
+    return bytes(x ^ y for x, y in zip(a, b))
+
+
+def check(path):
+    """Raise unless a vault at `path` could be kept unlocked here."""
+    probe, key = path + "-check", os.urandom(SIZE)
+    save(probe, key)
+    try:
+        if load(probe) != key:
+            raise KeysError("the kernel didn't keep a test key, so a vault couldn't stay unlocked")
+    finally:
+        forget(probe)
+        with contextlib.suppress(OSError):
+            os.unlink(_names(probe)[1] + ".lock")
+
+
+def save(path, key):
+    name, file = _names(path)
+    if file is None:
+        raise KeysError("there is no desktop session here to keep the vault unlocked in (XDG_RUNTIME_DIR is unset)")
+    with _alone(file):
+        _save(name, file, key)
+
+
+def _save(name, file, key):
+    lib, half = _keyutils(), os.urandom(SIZE)
+    _forget(name, file)
+    try:
+        fd = os.open(file, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            f.write(half)
+    except OSError as e:
+        raise KeysError("can't keep the vault unlocked: %s" % e.strerror) from None
+    kept = lib.add_key(b"user", name, _xor(key, half), SIZE, USER_KEYRING)
+    if kept < 0 or lib.keyctl_setperm(kept, PERMISSIONS) < 0:
+        why = os.strerror(ctypes.get_errno())
+        _forget(name, file)
+        raise KeysError("the kernel wouldn't keep the vault unlocked: %s" % why)
+    if TIMEOUT:
+        lib.keyctl_set_timeout(kept, TIMEOUT)
+
+
+def load(path):
+    """The data key, or None: locked."""
+    name, file = _names(path)
+    if file is None or not os.path.exists(file):
+        return None
+    with _alone(file):
+        return _load(name, file)
+
+
+def _load(name, file):
+    try:
+        with open(file, "rb") as f:
+            half = f.read(SIZE + 1)
+    except OSError:
+        return None
+    lib, found = _keyutils(), ctypes.create_string_buffer(SIZE)
+    kept = lib.keyctl_search(USER_KEYRING, b"user", name, 0)
+    if len(half) != SIZE or kept < 0 or lib.keyctl_read(kept, found, SIZE) != SIZE:
+        return None
+    return _xor(found.raw, half)
+
+
+def forget(path):
+    """Lock it. Either half going is enough."""
+    name, file = _names(path)
+    with _alone(file) if file else contextlib.nullcontext():
+        _forget(name, file)
+
+
+def _forget(name, file):
+    if file is not None:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(file)
+    lib = _keyutils()
+    kept = lib.keyctl_search(USER_KEYRING, b"user", name, 0)
+    if kept >= 0:
+        lib.keyctl_revoke(kept)
+        lib.keyctl_unlink(kept, USER_KEYRING)

@@ -12,7 +12,7 @@ description: >
 
 # API keys through `keys`
 
-The user keeps API keys in GNOME Keyring, managed by the `keys` CLI. You work
+The user keeps API keys in GNOME Keyring or an encrypted file, managed by the `keys` CLI. You work
 with **key names** and **environment variable names**, never with values:
 find out which variables exist, write code that reads them from the
 environment, and run commands through `keys run`, which sets them for that
@@ -194,6 +194,7 @@ which only the user can do). Ask the user, and let them run it.
 | Symptom | What to do |
 |---|---|
 | `keys: command not found` | `keys` isn't installed, or only its panel is. Tell the user: `omarchy plugin add https://github.com/keypaa/omarchy-keys --enable`, then **Finish setup** in the panel (or run `~/.config/omarchy/plugins/keypaa.keys/install.sh`). |
+| `the vault is damaged` or `the vault is gone` | Tell the user, and stop there: `keys repair` is theirs to run, it shows a code only they should see. Never touch the files yourself. |
 | `the keyring is locked` | The user got a notification to click. Tell them you're waiting for it (or for `keys unlock` in their own terminal), and stop there: retry once they say it's done, not in a loop. Don't run it for them: it opens a password window on their screen. It doesn't mean their keys are gone. |
 | `no Secret Service is running`, or `can't reach your desktop session's D-Bus` | You may be in a sandbox, a container or over ssh. Tell the user the message; it has the fix. |
 | `expiry: "expired"`, or 401/403 from the provider | `keys check NAME --json`, then see [Is the key still good?](#is-the-key-still-good). |
@@ -220,4 +221,4 @@ which only the user can do). Ask the user, and let them run it.
 | `keys check [NAME] [--json]` | Ask the key's own provider whether it works (network; only when in doubt) | Yes, sent only to that provider |
 | `keys doctor [--json]` | Check the user's setup; each problem with its fix | No |
 | `keys scan [PATH…] [--no-history] [--json]` | Find keys in plain text; **exit 1 = found**, not failed | Yes, compared in memory; prints masked hints only |
-| `keys add`, `keys import`, `keys encrypt`, `keys unlock`, `keys copy`, `keys rm`, `keys edit`, `keys remind` | The user's commands, for managing keys | Don't run them for the user |
+| `keys add`, `keys import`, `keys encrypt`, `keys unlock`, `keys lock`, `keys password`, `keys repair`, `keys copy`, `keys rm`, `keys edit`, `keys remind` | The user's commands, for managing keys | Don't run them for the user |

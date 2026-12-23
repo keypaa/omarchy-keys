@@ -10,12 +10,12 @@ from . import omarchy
 
 TARGET = "keypaa.keys"
 POLL = 0.15
-LOST = 10  # unanswered polls in a row: the shell is gone, or restarting
+LOST = 30  # unanswered polls in a row: the shell is gone, or restarting
 
 
 def ask(mode, sleep=time.sleep):
-    """Show the window ("unlock" or "create") and wait for it to close. True
-    when the keyring was opened, False when not, None when there's no such
+    """Show the window (one of PasswordWindow.qml's modes) and wait for it to close. True
+    when the password did what it was for, False when not, None when there's no such
     window: no Omarchy shell, or one without this panel."""
     if omarchy.request(TARGET, "askPassword", mode) != "ok":
         return None

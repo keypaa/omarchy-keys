@@ -33,7 +33,7 @@
   "needProvider": "הקלידו את שם הספק, למשל DeepSeek",
   "saveFailed": "לא ניתן לשמור: %1",
   "saved": "נשמר %1",
-  "savedBody": "ב-GNOME Keyring, והוסר מהלוח ומההיסטוריה שלו",
+  "savedBody": "ב-%1, והוסר מהלוח ומההיסטוריה שלו",
   "savedHistory": "היסטוריית הלוח רשמה אותו כשהעתקתם: פתחו אותה עם Super+Ctrl+V ומחקו את הרשומה",
   "searchCount": {
     "one": "חיפוש ב-%1 מפתח…",
@@ -84,5 +84,6 @@
   "passwordNew": "סיסמת ההצפנה החדשה",
   "passwordConfirm": "אישור סיסמת ההצפנה החדשה",
   "passwordMismatch": "הסיסמאות לא תואמות!",
-  "passwordBlank": "הסיסמה לא יכולה להיות ריקה!"
+  "passwordBlank": "הסיסמה לא יכולה להיות ריקה!",
+  "lock": "נעילה"
 }

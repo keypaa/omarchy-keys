@@ -33,7 +33,7 @@
   "needProvider": "Írd be a szolgáltatót, pl. DeepSeek",
   "saveFailed": "Nem sikerült menteni: %1",
   "saved": "Mentve: %1",
-  "savedBody": "A GNOME Keyringben, és eltűnt a vágólapról és az előzményekből",
+  "savedBody": "A %1ben, és eltűnt a vágólapról és az előzményekből",
   "savedHistory": "A vágólap-előzmények rögzítették a másoláskor: nyisd meg a Super+Ctrl+V billentyűkkel, és töröld a bejegyzést",
   "searchCount": {
     "one": "Keresés %1 kulcsban…",
@@ -79,5 +79,6 @@
   "passwordNew": "Új titkosítási jelszó",
   "passwordConfirm": "Erősítsd meg az új titkosítási jelszót",
   "passwordMismatch": "A jelszavak nem egyeznek!",
-  "passwordBlank": "A jelszó nem lehet üres!"
+  "passwordBlank": "A jelszó nem lehet üres!",
+  "lock": "Zárolás"
 }

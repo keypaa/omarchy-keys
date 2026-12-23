@@ -90,6 +90,13 @@ Panel {
   // The keyring wants its password. Asked for only on a keystroke or click
   // here, never by a refresh; PasswordWindow takes it and gives it to `keys`.
   property bool locked: false
+  // The keys have a keyring of their own, which can be locked from here.
+  property bool lockable: false
+  // They're in keys' own file, not in GNOME Keyring.
+  property bool vault: false
+  // `keys _screen` locks them too, if the user chose that.
+  readonly property bool screenLocked: !!bar && bar.sessionLocked === true
+  onScreenLockedChanged: if (screenLocked) screenProc.running = true
   readonly property string installScript: Model.localPath(Qt.resolvedUrl("install.sh"))
   readonly property string heroMeta: adding ? strings.t("addTitle")
     : attentionText !== "" ? attentionText : phrases[phraseIndex % phrases.length]
@@ -142,7 +149,7 @@ Panel {
     // For `keys` (keyslib/window.py): show the password window, then ask how
     // it went. It never passes the password.
     function askPassword(mode: string): string {
-      if (mode !== "unlock" && mode !== "create") return "unknown"
+      if (["unlock", "verify", "create", "new"].indexOf(mode) < 0) return "unknown"
       if (passwordWindow.shown) return passwordWindow.mode === mode ? "ok" : "busy"
       root.close()
       root.afterUnlock = ""
@@ -234,6 +241,10 @@ Panel {
     settingUp = true
     errorText = ""
     setupProc.running = true
+  }
+
+  function lockNow() {
+    if (lockable && !locked && !adding && !lockProc.running) lockProc.running = true
   }
 
   function readReminders() {
@@ -425,7 +436,7 @@ Panel {
       var inHistory = /history recorded/.test(err)
       Quickshell.execDetached(["omarchy-notification-send"].concat(inHistory ? [] : ["--transient"]).concat([
         "-g", "\u{F0306}", strings.t("saved").arg(name),
-        inHistory ? strings.t("savedHistory") : strings.t("savedBody")]))
+        inHistory ? strings.t("savedHistory") : strings.t("savedBody").arg(root.vault ? "keys" : "GNOME Keyring")]))
       root.addStage = ""
       root.sniffed = null
       root.pendingSelect = name
@@ -442,6 +453,8 @@ Panel {
       onStreamFinished: {
         root.installed = Model.parseInstalled(text)
         root.plaintext = Model.parsePlaintext(text)
+        root.lockable = Model.parseFlag(text, "lockable")
+        root.vault = Model.parseFlag(text, "vault")
       }
     }
   }
@@ -475,6 +488,18 @@ Panel {
       }
       installedProc.running = true
       root.readReminders()
+    }
+  }
+
+  // Both make `keys` touch keys-unlocked, so every bar looks again.
+  Process { id: screenProc; command: [root.keysBin, "_screen"] }
+  Process {
+    id: lockProc
+    command: [root.keysBin, "lock"]
+    stderr: StdioCollector { id: lockErr; waitForEnd: true }
+    onExited: function(code) {
+      if (code === 0) root.close()
+      else root.errorText = String(lockErr.text || "").trim().replace(/^keys: /, "").slice(0, 160)
     }
   }
 
@@ -607,6 +632,8 @@ Panel {
             else root.copySelected()
           } else if (ctrl && event.key === Qt.Key_T) {
             root.checkSelected()
+          } else if (ctrl && event.key === Qt.Key_L) {
+            root.lockNow()
           } else if (ctrl && event.key === Qt.Key_S) {
             root.runSetup()
           } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
@@ -662,11 +689,21 @@ Panel {
             }
           }
           trailingControl: Component {
-            HeroButton {
-              fontFamily: root.fontFamily
-              glyph: root.adding ? "\u{F0156}" : "\u{F0415}"
-              tooltip: root.adding ? strings.t("addCancel") : strings.t("addTooltip")
-              onClicked: root.adding ? root.cancelAdd() : root.startAdd()
+            Row {
+              spacing: Style.spacing.sm
+              HeroButton {
+                visible: root.lockable && !root.locked && !root.adding
+                fontFamily: root.fontFamily
+                glyph: "\u{F033E}"
+                tooltip: strings.t("lock") + " (Ctrl+L)"
+                onClicked: root.lockNow()
+              }
+              HeroButton {
+                fontFamily: root.fontFamily
+                glyph: root.adding ? "\u{F0156}" : "\u{F0415}"
+                tooltip: root.adding ? strings.t("addCancel") : strings.t("addTooltip")
+                onClicked: root.adding ? root.cancelAdd() : root.startAdd()
+              }
             }
           }
         }

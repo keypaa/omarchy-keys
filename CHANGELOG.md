@@ -4,6 +4,18 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **`keys encrypt --vault`**: your keys in one encrypted file of keys' own,
+  without GNOME Keyring. New, and not reviewed by anyone outside yet, so it's
+  a choice, not the default; `--keep` leaves the originals where they are.
+  While locked, not even the names of your keys can be read. It comes with a
+  recovery code, `keys password` and `keys repair`.
+- **`keys lock`**, and a lock in the panel (Ctrl+L): lock your keys again
+  without logging out. `keys lock --with-screen on` does it with your screen.
+
 ## [3.8.0] - 2026-12-23
 
 ### Changed

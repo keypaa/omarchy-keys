@@ -33,7 +33,7 @@
   "needProvider": "输入服务商，例如 DeepSeek",
   "saveFailed": "保存失败：%1",
   "saved": "已保存 %1",
-  "savedBody": "已存入 GNOME Keyring，并已从剪贴板及其历史中移除",
+  "savedBody": "已存入 %1，并已从剪贴板及其历史中移除",
   "savedHistory": "复制时剪贴板历史已记录它：用 Super+Ctrl+V 打开并删除该条目",
   "searchCount": {
     "other": "在 %1 个密钥中搜索…"
@@ -74,5 +74,6 @@
   "passwordNew": "新加密密码",
   "passwordConfirm": "确认新加密密码",
   "passwordMismatch": "密码不匹配！",
-  "passwordBlank": "密码不能为空！"
+  "passwordBlank": "密码不能为空！",
+  "lock": "锁定"
 }

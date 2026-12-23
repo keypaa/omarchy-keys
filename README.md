@@ -145,7 +145,11 @@ in the keyring: `keys rm NAME` first if you want them gone.
 | `keys init [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--force]` | Write or extend the repo's `.keys` | No |
 | `keys scan [PATH…] [--no-history] [--json]` | Find keys left in plain text on disk; exits 1 if any | Yes, compared in memory |
 | `keys encrypt [-y] [--dry-run]` | Move your keys into an encrypted keyring of their own | Yes, from one keyring to the other |
+| `keys encrypt --vault [--keep] [-y] [--dry-run]` | Move them into one encrypted file instead, without GNOME Keyring ([new](#a-vault-instead-of-gnome-keyring)) | Yes, from the keyring to the file |
 | `keys unlock` | Type the keyring's password, in Omarchy's style of window | No |
+| `keys lock [--with-screen on\|off]` | Lock your keys now, or whenever your screen locks | No |
+| `keys password [--forgot]` | Change the vault's password and recovery code | Yes, to encrypt them again |
+| `keys repair` | Mend a damaged vault, or go back to its last version | Yes, to check them |
 | `keys import [FILE] [--project P,Q] [-y] [--move] [--dry-run]` | Move the keys in a `.env` into the keyring; `--move` also takes them out of the file and names them in `.keys` | Stores them |
 | `keys vars [PROJECT] [--json]` | Variables available here | No |
 | `keys projects [--json]` | Projects, their keys and variables | No |
@@ -567,10 +571,12 @@ just without its credits.
 | What | Where | Secret? |
 |---|---|---|
 | Keys | GNOME Keyring (its “API keys” keyring after `keys encrypt`, the default one before), one item per key, schema `dev.keypaa.keys`; Seahorse shows them as "API key: NAME (Provider)" | The item's secret; its attributes are metadata only |
+| Keys, after `keys encrypt --vault` | `~/.local/share/keys/vault`, and its last version, `vault.bak`, beside it | Yes, encrypted |
+| The vault's key while it's unlocked | half in the kernel's keyring, half in `$XDG_RUNTIME_DIR/keys-vault-…`, gone when your last session ends | Yes, in halves |
 | Last check results | `~/.local/state/keys/checks.json` | No: names, statuses, dates |
 | Reminders already sent | `~/.local/state/keys/reminded.json` | No |
 | Whether you've been asked to unlock, and have | `$XDG_RUNTIME_DIR/keys-asked`, `keys-unlocked`, empty files gone at logout | No |
-| Reminders on or off | `~/.config/keys/config.json` | No |
+| Reminders on or off, locking with the screen | `~/.config/keys/config.json` | No |
 | Your yes to saving in an unencrypted keyring | `~/.local/state/keys/plaintext-accepted` | No |
 | Reminder timer | `~/.config/systemd/user/keys-remind.{service,timer}` | No |
 | A repo's key names | `.keys` at the repo root, committed | No |
@@ -641,9 +647,42 @@ password. It stays for 30 seconds, and retrying never piles up more. If
 you weren't expecting it, ignore it: nothing was given. Expiry
 reminders and the bar mark wait until you've unlocked it.
 
+To lock your keys again, press the lock in the panel (or Ctrl+L there), or run
+`keys lock`. `keys lock --with-screen on` locks them whenever your screen does.
+
+### A vault instead of GNOME Keyring
+
+**New, and its design has had no outside review yet.** `keys` can keep your
+keys in one encrypted file of its own:
+
+```bash
+keys encrypt --vault --dry-run   # what would move
+keys encrypt --vault --keep      # try it: the originals stay in GNOME Keyring
+keys encrypt --vault             # move, or finish the move
+```
+
+- **You get a recovery code** to write down, then choose a password. Either one
+  opens the vault; without both, nobody can.
+- **Nothing in it can be read while it's locked**, names and projects included.
+  What shows is how many keys there are, and roughly how long each one is.
+- **No service to crash**, and none to run: while it's unlocked, the kernel
+  holds the key to it until you lock it, or your last session ends (an open ssh
+  session counts, and a user set to linger never logs out).
+- **Changing the password** (`keys password`) also changes the recovery code,
+  and encrypts everything again. A copy of the vault from before still opens
+  with the password of its time: if one leaked, make new API keys.
+- **To back it up**, copy the file. It's encrypted already.
+- **If the file is damaged**, `keys` says so. `keys repair` goes back to the
+  last version, or saves what can still be read.
+
+It uses [libsodium](https://doc.libsodium.org/): Argon2id for the password,
+XChaCha20-Poly1305 for the rest. The design, and what it doesn't protect from:
+[docs/vault-plan.md](docs/vault-plan.md).
+
 ## Security model
 
-- **At rest**, secrets are only in GNOME Keyring, which encrypts them if your
+- **At rest**, secrets are only in your vault, always encrypted, or in GNOME
+  Keyring, which encrypts them if your
   keyring has a password. **Omarchy's default keyring has none, so there they
   are plain text on disk** until you run `keys encrypt`: see
   [Is your keyring encrypted?](#is-your-keyring-encrypted). Item attributes
@@ -707,8 +746,10 @@ keyslib/              the CLI. cli (arguments and dispatch) calls the commands
                       in cmd_keys (add, list, copy, edit, rm), cmd_projects
                       (run, env, vars, projects, init), cmd_health (check,
                       remind), cmd_import (import), cmd_scan (scan),
-                      cmd_encrypt (encrypt, unlock) and cmd_tools (skill, doctor). Under them:
-                      model, store (libsecret), atrest (is the keyring
+                      cmd_encrypt (encrypt, unlock), cmd_vault (encrypt --vault,
+                      lock, password, repair) and cmd_tools (skill, doctor). Under them:
+                      model, stores (which one is used), store (libsecret),
+                      vaultstore, vault, sodium, session (the vault), atrest (is the keyring
                       encrypted), clipboard, sysclip, omarchy
                       (shell IPC), inject, dotenv, gitguard, projectfile,
                       detect, check (the only network code), remind, scan,

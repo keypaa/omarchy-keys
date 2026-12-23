@@ -33,7 +33,7 @@
   "needProvider": "I-type ang provider, hal. DeepSeek",
   "saveFailed": "Hindi na-save: %1",
   "saved": "Na-save ang %1",
-  "savedBody": "Nasa GNOME Keyring na, at wala na sa clipboard at sa kasaysayan nito",
+  "savedBody": "Nasa %1 na, at wala na sa clipboard at sa kasaysayan nito",
   "savedHistory": "Naitala ito ng clipboard history nang kopyahin mo: buksan ito gamit ang Super+Ctrl+V at burahin ang entry na iyon",
   "searchCount": {
     "one": "Maghanap sa %1 key…",
@@ -79,5 +79,6 @@
   "passwordNew": "Bagong encryption password",
   "passwordConfirm": "Kumpirmahin ang bagong encryption password",
   "passwordMismatch": "Hindi magkatugma ang mga password!",
-  "passwordBlank": "Hindi puwedeng blangko ang password mo!"
+  "passwordBlank": "Hindi puwedeng blangko ang password mo!",
+  "lock": "I-lock"
 }

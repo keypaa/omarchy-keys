@@ -33,7 +33,7 @@
   "needProvider": "Napište poskytovatele, např. DeepSeek",
   "saveFailed": "Uložení selhalo: %1",
   "saved": "Uložen %1",
-  "savedBody": "V GNOME Keyring a odstraněn ze schránky i z její historie",
+  "savedBody": "V %1 a odstraněn ze schránky i z její historie",
   "savedHistory": "Historie schránky jej zaznamenala při kopírování: otevřete ji přes Super+Ctrl+V a smažte tuto položku",
   "searchCount": {
     "one": "Hledat mezi %1 klíčem…",
@@ -84,5 +84,6 @@
   "passwordNew": "Nové šifrovací heslo",
   "passwordConfirm": "Potvrďte nové šifrovací heslo",
   "passwordMismatch": "Hesla se neshodují!",
-  "passwordBlank": "Heslo nesmí být prázdné!"
+  "passwordBlank": "Heslo nesmí být prázdné!",
+  "lock": "Zamknout"
 }

@@ -1,6 +1,6 @@
 """The `keys` command line: arguments, dispatch, and the hidden helpers the
 panel, install.sh and shell completion call (_sniff, _hold, _complete,
-_installed, _atrest, _unlock, _create).
+_installed, _atrest, _unlock, _create, _new, _screen).
 
 The commands themselves live in cmd_keys (managing keys), cmd_projects
 (using them: run, env, vars, projects, init) and cmd_tools (skill, doctor).
@@ -8,6 +8,7 @@ The commands themselves live in cmd_keys (managing keys), cmd_projects
 
 import argparse
 import json
+import os
 import re
 import sys
 
@@ -18,7 +19,9 @@ from .cmd_tools import cmd_skill, cmd_doctor
 from .cmd_health import LAUNCHER, cmd_check, cmd_remind
 from .cmd_import import cmd_import
 from .cmd_scan import cmd_scan
+from .cmd_vault import cmd_lock, cmd_password, cmd_repair, screen_locked
 from .cmd_encrypt import cmd_encrypt, cmd_unlock, with_typed_password
+from .stores import open_store, uses_vault
 from .model import KeyringLocked, KeysError, PROVIDER_NAMES, VERSION, entry, validate_name  # noqa: F401 (validate_name: re-exported)
 from .ui import warn
 
@@ -45,6 +48,7 @@ EPILOG = """examples:
 
   keys encrypt                            move your keys into an encrypted keyring
   keys unlock                             open it, once per session
+  keys lock                               lock it again now
 
   keys skill install                      teach your coding agents to use keys
 
@@ -154,7 +158,19 @@ def parser():
     en.add_argument("-y", "--yes", action="store_true", help="don't ask before starting")
     en.add_argument("--dry-run", action="store_true", help="show what would move; change nothing")
 
+    en.add_argument("--vault", action="store_true",
+                    help="into one encrypted file of keys' own, without GNOME Keyring (new)")
+    en.add_argument("--keep", action="store_true", help="with --vault: leave the originals in GNOME Keyring, unused")
+
     sub.add_parser("unlock", help="type the keyring's password now, in your desktop's window")
+
+    lk = sub.add_parser("lock", help="lock your keys now, until the password is typed again")
+    lk.add_argument("--with-screen", choices=["on", "off"], help="also whenever your screen locks (default: off)")
+
+    pw = sub.add_parser("password", help="change the vault's password and recovery code")
+    pw.add_argument("--forgot", action="store_true", help="with the recovery code instead of the password")
+
+    sub.add_parser("repair", help="mend a damaged vault, or go back to its last version")
 
     dr = sub.add_parser("doctor", help="check that everything keys relies on is in place")
     dr.add_argument("--json", action="store_true")
@@ -173,7 +189,7 @@ def parser():
 
 
 COMMANDS = {"add": cmd_add, "list": cmd_list, "ls": cmd_list, "copy": cmd_copy, "cp": cmd_copy,
-            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "import": cmd_import, "scan": cmd_scan, "encrypt": cmd_encrypt, "unlock": cmd_unlock, "vars": cmd_vars, "projects": cmd_projects, "skill": cmd_skill, "doctor": cmd_doctor, "check": cmd_check, "remind": cmd_remind, "rm": cmd_rm, "remove": cmd_rm}
+            "edit": cmd_edit, "run": cmd_run, "env": cmd_env, "init": cmd_init, "import": cmd_import, "scan": cmd_scan, "encrypt": cmd_encrypt, "unlock": cmd_unlock, "lock": cmd_lock, "password": cmd_password, "repair": cmd_repair, "vars": cmd_vars, "projects": cmd_projects, "skill": cmd_skill, "doctor": cmd_doctor, "check": cmd_check, "remind": cmd_remind, "rm": cmd_rm, "remove": cmd_rm}
 
 
 COMPLETION_WORD_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
@@ -190,8 +206,7 @@ def complete(store, what):
             words = PROVIDER_NAMES
         else:
             if store is None:
-                from .store import KeyringStore
-                store = KeyringStore(prompt=False)
+                store = open_store(prompt=False)
             entries = [entry(a) for a in store.list()]
             if what == "names":
                 words = sorted(e["name"] for e in entries)
@@ -235,9 +250,10 @@ def main(argv=None, store=None):
     if argv[:1] == ["_installed"]:
         # For the panel: has install.sh linked this checkout's CLI yet, and
         # is the keyring stored unencrypted?
-        from .atrest import plain_files
+        from .atrest import encrypted_file, plain_files
         from .doctor import installed
-        print(json.dumps({"installed": installed(), "plaintext": bool(plain_files())}))
+        print(json.dumps({"installed": installed(), "plaintext": bool(plain_files()),
+                          "lockable": uses_vault() or os.path.exists(encrypted_file()), "vault": uses_vault()}))
         return 0
     if argv[:1] == ["_atrest"]:
         # For install.sh: the unencrypted-keyring warning, or nothing.
@@ -249,13 +265,19 @@ def main(argv=None, store=None):
     if argv[:1] == ["_sniff"]:
         print(json.dumps(sniff(), ensure_ascii=False))
         return 0
-    if argv[:1] in (["_unlock"], ["_create"]):
+    if argv[:1] == ["_screen"]:
+        # For the panel: the screen locked. Lock the keys too, if they should.
+        try:
+            return screen_locked(lambda: store or open_store(prompt=False))
+        except KeysError as e:
+            warn(str(e))
+            return 1
+    if argv[:1] in (["_unlock"], ["_create"], ["_new"]):
         # For the password window, which types into stdin.
         try:
-            if store is None:
-                from .store import KeyringStore
-                store = KeyringStore(prompt=False)
-            return with_typed_password(store, create=argv[0] == "_create")
+            if store is None and argv[0] != "_new":
+                store = open_store(prompt=False)
+            return with_typed_password(store, argv[0])
         except (KeysError, UnicodeDecodeError) as e:
             warn(str(e) if isinstance(e, KeysError) else "that password isn't valid text")
             return 1
@@ -272,9 +294,9 @@ def main(argv=None, store=None):
     try:
         # The doctor opens the keyring itself: it must run, and say why, when
         # the keyring is what's broken.
-        if store is None and handler is not cmd_doctor:
-            from .store import KeyringStore
-            store = KeyringStore()
+        if store is None and handler not in (cmd_doctor, cmd_password, cmd_repair) and not (
+                handler is cmd_encrypt and (args.vault or uses_vault())):
+            store = open_store()
             store.on_unlock = nudge.unlocked
         code = handler(store, args)
         if isinstance(code, int):

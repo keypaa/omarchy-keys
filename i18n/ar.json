@@ -33,7 +33,7 @@
   "needProvider": "اكتب اسم المزوّد، مثل DeepSeek",
   "saveFailed": "تعذّر الحفظ: %1",
   "saved": "تم حفظ %1",
-  "savedBody": "في GNOME Keyring، وأُزيل من الحافظة وسجلّها",
+  "savedBody": "في %1، وأُزيل من الحافظة وسجلّها",
   "savedHistory": "سجّل سجلّ الحافظة المفتاح عند نسخه: افتحه بـ Super+Ctrl+V واحذف ذلك العنصر",
   "searchCount": {
     "zero": "ابحث في %1 مفتاح…",
@@ -99,5 +99,6 @@
   "passwordNew": "كلمة مرور التشفير الجديدة",
   "passwordConfirm": "تأكيد كلمة مرور التشفير الجديدة",
   "passwordMismatch": "كلمتا المرور غير متطابقتين!",
-  "passwordBlank": "لا يمكن أن تكون كلمة المرور فارغة!"
+  "passwordBlank": "لا يمكن أن تكون كلمة المرور فارغة!",
+  "lock": "قفل"
 }

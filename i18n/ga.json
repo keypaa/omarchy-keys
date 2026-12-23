@@ -33,7 +33,7 @@
   "needProvider": "Clóscríobh an soláthraí, m.sh. DeepSeek",
   "saveFailed": "Níorbh fhéidir sábháil: %1",
   "saved": "Sábhaithe %1",
-  "savedBody": "In GNOME Keyring, agus imithe ón ngearrthaisce agus óna stair",
+  "savedBody": "In %1, agus imithe ón ngearrthaisce agus óna stair",
   "savedHistory": "Thaifead stair na gearrthaisce é nuair a chóipeáil tú é: oscail é le Super+Ctrl+V agus scrios an iontráil sin",
   "searchCount": {
     "one": "Cuardaigh i %1 eochair…",
@@ -94,5 +94,6 @@
   "passwordNew": "Pasfhocal criptiúcháin nua",
   "passwordConfirm": "Deimhnigh pasfhocal criptiúcháin nua",
   "passwordMismatch": "Níl na pasfhocail mar an gcéanna!",
-  "passwordBlank": "Ní féidir leis an bpasfhocal a bheith folamh!"
+  "passwordBlank": "Ní féidir leis an bpasfhocal a bheith folamh!",
+  "lock": "Glasáil"
 }

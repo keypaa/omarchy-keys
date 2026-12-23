@@ -39,8 +39,8 @@ def cmd_doctor(store, args):
     def factory():
         if store is not None:
             return store
-        from .store import KeyringStore
-        return KeyringStore(prompt=False)  # the doctor only looks
+        from .stores import open_store
+        return open_store(prompt=False)  # the doctor only looks
 
     findings = doctor.run_checks(factory)
     if args.json:

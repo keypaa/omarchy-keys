@@ -33,7 +33,7 @@
   "needProvider": "Andika mtoa huduma, k.m. DeepSeek",
   "saveFailed": "Imeshindwa kuhifadhi: %1",
   "saved": "Imehifadhiwa %1",
-  "savedBody": "Kwenye GNOME Keyring, na imeondolewa kwenye ubao wa kunakili na historia yake",
+  "savedBody": "Kwenye %1, na imeondolewa kwenye ubao wa kunakili na historia yake",
   "savedHistory": "Historia ya ubao wa kunakili iliirekodi ulipoinakili: ifungue kwa Super+Ctrl+V na ufute ingizo hilo",
   "searchCount": {
     "one": "Tafuta funguo %1…",
@@ -79,5 +79,6 @@
   "passwordNew": "Nenosiri jipya la usimbaji fiche",
   "passwordConfirm": "Thibitisha nenosiri jipya la usimbaji fiche",
   "passwordMismatch": "Manenosiri hayalingani!",
-  "passwordBlank": "Nenosiri haliwezi kuwa tupu!"
+  "passwordBlank": "Nenosiri haliwezi kuwa tupu!",
+  "lock": "Funga"
 }

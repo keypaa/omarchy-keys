@@ -33,7 +33,7 @@
   "needProvider": "Type the provider, e.g. DeepSeek",
   "saveFailed": "Couldn't save: %1",
   "saved": "Saved %1",
-  "savedBody": "In GNOME Keyring, and gone from the clipboard and its history",
+  "savedBody": "In %1, and gone from the clipboard and its history",
   "savedHistory": "The clipboard history recorded it when you copied it: open it with Super+Ctrl+V and delete that entry",
   "searchCount": {
     "one": "Search %1 key…",
@@ -79,5 +79,6 @@
   "passwordNew": "New encryption password",
   "passwordConfirm": "Confirm new encryption password",
   "passwordMismatch": "Passwords didn't match!",
-  "passwordBlank": "Your password can't be blank!"
+  "passwordBlank": "Your password can't be blank!",
+  "lock": "Lock"
 }

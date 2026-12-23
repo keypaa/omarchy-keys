@@ -33,7 +33,7 @@
   "needProvider": "Escriu el proveïdor, p. ex. DeepSeek",
   "saveFailed": "No s'ha pogut desar: %1",
   "saved": "S'ha desat %1",
-  "savedBody": "Al GNOME Keyring, i ha desaparegut del porta-retalls i del seu historial",
+  "savedBody": "Al %1, i ha desaparegut del porta-retalls i del seu historial",
   "savedHistory": "L'historial del porta-retalls la va registrar en copiar-la: obre'l amb Super+Ctrl+V i suprimeix aquesta entrada",
   "searchCount": {
     "one": "Cerca en %1 clau…",
@@ -84,5 +84,6 @@
   "passwordNew": "Nova contrasenya de xifratge",
   "passwordConfirm": "Confirma la nova contrasenya de xifratge",
   "passwordMismatch": "Les contrasenyes no coincideixen!",
-  "passwordBlank": "La contrasenya no pot estar buida!"
+  "passwordBlank": "La contrasenya no pot estar buida!",
+  "lock": "Bloqueja"
 }

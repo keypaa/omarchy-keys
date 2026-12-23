@@ -33,7 +33,7 @@
   "needProvider": "プロバイダー名を入力してください（例: DeepSeek）",
   "saveFailed": "保存できませんでした: %1",
   "saved": "%1 を保存しました",
-  "savedBody": "GNOME Keyring に保存され、クリップボードとその履歴からは消えました",
+  "savedBody": "%1 に保存され、クリップボードとその履歴からは消えました",
   "savedHistory": "コピー時にクリップボード履歴に記録されています。Super+Ctrl+V で開き、そのエントリを削除してください",
   "searchCount": {
     "other": "%1 件のキーを検索…"
@@ -74,5 +74,6 @@
   "passwordNew": "新しい暗号化パスワード",
   "passwordConfirm": "新しい暗号化パスワードを確認",
   "passwordMismatch": "パスワードが一致しません！",
-  "passwordBlank": "パスワードを空欄にできません！"
+  "passwordBlank": "パスワードを空欄にできません！",
+  "lock": "ロック"
 }

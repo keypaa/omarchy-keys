@@ -202,6 +202,8 @@ test("setup: installed flag and install.sh's first problem, plain text", () => {
   assert.strictEqual(M.parsePlaintext('{"installed": true, "plaintext": "yes"}'), false)
   assert.strictEqual(M.parsePlaintext('{"installed": true}'), false)
   assert.strictEqual(M.parsePlaintext("null"), false)
+  assert.strictEqual(M.parseFlag('{"vault": true}', "vault"), true)
+  for (const bad of ['{"vault": 1}', "{}", "null", "oops", ""]) assert.strictEqual(M.parseFlag(bad, "vault"), false)
   assert.strictEqual(M.parsePlaintext("oops"), false)
   assert.strictEqual(M.isLocked("keys: the keyring is locked. Run `keys unlock`"), true)
   assert.strictEqual(M.isLocked("keys: no key named 'the keyring is locked'"), false)

@@ -9,7 +9,7 @@ does for users is in [README.md](README.md).
 | Path | What |
 |---|---|
 | `bin/keys` | Launcher: resolves the checkout, imports `keyslib.cli` |
-| `keyslib/cli.py` | Arguments, dispatch, hidden helpers (`_sniff`, `_hold`, `_complete`, `_installed`, `_atrest`, `_unlock`, `_create`) |
+| `keyslib/cli.py` | Arguments, dispatch, hidden helpers (`_sniff`, `_hold`, `_complete`, `_installed`, `_atrest`, `_unlock`, `_create`, `_new`, `_screen`) |
 | `keyslib/cmd_keys.py` | `add`, `list`, `copy`, `edit`, `rm`, and the panel's sniff |
 | `keyslib/cmd_projects.py` | `run`, `env`, `init`, `vars`, `projects` |
 | `keyslib/cmd_health.py` | `check`, `remind` |
@@ -18,9 +18,13 @@ does for users is in [README.md](README.md).
 | `keyslib/cmd_encrypt.py` | `encrypt`, `unlock` |
 | `keyslib/cmd_tools.py` | `skill`, `doctor` |
 | `keyslib/model.py` | Pure logic: validation, masking, providers and their variables, `VERSION` |
-| `keyslib/store.py` | GNOME Keyring through libsecret; the only code that reads a secret |
+| `keyslib/store.py` | GNOME Keyring through libsecret |
 | `keyslib/atrest.py` | Is the keyring encrypted on disk? From the keyring files' headers, never their values |
-| `keyslib/vault.py`, `sodium.py` | Our own encrypted file and the libsodium calls it needs; no command uses it yet ([plan](docs/vault-plan.md)) |
+| `keyslib/cmd_vault.py` | `encrypt --vault`, `lock`, `password`, `repair` |
+| `keyslib/stores.py` | Which store is used: the vault once there is one, else GNOME Keyring |
+| `keyslib/vault.py`, `sodium.py` | Our own encrypted file and the libsodium calls it needs ([plan](docs/vault-plan.md)) |
+| `keyslib/vaultstore.py`, `session.py` | The vault with `KeyringStore`'s methods; its key while unlocked, in the kernel |
+| `keyslib/newpassword.py` | A new password from the window (over a socket) or the terminal |
 | `keyslib/check.py` | Provider endpoints; the only network code |
 | `keyslib/nudge.py` | Locked keyring: the notification asking the user, the file that tells the panel it opened |
 | `keyslib/window.py` | Opens the password window from the CLI and waits for it |
@@ -54,8 +58,8 @@ missing, and `KEYS_INTEGRATION=1` (its CI job) makes that a failure. Run it
 after touching `store.py` or `atrest.py`: the fakes don't know the daemon's
 quirks. `tests/test_password_window.py`
 types into the real window on an invisible desktop (headless sway); run it
-after touching either QML file. `tests/test_vault.py` needs
-libsodium; `tests/vault-v1.json` is a vault every later version must open. Never let a test reach the real keyring, the network,
+after touching either QML file. `tests/test_vault.py`
+and `test_vault_commands.py` need libsodium; `tests/vault-v1.json` is a vault every later version must open. Never let a test reach the real keyring, the network,
 the clipboard, systemd or `~/.config`.
 
 The plugin is loaded through a symlink and isn't hot-reloaded by saving:
@@ -79,6 +83,8 @@ after editing QML or `Model.js`, run `omarchy restart shell`.
    stdin and is cleared at once. Otherwise the panel only runs `keys` commands that
    return names and masked hints. Every `Text` is `Text.PlainText`; anything
    parsed from command output is validated in `Model.js` (with a node test).
+   The vault's recovery code is the one thing `keys` shows: only to a person at
+   a terminal, on its alternate screen, wiped after (`cmd_vault.show_code`).
 4. **Anything from a repo is untrusted**: `.keys` files, folder names,
    symlinks. See `projectfile.py` and the reserved variables in `model.py`.
 5. **The plugin and links always point into a git checkout of the GitHub

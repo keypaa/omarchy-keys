@@ -33,7 +33,7 @@
   "needProvider": "Kirjoita palveluntarjoaja, esim. DeepSeek",
   "saveFailed": "Tallennus epäonnistui: %1",
   "saved": "Tallennettu: %1",
-  "savedBody": "GNOME Keyringiin, ja poistettu leikepöydältä ja sen historiasta",
+  "savedBody": "%1iin, ja poistettu leikepöydältä ja sen historiasta",
   "savedHistory": "Leikepöydän historia tallensi avaimen kopioidessa: avaa se näppäimillä Super+Ctrl+V ja poista merkintä",
   "searchCount": {
     "one": "Hae %1 avaimesta…",
@@ -79,5 +79,6 @@
   "passwordNew": "Uusi salaussalasana",
   "passwordConfirm": "Vahvista uusi salaussalasana",
   "passwordMismatch": "Salasanat eivät täsmänneet!",
-  "passwordBlank": "Salasana ei voi olla tyhjä!"
+  "passwordBlank": "Salasana ei voi olla tyhjä!",
+  "lock": "Lukitse"
 }

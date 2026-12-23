@@ -33,7 +33,7 @@
   "needProvider": "Sisesta teenusepakkuja, nt DeepSeek",
   "saveFailed": "Salvestamine ebaõnnestus: %1",
   "saved": "Salvestatud: %1",
-  "savedBody": "GNOME Keyringi, ja eemaldatud lõikelaualt ning selle ajaloost",
+  "savedBody": "%1i, ja eemaldatud lõikelaualt ning selle ajaloost",
   "savedHistory": "Lõikelaua ajalugu salvestas selle kopeerimisel: ava see klahvidega Super+Ctrl+V ja kustuta see kirje",
   "searchCount": {
     "one": "Otsi %1 võtmest…",
@@ -79,5 +79,6 @@
   "passwordNew": "Uus krüptimisparool",
   "passwordConfirm": "Kinnita uus krüptimisparool",
   "passwordMismatch": "Paroolid ei kattunud!",
-  "passwordBlank": "Parool ei tohi olla tühi!"
+  "passwordBlank": "Parool ei tohi olla tühi!",
+  "lock": "Lukusta"
 }

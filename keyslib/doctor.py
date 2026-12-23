@@ -16,6 +16,7 @@ import shutil
 import subprocess
 
 from . import atrest, omarchy, projectfile, skill, sysclip
+from .stores import uses_vault
 from .model import KeyringError, KeyringLocked, KeysError, VERSION, entry
 from .ui import tilde as _tilde
 
@@ -64,8 +65,9 @@ def check_keyring(store_factory):
         store = store_factory()
         entries = [entry(a) for a in store.list()]
     except KeyringLocked as e:
-        if os.path.exists(atrest.encrypted_file()):  # its normal state until first used
-            yield Finding(s, OK, "your keys' own keyring, locked until you use a key (keys unlock)")
+        if uses_vault() or os.path.exists(atrest.encrypted_file()):  # its normal state until first used
+            yield Finding(s, OK, "your keys' own %s, locked until you use a key (keys unlock)"
+                          % ("vault" if uses_vault() else "keyring"))
             return
         yield Finding(s, WARN, e.problem, e.fix + ". Normally your login unlocks it; if it asks every time, "
                       "its password isn't your login password.")
@@ -74,16 +76,21 @@ def check_keyring(store_factory):
         yield Finding(s, FAIL, e.problem, e.fix)
         return
     except KeysError as e:
-        yield Finding(s, FAIL, str(e), "Install python-gobject and libsecret.")
+        yield Finding(s, FAIL, str(e), "" if uses_vault() else "Install python-gobject and libsecret.")
         return
     locked = collection_locked(store)
     count = len(entries)
-    text = "GNOME Keyring: %d key%s" % (count, "" if count == 1 else "s")
+    text = "%s: %d key%s" % ("keys' own vault" if uses_vault() else "GNOME Keyring", count, "" if count == 1 else "s")
     if locked:
         yield Finding(s, WARN, text + ", locked", "It unlocks with your password the first time a key is "
                       "read. Normally your login unlocks it; check Seahorse if it asks every time.")
     else:
         yield Finding(s, OK, text + (", unlocked" if locked is False else ""))
+    if uses_vault():
+        lost, slots, unlisted = store.damage()
+        if lost or unlisted or not slots:
+            yield Finding(s, FAIL, "the vault is damaged%s" % (": lost " + ", ".join(lost) if lost else ""),
+                          "Mend it, or go back to its last version: keys repair")
     for e in entries:
         if e["expiry"] == "expired":
             yield Finding(s, WARN, "%s expired on %s" % (e["name"], e["expires"]),

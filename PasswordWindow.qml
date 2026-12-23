@@ -8,7 +8,7 @@ import qs.Ui
 // The password of the keys' own keyring, asked for the way Omarchy asks for
 // yours (its polkit card: same colors, layer, shake and Cancel pill).
 //
-// What's typed goes to `keys _unlock` or `keys _create` over stdin, never
+// What's typed goes to `keys _unlock`, `_create` or `_new` over stdin, never
 // argv, and is cleared here at once. Nothing else is done with it.
 Item {
   id: root
@@ -16,8 +16,11 @@ Item {
   required property string keysBin
   required property var strings
 
-  // "" (closed), "unlock", or "create": a new password, typed twice.
+  // "" (closed); "unlock"; "verify", the same though it may be open already;
+  // or a new password, typed twice: "create" makes GNOME's keyring with it,
+  // "new" hands it to the `keys` command waiting for one.
   property string mode: ""
+  readonly property bool choosing: mode === "create" || mode === "new"
   // How the last one ended, for whoever asked: "unlocked", "cancelled", "failed".
   property string outcome: ""
   property string first: ""      // create: what was typed the first time
@@ -74,7 +77,7 @@ Item {
   function submit() {
     if (checking || problem !== "") return
     var typed = input.text
-    if (mode === "unlock") {
+    if (!choosing) {
       if (typed !== "") check(["_unlock"], typed)
     } else if (typed === "") {
       fail("passwordBlank")
@@ -87,7 +90,7 @@ Item {
       confirming = false
       fail("passwordMismatch")
     } else {
-      check(["_create"], typed)
+      check(["_" + mode], typed)
     }
   }
 
@@ -240,7 +243,7 @@ Item {
             visible: input.text.length === 0
             text: card.wrong ? root.problem
               : root.checking ? root.strings.t("passwordChecking")
-              : root.mode !== "create" ? root.strings.t("passwordEnter")
+              : !root.choosing ? root.strings.t("passwordEnter")
               : root.confirming ? root.strings.t("passwordConfirm") : root.strings.t("passwordNew")
             color: card.wrong ? root.errorColor : root.foreground
             opacity: card.wrong ? 1 : 0.36
@@ -278,7 +281,7 @@ Item {
         id: label
         textFormat: Text.PlainText
         anchors.centerIn: parent
-        text: root.strings.t(root.mode === "create" ? "title" : "unlockTitle")
+        text: root.strings.t(root.choosing ? "title" : "unlockTitle")
         color: root.foreground
         font.family: root.fontFamily
         font.pixelSize: Commons.Style.font.bodySmall

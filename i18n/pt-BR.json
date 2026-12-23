@@ -33,7 +33,7 @@
   "needProvider": "Digite o provedor, por exemplo DeepSeek",
   "saveFailed": "Não foi possível salvar: %1",
   "saved": "%1 salva",
-  "savedBody": "No GNOME Keyring, e removida da área de transferência e do histórico",
+  "savedBody": "No %1, e removida da área de transferência e do histórico",
   "savedHistory": "O histórico da área de transferência a registrou ao copiar: abra com Super+Ctrl+V e apague essa entrada",
   "searchCount": {
     "one": "Pesquisar em %1 chave…",
@@ -84,5 +84,6 @@
   "passwordNew": "Nova senha de criptografia",
   "passwordConfirm": "Confirme a nova senha de criptografia",
   "passwordMismatch": "As senhas não conferem!",
-  "passwordBlank": "A senha não pode ficar em branco!"
+  "passwordBlank": "A senha não pode ficar em branco!",
+  "lock": "Bloquear"
 }

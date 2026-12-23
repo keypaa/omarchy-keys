@@ -13,6 +13,7 @@ schema, are looked at. Nothing here returns, prints or keeps anything else.
 import os
 import sys
 
+from . import vault
 from .ui import say, tilde, warn
 
 PLAIN_HEADER = b"[keyring]"
@@ -30,6 +31,8 @@ def keyring_dir():
 
 def file_format(path):
     """"plain", "encrypted", or None when it's neither or can't be read."""
+    if path == vault.default_path():
+        return "encrypted" if os.path.exists(path) else None  # there is no other kind
     try:
         with open(path, "rb") as f:
             head = f.read(len(ENCRYPTED_HEADER))
@@ -58,7 +61,9 @@ def encrypted_file():
 
 
 def target_file():
-    """The keyring a new key goes to."""
+    """The file a new key goes to."""
+    if vault.exists(vault.default_path()):
+        return vault.default_path()
     return encrypted_file() if os.path.exists(encrypted_file()) else default_file()
 
 

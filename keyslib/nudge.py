@@ -11,6 +11,7 @@ to turn its lock back into a key).
 """
 
 import os
+import sys
 import time
 
 from .remind import notify
@@ -43,6 +44,12 @@ def _touch(path):
 
 def by_agent():
     return any(os.environ.get(name) for name in AGENTS)
+
+
+def may_prompt():
+    """Whether a locked keyring may ask for its password: only a person at a
+    terminal, never the panel, a timer or an agent."""
+    return sys.stdin.isatty() and sys.stderr.isatty() and not by_agent()
 
 
 def ask(command, launcher, send=notify):

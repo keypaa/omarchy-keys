@@ -33,7 +33,7 @@
   "needProvider": "Nhập nhà cung cấp, ví dụ DeepSeek",
   "saveFailed": "Không lưu được: %1",
   "saved": "Đã lưu %1",
-  "savedBody": "Trong GNOME Keyring, và đã xóa khỏi clipboard cùng lịch sử",
+  "savedBody": "Trong %1, và đã xóa khỏi clipboard cùng lịch sử",
   "savedHistory": "Lịch sử clipboard đã ghi lại khi bạn sao chép: mở bằng Super+Ctrl+V và xóa mục đó",
   "searchCount": {
     "other": "Tìm trong %1 khóa…"
@@ -74,5 +74,6 @@
   "passwordNew": "Mật khẩu mã hóa mới",
   "passwordConfirm": "Xác nhận mật khẩu mã hóa mới",
   "passwordMismatch": "Mật khẩu không khớp!",
-  "passwordBlank": "Mật khẩu không được để trống!"
+  "passwordBlank": "Mật khẩu không được để trống!",
+  "lock": "Khóa"
 }

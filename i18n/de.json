@@ -33,7 +33,7 @@
   "needProvider": "Anbieter eingeben, z. B. DeepSeek",
   "saveFailed": "Speichern fehlgeschlagen: %1",
   "saved": "%1 gespeichert",
-  "savedBody": "Im GNOME Keyring, und aus Zwischenablage und Verlauf entfernt",
+  "savedBody": "Im %1, und aus Zwischenablage und Verlauf entfernt",
   "savedHistory": "Der Zwischenablage-Verlauf hat ihn beim Kopieren aufgezeichnet: Öffne ihn mit Super+Ctrl+V und lösche den Eintrag",
   "searchCount": {
     "one": "%1 Schlüssel durchsuchen…",
@@ -79,5 +79,6 @@
   "passwordNew": "Neues Verschlüsselungspasswort",
   "passwordConfirm": "Neues Verschlüsselungspasswort bestätigen",
   "passwordMismatch": "Die Passwörter stimmen nicht überein!",
-  "passwordBlank": "Dein Passwort darf nicht leer sein!"
+  "passwordBlank": "Dein Passwort darf nicht leer sein!",
+  "lock": "Sperren"
 }

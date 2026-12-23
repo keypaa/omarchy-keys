@@ -33,7 +33,7 @@
   "needProvider": "Skriv leverantören, t.ex. DeepSeek",
   "saveFailed": "Det gick inte att spara: %1",
   "saved": "Sparade %1",
-  "savedBody": "I GNOME Keyring, och borta från urklippet och dess historik",
+  "savedBody": "I %1, och borta från urklippet och dess historik",
   "savedHistory": "Urklippshistoriken registrerade den när du kopierade den: öppna den med Super+Ctrl+V och ta bort posten",
   "searchCount": {
     "one": "Sök i %1 nyckel…",
@@ -79,5 +79,6 @@
   "passwordNew": "Nytt krypteringslösenord",
   "passwordConfirm": "Bekräfta nytt krypteringslösenord",
   "passwordMismatch": "Lösenorden matchade inte!",
-  "passwordBlank": "Lösenordet får inte vara tomt!"
+  "passwordBlank": "Lösenordet får inte vara tomt!",
+  "lock": "Lås"
 }

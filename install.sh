@@ -61,7 +61,7 @@ uninstall() {
   if ((IN_PLUGINS)); then
     echo "The panel is this folder itself; remove it with: omarchy plugin remove keypaa.keys"
   fi
-  echo "Your keys are still in GNOME Keyring; remove them first with \`keys rm\` if you want them gone."
+  echo "Your keys are still in their keyring or vault; remove them first with \`keys rm\` if you want them gone."
 }
 
 check_dependencies() {

@@ -33,7 +33,7 @@
   "needProvider": "Ierakstiet pakalpojumu sniedzēju, piemēram, DeepSeek",
   "saveFailed": "Nevar saglabāt: %1",
   "saved": "Saglabāta: %1",
-  "savedBody": "GNOME Keyring, un pazudusi no starpliktuves un tās vēstures",
+  "savedBody": "%1, un pazudusi no starpliktuves un tās vēstures",
   "savedHistory": "Starpliktuves vēsture to ierakstīja, kad kopējāt: atveriet to ar Super+Ctrl+V un dzēsiet šo ierakstu",
   "searchCount": {
     "zero": "Meklēt starp %1 atslēgām…",
@@ -84,5 +84,6 @@
   "passwordNew": "Jaunā šifrēšanas parole",
   "passwordConfirm": "Apstiprini jauno šifrēšanas paroli",
   "passwordMismatch": "Paroles nesakrīt!",
-  "passwordBlank": "Parole nevar būt tukša!"
+  "passwordBlank": "Parole nevar būt tukša!",
+  "lock": "Bloķēt"
 }

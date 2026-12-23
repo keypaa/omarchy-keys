@@ -33,7 +33,7 @@
   "needProvider": "Upišite pružatelja, npr. DeepSeek",
   "saveFailed": "Spremanje nije uspjelo: %1",
   "saved": "Spremljen %1",
-  "savedBody": "U GNOME Keyring, a uklonjen iz međuspremnika i njegove povijesti",
+  "savedBody": "U %1, a uklonjen iz međuspremnika i njegove povijesti",
   "savedHistory": "Povijest međuspremnika ga je zabilježila kad ste kopirali: otvorite je s Super+Ctrl+V i izbrišite taj unos",
   "searchCount": {
     "one": "Pretraži %1 ključ…",
@@ -84,5 +84,6 @@
   "passwordNew": "Nova lozinka za šifriranje",
   "passwordConfirm": "Potvrdite novu lozinku za šifriranje",
   "passwordMismatch": "Lozinke se ne podudaraju!",
-  "passwordBlank": "Lozinka ne smije biti prazna!"
+  "passwordBlank": "Lozinka ne smije biti prazna!",
+  "lock": "Zaključaj"
 }

@@ -118,6 +118,13 @@ function parsePlaintext(text) {
   return !!data && typeof data === "object" && data.plaintext === true
 }
 
+// Any other yes or no in it; false when unreadable.
+function parseFlag(text, name) {
+  var data
+  try { data = JSON.parse(String(text || "")) } catch (e) { return false }
+  return !!data && typeof data === "object" && data[name] === true
+}
+
 // Whether `keys` failed because the keyring is locked (its message, on stderr).
 function isLocked(stderr) {
   return /^keys: the keyring is locked\b/m.test(String(stderr || ""))
@@ -315,6 +322,6 @@ if (typeof module !== "undefined") {
                      parseCheck: parseCheck, parseCheckResult: parseCheckResult, daysLeft: daysLeft,
                      attention: attention, summary: summary, byAttention: byAttention,
                      parseRemindStatus: parseRemindStatus, barMark: barMark,
-                     parseInstalled: parseInstalled, parsePlaintext: parsePlaintext, isLocked: isLocked,
+                     parseInstalled: parseInstalled, parsePlaintext: parsePlaintext, parseFlag: parseFlag, isLocked: isLocked,
                      setupProblem: setupProblem }
 }

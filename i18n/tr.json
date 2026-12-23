@@ -33,7 +33,7 @@
   "needProvider": "Sağlayıcıyı yazın, ör. DeepSeek",
   "saveFailed": "Kaydedilemedi: %1",
   "saved": "%1 kaydedildi",
-  "savedBody": "GNOME Keyring'de; panodan ve geçmişinden kaldırıldı",
+  "savedBody": "%1'de; panodan ve geçmişinden kaldırıldı",
   "savedHistory": "Pano geçmişi kopyalarken kaydetti: Super+Ctrl+V ile açıp o girişi silin",
   "searchCount": {
     "one": "%1 anahtarda ara…",
@@ -79,5 +79,6 @@
   "passwordNew": "Yeni şifreleme parolası",
   "passwordConfirm": "Yeni şifreleme parolasını onaylayın",
   "passwordMismatch": "Parolalar eşleşmedi!",
-  "passwordBlank": "Parola boş olamaz!"
+  "passwordBlank": "Parola boş olamaz!",
+  "lock": "Kilitle"
 }

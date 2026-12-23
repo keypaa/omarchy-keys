@@ -33,7 +33,7 @@
   "needProvider": "제공업체를 입력하세요. 예: DeepSeek",
   "saveFailed": "저장할 수 없습니다: %1",
   "saved": "%1 저장됨",
-  "savedBody": "GNOME Keyring에 저장되었고, 클립보드와 그 기록에서 제거되었습니다",
+  "savedBody": "%1에 저장되었고, 클립보드와 그 기록에서 제거되었습니다",
   "savedHistory": "복사할 때 클립보드 기록에 남았습니다. Super+Ctrl+V로 열어 해당 항목을 삭제하세요",
   "searchCount": {
     "other": "%1개 키 검색…"
@@ -74,5 +74,6 @@
   "passwordNew": "새 암호화 비밀번호",
   "passwordConfirm": "새 암호화 비밀번호 확인",
   "passwordMismatch": "비밀번호가 일치하지 않습니다!",
-  "passwordBlank": "비밀번호는 비워 둘 수 없습니다!"
+  "passwordBlank": "비밀번호는 비워 둘 수 없습니다!",
+  "lock": "잠금"
 }

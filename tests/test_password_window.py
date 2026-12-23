@@ -4,6 +4,7 @@ shell, sway, wtype and quickshell, so it's skipped in CI."""
 
 import hashlib
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -20,8 +21,10 @@ KEYS = [sys.executable, str(integration.ROOT / "bin" / "keys")]
 BAR = """
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.Ui
 ShellRoot {
+  IpcHandler { target: "test"; function lockScreen(): void { api.sessionLocked = true; api.sessionLocked = false } }
   PluginBarApi { id: api; pluginId: "keypaa.keys"; moduleName: "keypaa.keys"; barSize: 34; foreground: "#dddddd" }
   PanelWindow {
     anchors { top: true; left: true; right: true }
@@ -182,6 +185,54 @@ class PasswordWindowTest(integration.Sandbox):
         self.state("unlocked")
         self.assertNotIn("%s/" % integration.ROOT, "\n".join(
             line for line in self.logged().splitlines() if "WARN" in line and "outside of the config" not in line))
+
+    def test_the_vault(self):
+        """keys password in the window, the lock, and locking with the screen."""
+        make = ("import sys; sys.path.insert(0, %r)\nfrom keyslib import vault, session\np = vault.default_path()\n"
+                "session.save(p, vault.create(p, 'old one', %r, [({'name': 'main'}, %r)], 1, 8192))\n"
+                % (str(integration.ROOT), "0" * 26, integration.FAKE))
+        subprocess.run([sys.executable, "-c", make], env=self.env, check=True)
+        self.addCleanup(self.keys, "lock")
+        self.desktop()
+        shown, ask = [], ["password"]
+        talking = threading.Thread(target=lambda: shown.append(self.talk(ask, (
+            "first five characters: ", lambda text: re.search(r"    (\w{5})-", text)[1]))))
+        talking.start()
+        self.state("open")
+        self.type("wrong", "-k", "Return")
+        time.sleep(1.2)
+        self.state("open")  # open already, but this asks for the password anyway
+        self.type("old one", "-k", "Return")
+        self.wait(lambda: self.ipc("passwordState") == "unlocked", "the window")
+        self.state("open")  # now the new one
+        self.type(integration.PASSWORD, "-k", "Return")
+        self.type(integration.PASSWORD, "-k", "Return")
+        self.state("unlocked")
+        talking.join(20)
+        self.assertIn("Done.", shown[0])
+        self.assertNotIn(integration.PASSWORD, shown[0] + self.logged())
+        self.keys("list")
+
+        screen = ["quickshell", "ipc", "-p", self.config, "call", "test", "lockScreen"]
+        subprocess.run(screen, env=self.env, check=True)
+        time.sleep(0.8)
+        self.keys("list")  # not unless it was asked for
+        self.keys("lock", "--with-screen", "on")
+        subprocess.run(screen, env=self.env, check=True)
+        locked = os.path.join(self.runtime, "keys-unlocked")
+        self.wait(lambda: not [n for n in os.listdir(self.runtime) if n.startswith("keys-vault-") and not n.endswith(".lock")], "the lock")
+        self.assertTrue(os.path.exists(locked))
+        self.keys("list", code=1)
+        time.sleep(0.5)
+        self.ipc("toggle")  # the bar knows: straight to the password
+        self.state("open")
+        self.type(integration.PASSWORD, "-k", "Return")
+        self.state("unlocked")
+        self.keys("list")
+        shots = os.environ.get("KEYS_SHOTS")  # a folder: for a person to look at
+        if shots:
+            time.sleep(1.5)
+            subprocess.run(["grim", os.path.join(shots, "vault-panel.png")], env=self.env, check=True)
 
 
 if __name__ == "__main__":

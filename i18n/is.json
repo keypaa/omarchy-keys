@@ -33,7 +33,7 @@
   "needProvider": "Skrifaðu þjónustuaðilann, t.d. DeepSeek",
   "saveFailed": "Ekki tókst að vista: %1",
   "saved": "Vistaði %1",
-  "savedBody": "Í GNOME Keyring, og horfinn af klippiborðinu og úr sögu þess",
+  "savedBody": "Í %1, og horfinn af klippiborðinu og úr sögu þess",
   "savedHistory": "Klippiborðssagan skráði hann þegar þú afritaðir hann: opnaðu hana með Super+Ctrl+V og eyddu færslunni",
   "searchCount": {
     "one": "Leita í %1 lykli…",
@@ -79,5 +79,6 @@
   "passwordNew": "Nýtt dulritunarlykilorð",
   "passwordConfirm": "Staðfestu nýtt dulritunarlykilorð",
   "passwordMismatch": "Lykilorðin pössuðu ekki saman!",
-  "passwordBlank": "Lykilorðið má ekki vera autt!"
+  "passwordBlank": "Lykilorðið má ekki vera autt!",
+  "lock": "Læsa"
 }

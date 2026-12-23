@@ -33,7 +33,7 @@
   "needProvider": "Taip pembekal, cth. DeepSeek",
   "saveFailed": "Gagal menyimpan: %1",
   "saved": "Disimpan %1",
-  "savedBody": "Dalam GNOME Keyring, dan dibuang daripada papan klip serta sejarahnya",
+  "savedBody": "Dalam %1, dan dibuang daripada papan klip serta sejarahnya",
   "savedHistory": "Sejarah papan klip merekodkannya semasa anda menyalin: buka dengan Super+Ctrl+V dan padam entri itu",
   "searchCount": {
     "other": "Cari %1 kunci…"
@@ -74,5 +74,6 @@
   "passwordNew": "Kata laluan penyulitan baharu",
   "passwordConfirm": "Sahkan kata laluan penyulitan baharu",
   "passwordMismatch": "Kata laluan tidak sepadan!",
-  "passwordBlank": "Kata laluan tidak boleh kosong!"
+  "passwordBlank": "Kata laluan tidak boleh kosong!",
+  "lock": "Kunci"
 }

@@ -243,7 +243,7 @@ class LeakTest(unittest.TestCase):
 
     def test_password_window(self):
         self.store = MovableStore()
-        for command in ("_unlock", "_create"):
+        for command in ("_unlock", "_create", "_new"):
             for typed in (CANARY, "right " + CANARY, CANARY * 200, CANARY + "\0"):
                 stdin = mock.Mock(buffer=io.BytesIO(typed.encode()), isatty=lambda: False)
                 out, err = io.StringIO(), io.StringIO()

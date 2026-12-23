@@ -33,7 +33,7 @@
   "needProvider": "Skriv udbyderen, f.eks. DeepSeek",
   "saveFailed": "Kunne ikke gemme: %1",
   "saved": "Gemte %1",
-  "savedBody": "I GNOME Keyring, og fjernet fra udklipsholderen og dens historik",
+  "savedBody": "I %1, og fjernet fra udklipsholderen og dens historik",
   "savedHistory": "Udklipsholderen registrerede den, da du kopierede den: åbn den med Super+Ctrl+V og slet posten",
   "searchCount": {
     "one": "Søg i %1 nøgle…",
@@ -79,5 +79,6 @@
   "passwordNew": "Ny krypteringsadgangskode",
   "passwordConfirm": "Bekræft ny krypteringsadgangskode",
   "passwordMismatch": "Adgangskoderne var ikke ens!",
-  "passwordBlank": "Adgangskoden må ikke være tom!"
+  "passwordBlank": "Adgangskoden må ikke være tom!",
+  "lock": "Lås"
 }

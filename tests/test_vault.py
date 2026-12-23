@@ -177,7 +177,7 @@ class VaultTest(unittest.TestCase):
         for use in (lambda: vault.unlock(self.path, "pässword"), self.vault.list,
                     lambda: vault.unlock_with_code(self.path, self.code),
                     lambda: self.vault.set_password("x", CODE2, **FAST)):
-            with self.assertRaisesRegex(vault.Damaged, "vault.bak"):
+            with self.assertRaisesRegex(vault.Damaged, "keys repair"):
                 use()
         vault.restore(self.path, vault.unlock(self.path + ".bak", "pässword"))
         self.assertEqual(self.vault.secret("main"), SECRET)
@@ -209,7 +209,7 @@ class VaultTest(unittest.TestCase):
 
     def test_the_code_in_use_isnt_a_new_one(self):
         self.fill()
-        with self.assertRaisesRegex(ValueError, "new one"):
+        with self.assertRaisesRegex(KeysError, "new one"):
             self.vault.set_password("new", self.code.lower(), **FAST)
         self.assertEqual(vault.unlock(self.path, "pässword"), self.key)
 
@@ -439,7 +439,7 @@ class VaultTest(unittest.TestCase):
         before = vault.Vault(self.path + ".bak", self.key)
         self.assertEqual([a["name"] for a in before.list()], ["main"])
         write(self.path, "ruined")
-        with self.assertRaisesRegex(KeysError, "vault.bak"):
+        with self.assertRaisesRegex(KeysError, "keys repair"):
             self.vault.list()
         vault.restore(self.path, self.key)
         self.assertEqual(self.vault.secret("main"), SECRET)

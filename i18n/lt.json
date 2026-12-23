@@ -33,7 +33,7 @@
   "needProvider": "Įveskite paslaugos teikėją, pvz., DeepSeek",
   "saveFailed": "Nepavyko išsaugoti: %1",
   "saved": "Išsaugota: %1",
-  "savedBody": "GNOME Keyring, ir pašalinta iš iškarpinės bei jos istorijos",
+  "savedBody": "%1, ir pašalinta iš iškarpinės bei jos istorijos",
   "savedHistory": "Iškarpinės istorija įrašė jį kopijuojant: atidarykite ją su Super+Ctrl+V ir ištrinkite tą įrašą",
   "searchCount": {
     "one": "Ieškoti tarp %1 rakto…",
@@ -84,5 +84,6 @@
   "passwordNew": "Naujas šifravimo slaptažodis",
   "passwordConfirm": "Patvirtinkite naują šifravimo slaptažodį",
   "passwordMismatch": "Slaptažodžiai nesutampa!",
-  "passwordBlank": "Slaptažodis negali būti tuščias!"
+  "passwordBlank": "Slaptažodis negali būti tuščias!",
+  "lock": "Užrakinti"
 }

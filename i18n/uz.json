@@ -33,7 +33,7 @@
   "needProvider": "Provayderni kiriting, masalan DeepSeek",
   "saveFailed": "Saqlab bo‘lmadi: %1",
   "saved": "%1 saqlandi",
-  "savedBody": "GNOME Keyring’da, buferdan va uning tarixidan olib tashlandi",
+  "savedBody": "%1’da, buferdan va uning tarixidan olib tashlandi",
   "savedHistory": "Nusxalashda bufer tarixi uni qayd etdi: Super+Ctrl+V bilan oching va o‘sha yozuvni o‘chiring",
   "searchCount": {
     "one": "%1 ta kalit ichida qidirish…",
@@ -79,5 +79,6 @@
   "passwordNew": "Yangi shifrlash paroli",
   "passwordConfirm": "Yangi shifrlash parolini tasdiqlang",
   "passwordMismatch": "Parollar mos kelmadi!",
-  "passwordBlank": "Parol bo‘sh bo‘lishi mumkin emas!"
+  "passwordBlank": "Parol bo‘sh bo‘lishi mumkin emas!",
+  "lock": "Qulflash"
 }

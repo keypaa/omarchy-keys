@@ -33,7 +33,7 @@
   "needProvider": "Vnesite ponudnika, npr. DeepSeek",
   "saveFailed": "Shranjevanje ni uspelo: %1",
   "saved": "Shranjeno: %1",
-  "savedBody": "V GNOME Keyring, iz odložišča in njegove zgodovine pa je odstranjen",
+  "savedBody": "V %1, iz odložišča in njegove zgodovine pa je odstranjen",
   "savedHistory": "Zgodovina odložišča ga je zabeležila ob kopiranju: odprite jo z Super+Ctrl+V in izbrišite ta vnos",
   "searchCount": {
     "one": "Išči med %1 ključem…",
@@ -89,5 +89,6 @@
   "passwordNew": "Novo geslo za šifriranje",
   "passwordConfirm": "Potrdite novo geslo za šifriranje",
   "passwordMismatch": "Gesli se ne ujemata!",
-  "passwordBlank": "Geslo ne sme biti prazno!"
+  "passwordBlank": "Geslo ne sme biti prazno!",
+  "lock": "Zakleni"
 }

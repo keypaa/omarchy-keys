@@ -1,8 +1,8 @@
 # Plan: a keyring of our own
 
-Status: the window is out (v3.8.0), and the file format is written and tested
-(`keyslib/vault.py`), but no command uses it. For the keys in `keys` only; other apps'
-passwords stay in GNOME Keyring.
+Status: steps 1 to 3 are done, and step 4 is built but not released: `keys
+encrypt --vault` makes one, and GNOME Keyring stays the default. For the keys
+in `keys` only; other apps' passwords stay in GNOME Keyring.
 
 ## Why leave GNOME Keyring
 
@@ -42,8 +42,9 @@ ships as a choice before it becomes the default.
 ## While it's unlocked
 
 The data key sits in the **Linux kernel's keyring** for your user, not in a
-process of ours: nothing to crash, never written to swap, gone when your
-session ends, and able to expire by itself. Tried: a terminal and a systemd
+process of ours: nothing to crash, and never written to swap. That's one half of
+it; the other is a file in the session's runtime folder, which is removed
+when your last session ends, so the kernel's half is useless after. Tried: a terminal and a systemd
 user service can both read it, which the panel and the reminder timer need.
 
 The limit is the same as today: once unlocked, any program running as you can
@@ -57,11 +58,11 @@ read the keys.
 - If some values are damaged, the others stay readable, and nothing else can be
   saved until the damaged ones are restored, replaced or removed.
 - Restoring the backup keeps the damaged file. It still opens with the password
-  of its time, so `keys password` has to offer to delete it.
+  of its time, and `keys password` says so.
 - One writer at a time, with a file lock.
 - Moving in copies, reads back and compares every key before removing any
   original, as `keys encrypt` does. It moves from both GNOME keyrings.
-- `keys export` writes an encrypted copy for backups.
+- For backups, copy the file: it's encrypted already.
 - An unknown format version is refused, never guessed at.
 
 ## What you'd see
@@ -87,6 +88,6 @@ before the vault is made or its password changed, so an error can't lose it.
 
 ## Decided
 
-- **It locks when the session ends**, with an option to lock with the screen.
+- **It locks when your last session ends**, with an option to lock with the screen.
 - **There is a recovery code.** Without one, a forgotten password means making
   every key again.

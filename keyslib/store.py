@@ -10,11 +10,11 @@ answer is only believed once the keyring is known to be unlocked.
 
 import contextlib
 import hmac
-import sys
 
+from . import vault
 from .model import ATTRS, KeyringError, KeyringLocked, KeysError, item_label
 from . import window
-from .nudge import by_agent
+from .nudge import may_prompt
 from .ui import warn
 
 SCHEMA_NAME = "dev.keypaa.keys"
@@ -77,7 +77,7 @@ class KeyringStore:
     def __init__(self, prompt=None):
         """`prompt`: whether a locked keyring may ask for its password. By
         default only in a terminal, never for the panel, a timer or an agent."""
-        self.prompt = sys.stdin.isatty() and sys.stderr.isatty() and not by_agent() if prompt is None else prompt
+        self.prompt = may_prompt() if prompt is None else prompt
         try:
             import gi
             gi.require_version("Secret", "1")
@@ -181,6 +181,16 @@ class KeyringStore:
         self.prompt = True
         self._open()
 
+    def lock(self):
+        """Lock the keys' own keyring; the desktop's isn't ours to lock."""
+        if not self.has_encrypted():
+            raise KeysError("your keys share the desktop's keyring, which keys doesn't lock. "
+                            "To give them one of their own: keys encrypt")
+        with keyring_errors():
+            self._service().call_sync("Lock", self.GLib.Variant("(ao)", ([ENCRYPTED],)), 0, -1, None)
+        if not self._locked_at(ENCRYPTED):
+            raise KeysError("the keyring didn't lock")
+
     def _with_password(self, method, before, password):
         """GNOME Keyring's own way in for a password that isn't typed in its
         window. Encrypted for the session, so not readable on the bus.
@@ -220,6 +230,13 @@ class KeyringStore:
         self._with_password("CreateWithMasterPassword", self.GLib.Variant("a{sv}", label), password)
         if not self.has_encrypted():
             raise KeysError("the keyring service didn't make the “%s” keyring; nothing was changed" % ENCRYPTED_LABEL)
+
+    @staticmethod
+    def _still_used():
+        """Refuse to change GNOME Keyring once the keys left it: this command
+        may have started, and asked something, before they did."""
+        if vault.exists(vault.default_path()):
+            raise KeysError("your keys moved to a vault meanwhile; nothing was changed. Run this again")
 
     # -- items
 
@@ -288,6 +305,7 @@ class KeyringStore:
 
     def store(self, attrs, secret, collection=None):
         attrs = self._clean(attrs)
+        self._still_used()
         self._open()
         collection = collection or (ENCRYPTED if self.has_encrypted() else self.Secret.COLLECTION_DEFAULT)
         with keyring_errors():
@@ -315,6 +333,7 @@ class KeyringStore:
 
     def update(self, name, attrs):
         """Replace an item's attributes in place. The secret is not touched."""
+        self._still_used()
         self._open()
         items = self._items(name)
         if len(items) > 1 and is_encrypted_item(items[0]):
@@ -328,11 +347,27 @@ class KeyringStore:
             item.set_label_sync(item_label(attrs), None)
 
     def remove(self, name):
+        self._still_used()
         self._open()
         items = self._items(name)
         for item in items:
             self._delete(item)
         return bool(items)
+
+    # -- keys encrypt --vault: out of GNOME Keyring altogether
+
+    def items(self):
+        """Every item, in either keyring."""
+        return self._items()
+
+    def clean(self, attrs):
+        return self._clean(attrs)
+
+    def secret_of(self, item):
+        return self._secret_of(item)
+
+    def delete(self, item):
+        self._delete(item)
 
     # -- keys encrypt: from the old keyring into the encrypted one
 

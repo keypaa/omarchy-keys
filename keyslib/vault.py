@@ -1,4 +1,4 @@
-"""A keyring of our own: one encrypted file. Not used by any command yet.
+"""A keyring of our own: one encrypted file, made by `keys encrypt --vault`.
 
 The file is JSON, its binary fields in base64:
 
@@ -78,7 +78,8 @@ class SavedAnyway(VaultError):
 
 class Damaged(VaultError):
     def __init__(self, what):
-        super().__init__("the vault is damaged (%s). Its last version may be fine: vault.bak, beside it" % what)
+        super().__init__("the vault is damaged (%s). To mend it, or go back to its last "
+                         "version: keys repair" % what)
 
 
 # Names whose value is lost, whether the slots are as they were saved, and how
@@ -223,7 +224,11 @@ def _read(path):
         with open(path, "rb") as f:
             data = f.read(MAX_FILE + 1)
     except FileNotFoundError:
-        raise VaultError("there is no %s" % ("vault.bak" if path.endswith(".bak") else "vault yet")) from None
+        if path.endswith(".bak"):
+            raise VaultError("there is no vault.bak") from None
+        if os.path.exists(path + ".bak"):
+            raise VaultError("the vault is gone, but its last version is there. To go back to it: keys repair") from None
+        raise VaultError("there is no vault yet") from None
     except OSError as e:
         raise VaultError("can't read the vault: %s" % e.strerror) from None
     if len(data) > MAX_FILE:
@@ -302,8 +307,12 @@ def _write(path, doc, key, bad=(), fresh=False, new=None):
             if _open_slot(written, kind, typed) != key:
                 raise VaultError("the new %s didn't open the vault; nothing was changed" % kind)
         if fresh:
+            if os.path.lexists(path + ".bak"):
+                raise FileExistsError
+            made.append(_place(path, data))
             os.link(made[0], path)  # unlike a rename, never over a vault
             saved = True
+            os.replace(made[1], path + ".bak")
         else:
             # A file of its own, never a second name for the vault: damage to
             # one mustn't reach the other.
@@ -417,15 +426,16 @@ def _add(doc, key, items, attrs, secret):
 # ---- using it ---------------------------------------------------------------
 
 def exists(path):
-    return os.path.exists(path)
+    """Also when only its backup is left: its keys must not pass for never saved."""
+    return os.path.lexists(path) or os.path.lexists(path + ".bak")
 
 
-def create(path, password, code, ops=OPS, mem=MEM):
-    """Make an empty vault. -> its data key. `code` is a new_code() the user
+def create(path, password, code, values=(), ops=OPS, mem=MEM):
+    """Make a vault, holding `values`: (attrs, secret). -> its data key. `code` is a new_code() the user
     has already seen: shown after, an error here could lose it."""
     path = os.path.realpath(path)
     typed = {"password": _password(password), "recovery": _code(code)}
-    doc, key = _build(typed, [], ops, mem)
+    doc, key = _build(typed, [(Vault._clean(attrs), secret) for attrs, secret in values], ops, mem)
     with _locked(path):
         _write(path, doc, key, fresh=True, new=typed)
     return key
@@ -499,10 +509,13 @@ class Vault:
             fine = False
         return Damage(_bad(doc, self.key, items), fine, len(_unlisted(doc, self.key, items)))
 
-    def put(self, attrs, secret):
-        """Save a key, in place of the one with its name if there is one."""
+    def put(self, attrs, secret, new=False):
+        """Save a key, in place of the one with its name if there is one;
+        with `new`, refuse then."""
         attrs = self._clean(attrs)
         with self._change(attrs["name"]) as (doc, items):
+            if new and any(i["attrs"]["name"] == attrs["name"] for i in items):
+                raise VaultError("there is already a key named %r; nothing was changed" % attrs["name"])
             items[:] = [i for i in items if i["attrs"]["name"] != attrs["name"]]
             _add(doc, self.key, items, attrs, secret)
 
@@ -520,21 +533,29 @@ class Vault:
         with self._change(name) as (doc, items):
             items.remove(self._find(items, name))
 
-    def set_password(self, password, code, drop=(), ops=OPS, mem=MEM):
+    def set_password(self, password, code, drop=(), found=None, ops=OPS, mem=MEM):
         """A new password and recovery code, a new data key, and everything
         sealed again. `code`: as in create(), and never the one in use.
 
         Also mends what can be: damaged slots; values the list doesn't name,
-        kept as recovered-1, -2...; and lost values, let go only if they're
-        named in `drop`. The old password still opens damaged_copies()."""
+        kept as recovered-1, -2...; and lost values, taken from `found` (by
+        name) or let go, but only if they're named in `drop`. The old password still opens damaged_copies()."""
         typed = {"password": _password(password), "recovery": _code(code)}
         with _locked(self.path):
             doc, items = self._open()
+            reused = False
             with contextlib.suppress(VaultError):
                 _open_slot(doc, "recovery", typed["recovery"])
-                raise ValueError("the recovery code must be a new one")
-            lost = set(_bad(doc, self.key, items)) & set(drop)
-            values = [(i["attrs"], _secret(doc, self.key, i)) for i in items if i["attrs"]["name"] not in lost]
+                reused = True
+            if reused:
+                raise VaultError("the recovery code must be a new one; nothing was changed")
+            bad, found, values = set(_bad(doc, self.key, items)), found or {}, []
+            for item in items:
+                name = item["attrs"]["name"]
+                if name in bad and name in found:
+                    values.append((item["attrs"], found[name]))
+                elif name not in bad or name not in drop:
+                    values.append((item["attrs"], _secret(doc, self.key, item)))
             names, n = {i["attrs"]["name"] for i in items}, 0
             for secret in _unlisted(doc, self.key, items):
                 n += 1
