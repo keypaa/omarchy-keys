@@ -201,7 +201,7 @@ agent that needs a key asks through a notification.
 Chosen over a password on the default keyring, which makes every app wait for
 it when Omarchy logs you in by itself.
 
-## Next: the password window (built, not released)
+### v3.8.0: asked nicely (shipped)
 
 Omarchy's own look for the keyring's password, instead of GNOME's gray window,
 for unlocking and for choosing one.

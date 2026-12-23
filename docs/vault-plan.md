@@ -62,7 +62,7 @@ once when the vault is made.
 
 ## Steps
 
-1. **The window** (built, on a branch): Omarchy's look, for GNOME Keyring now
+1. **The window** (shipped in v3.8.0): Omarchy's look, for GNOME Keyring now
    and for the vault later. It only knows two commands, `_unlock` and `_create`.
 2. **The vault file**: `vault.py` alone, with tests that stop it at every step
    of a save, fill the disk, corrupt each byte, and run two writers at once.
