@@ -6,6 +6,10 @@ session's runtime folder, which systemd removes when the user's last session
 ends (never, for a user set to linger), even if something keeps running and the
 kernel keeps its half. Neither says anything alone.
 
+The kernel forgets its half once no key was used for a while, the computer's
+sleep included, so nothing of ours has to be running for that. The file's
+date says when one last was.
+
 Any program running as the user can read both, as with GNOME Keyring.
 """
 
@@ -14,6 +18,7 @@ import ctypes
 import fcntl
 import hashlib
 import os
+import time
 
 from .model import KeysError
 
@@ -22,7 +27,7 @@ USER_KEYRING = -4            # KEY_SPEC_USER_KEYRING
 # doesn't "possess" what a terminal put there.
 PERMISSIONS = 0x3f3f0000
 SIZE = 32
-TIMEOUT = 0                  # seconds until the kernel forgets it; 0: never
+TIMEOUT = 4 * 3600           # seconds without use until the kernel forgets it; 0: never
 
 _lib = None
 
@@ -86,15 +91,18 @@ def check(path):
             os.unlink(_names(probe)[1] + ".lock")
 
 
-def save(path, key):
+def save(path, key, after=None):
+    """Keep it unlocked, until no key was used for `after` seconds (0: never
+    mind that). `after` may be a function, called once nothing else can
+    change the setting's effect."""
     name, file = _names(path)
     if file is None:
         raise KeysError("there is no desktop session here to keep the vault unlocked in (XDG_RUNTIME_DIR is unset)")
     with _alone(file):
-        _save(name, file, key)
+        _save(name, file, key, TIMEOUT if after is None else _seconds(after))
 
 
-def _save(name, file, key):
+def _save(name, file, key, after):
     lib, half = _keyutils(), os.urandom(SIZE)
     _forget(name, file)
     try:
@@ -104,12 +112,42 @@ def _save(name, file, key):
     except OSError as e:
         raise KeysError("can't keep the vault unlocked: %s" % e.strerror) from None
     kept = lib.add_key(b"user", name, _xor(key, half), SIZE, USER_KEYRING)
-    if kept < 0 or lib.keyctl_setperm(kept, PERMISSIONS) < 0:
+    if kept < 0 or lib.keyctl_setperm(kept, PERMISSIONS) < 0 or lib.keyctl_set_timeout(kept, after) < 0:
         why = os.strerror(ctypes.get_errno())
         _forget(name, file)
         raise KeysError("the kernel wouldn't keep the vault unlocked: %s" % why)
-    if TIMEOUT:
-        lib.keyctl_set_timeout(kept, TIMEOUT)
+
+
+def _seconds(after):
+    return after() if callable(after) else after
+
+
+def used(path, after):
+    """A key was just used: `after` seconds from now, then."""
+    name, file = _names(path)
+    if file is None or not os.path.exists(file):
+        return
+    with _alone(file):
+        lib = _keyutils()
+        kept = lib.keyctl_search(USER_KEYRING, b"user", name, 0)
+        if kept >= 0 and lib.keyctl_set_timeout(kept, _seconds(after)) == 0:
+            with contextlib.suppress(OSError):
+                os.utime(file)
+
+
+def locks_in(path, after):
+    """Seconds until it locks by itself if nothing is used, or None: it's
+    locked (now, if its time has passed), or it won't."""
+    if not after or load(path) is None:
+        return None
+    try:
+        left = os.stat(_names(path)[1]).st_mtime + after - time.time()
+    except OSError:
+        return None
+    if left <= 0:  # the kernel was told a longer time than is set now
+        forget(path)
+        return None
+    return int(left) + 1
 
 
 def load(path):

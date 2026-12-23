@@ -90,5 +90,8 @@
   "passwordConfirm": "Potrdite novo geslo za šifriranje",
   "passwordMismatch": "Gesli se ne ujemata!",
   "passwordBlank": "Geslo ne sme biti prazno!",
+  "passwordShort": "Uporabite vsaj %1 znakov",
+  "passwordEasy": "Prelahko uganiti",
+  "passwordGood": "Dobro geslo",
   "lock": "Zakleni"
 }

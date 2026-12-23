@@ -80,5 +80,8 @@
   "passwordConfirm": "Yeni şifreleme parolasını onaylayın",
   "passwordMismatch": "Parolalar eşleşmedi!",
   "passwordBlank": "Parola boş olamaz!",
+  "passwordShort": "En az %1 karakter kullanın",
+  "passwordEasy": "Tahmin etmesi çok kolay",
+  "passwordGood": "İyi parola",
   "lock": "Kilitle"
 }

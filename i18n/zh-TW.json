@@ -75,5 +75,8 @@
   "passwordConfirm": "確認新的加密密碼",
   "passwordMismatch": "密碼不一致！",
   "passwordBlank": "密碼不可空白！",
+  "passwordShort": "請使用至少 %1 個字元",
+  "passwordEasy": "太容易被猜到",
+  "passwordGood": "密碼不錯",
   "lock": "鎖定"
 }

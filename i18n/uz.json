@@ -80,5 +80,8 @@
   "passwordConfirm": "Yangi shifrlash parolini tasdiqlang",
   "passwordMismatch": "Parollar mos kelmadi!",
   "passwordBlank": "Parol bo‘sh bo‘lishi mumkin emas!",
+  "passwordShort": "Kamida %1 ta belgi kiriting",
+  "passwordEasy": "Topish juda oson",
+  "passwordGood": "Yaxshi parol",
   "lock": "Qulflash"
 }

@@ -26,6 +26,8 @@ does for users is in [README.md](README.md).
 | `keyslib/vaultstore.py`, `session.py` | The vault with `KeyringStore`'s methods; its key while unlocked, in the kernel |
 | `keyslib/newpassword.py` | A new password from the window (over a socket) or the terminal |
 | `keyslib/check.py` | Provider endpoints; the only network code |
+| `keyslib/strength.py` | Which new passwords are refused; `Model.js` has the same rules, held together by `tests/passwords.json` |
+| `keyslib/memory.py` | Keeps `keys` out of crash dumps (`tests/test_passwords.py` covers both) |
 | `keyslib/nudge.py` | Locked keyring: the notification asking the user, the file that tells the panel it opened |
 | `keyslib/window.py` | Opens the password window from the CLI and waits for it |
 | `keyslib/remind.py` | Expiry reminders and their systemd user timer |

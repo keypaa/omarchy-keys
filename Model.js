@@ -125,6 +125,69 @@ function parseFlag(text, name) {
   return !!data && typeof data === "object" && data[name] === true
 }
 
+// Seconds until the vault locks by itself; 0 when it won't, or when unreadable.
+function parseLocksIn(text) {
+  var data
+  try { data = JSON.parse(String(text || "")) } catch (e) { return 0 }
+  var n = data && typeof data === "object" ? data.locksIn : 0
+  return typeof n === "number" && n > 0 && n <= 30 * 86400 ? Math.ceil(n) : 0
+}
+
+// Is a new password hard enough to guess? keyslib/strength.py says why these
+// rules, and has the last word; tests/passwords.json holds both to the same.
+var LENGTH = 15
+var PIECES = 10
+var WORDS = ["password", "passphrase", "motdepasse", "passwort", "contraseña", "iloveyou", "letmein", "welcome",
+  "bienvenue", "sunshine", "princess", "football", "baseball", "superman", "batman", "dragon", "monkey",
+  "master", "shadow", "michael", "trustno1", "secret", "changeme", "administrator", "admin", "login",
+  "user", "test", "omarchy", "linux", "apikeys", "keys", "p@ssw0rd", "passw0rd", "thisis", "christopher",
+  "alexander", "jennifer", "jessica"]
+var ROWS = ["abcdefghijklmnopqrstuvwxyz", "01234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm", "azertyuiop",
+  "qsdfghjklm", "wxcvbn", "qwertzuiop", "yxcvbnm", "1qaz2wsx3edc4rfv5tgb6yhn7ujm", "!@#$%^&*()",
+  "1q2w3e4r5t6y7u8i9o0p", "q1w2e3r4t5y6u7i8o9p0", "1a2b3c4d5e6f7g8h9i0j", "a1b2c3d4e5f6g7h8i9j0", "147258369",
+  "789456123"]
+var FAMOUS = ["correcthorsebatterystaple", "tobeornottobethatisthequestion", "thequickbrownfoxjumpsoverthelazydog",
+  "thequickbrownfox", "loremipsumdolorsitamet", "maytheforcebewithyou"]
+var ALL_ROWS = ROWS.concat(ROWS.map(function(row) { return row.split("").reverse().join("") }))
+
+function stretch(chars, i) {
+  var n, longest = 1, text = chars.join(""), rest = chars.slice(i).join(""), at = text.length - rest.length
+  WORDS.forEach(function(word) { if (rest.indexOf(word) === 0) longest = Math.max(longest, word.length) })
+  for (n = 1; i + n < chars.length && chars[i + n] === chars[i]; n++) {}
+  longest = Math.max(longest, n)
+  for (n = 3; i + n <= chars.length; n++) {
+    var part = chars.slice(i, i + n).join("")
+    if (text.indexOf(part) === at && !ALL_ROWS.some(function(row) { return row.indexOf(part) >= 0 })) break
+    longest = Math.max(longest, n)
+  }
+  return longest
+}
+
+// Characters, not UTF-16 halves: an emoji is one, as for `keys`. By hand, as
+// Qt's Array.from splits them and Node's doesn't.
+function characters(text) { return text.match(/[\ud800-\udbff][\udc00-\udfff]|[\s\S]/g) || [] }
+
+function pieces(password) {
+  var chars = characters(password.toLowerCase())
+  var once = chars.filter(function(c, i) { return c !== chars[i - 1] })  // 112233 is 123
+  return Math.min(countPieces(chars), countPieces(once))
+}
+
+function countPieces(chars) {
+  var i = 0, count = 0
+  while (i < chars.length) { i += stretch(chars, i); count++ }
+  return count
+}
+
+// {why: "short", "easy" or "" when it will do; level: 0 to 1, for the bar}
+function strength(password) {
+  var text = String(password || "").normalize("NFC"), chars = characters(text), length = chars.length
+  var count = pieces(chars.slice(0, 256).join(""))
+  var easy = count < PIECES || FAMOUS.indexOf(text.toLowerCase().replace(/[^a-z]/g, "")) >= 0
+  return { why: length < LENGTH ? "short" : easy ? "easy" : "",
+    level: Math.min(length / LENGTH, easy ? Math.min(count / PIECES, 0.8) : 1) }
+}
+
 // Whether `keys` failed because the keyring is locked (its message, on stderr).
 function isLocked(stderr) {
   return /^keys: the keyring is locked\b/m.test(String(stderr || ""))
@@ -322,6 +385,7 @@ if (typeof module !== "undefined") {
                      parseCheck: parseCheck, parseCheckResult: parseCheckResult, daysLeft: daysLeft,
                      attention: attention, summary: summary, byAttention: byAttention,
                      parseRemindStatus: parseRemindStatus, barMark: barMark,
-                     parseInstalled: parseInstalled, parsePlaintext: parsePlaintext, parseFlag: parseFlag, isLocked: isLocked,
+                     parseInstalled: parseInstalled, parsePlaintext: parsePlaintext, parseFlag: parseFlag,
+                     parseLocksIn: parseLocksIn, strength: strength, isLocked: isLocked,
                      setupProblem: setupProblem }
 }

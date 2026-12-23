@@ -52,6 +52,9 @@ _keys() {
     -o | --output)
       _filedir
       return ;;
+    --after)
+      COMPREPLY=($(compgen -W "30m 1h 4h 8h never" -- "$cur"))
+      return ;;
     --with-screen)
       COMPREPLY=($(compgen -W "on off" -- "$cur"))
       return ;;
@@ -88,7 +91,7 @@ _keys() {
     import) flags="--project --yes --move --dry-run" ;;
     scan) flags="--no-history --json" ;;
     encrypt) flags="--yes --dry-run --vault --keep" ;;
-    lock) flags="--with-screen" ;;
+    lock) flags="--with-screen --after" ;;
     password) flags="--forgot" ;;
     vars | projects | doctor) flags="--json" ;;
     check) flags="--json --providers" ;;

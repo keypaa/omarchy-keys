@@ -80,5 +80,8 @@
   "passwordConfirm": "Kumpirmahin ang bagong encryption password",
   "passwordMismatch": "Hindi magkatugma ang mga password!",
   "passwordBlank": "Hindi puwedeng blangko ang password mo!",
+  "passwordShort": "Gumamit ng %1 character o higit pa",
+  "passwordEasy": "Masyadong madaling hulaan",
+  "passwordGood": "Magandang password",
   "lock": "I-lock"
 }

@@ -21,6 +21,7 @@ from .cmd_import import cmd_import
 from .cmd_scan import cmd_scan
 from .cmd_vault import cmd_lock, cmd_password, cmd_repair, screen_locked
 from .cmd_encrypt import cmd_encrypt, cmd_unlock, with_typed_password
+from .vaultstore import locks_in
 from .stores import open_store, uses_vault
 from .model import KeyringLocked, KeysError, PROVIDER_NAMES, VERSION, entry, validate_name  # noqa: F401 (validate_name: re-exported)
 from .ui import warn
@@ -166,6 +167,8 @@ def parser():
 
     lk = sub.add_parser("lock", help="lock your keys now, until the password is typed again")
     lk.add_argument("--with-screen", choices=["on", "off"], help="also whenever your screen locks (default: off)")
+    lk.add_argument("--after", metavar="TIME",
+                    help="the vault: also once no key was used for this long: 30m, 4h, 2d or never (default: 4h)")
 
     pw = sub.add_parser("password", help="change the vault's password and recovery code")
     pw.add_argument("--forgot", action="store_true", help="with the recovery code instead of the password")
@@ -252,8 +255,10 @@ def main(argv=None, store=None):
         # is the keyring stored unencrypted?
         from .atrest import encrypted_file, plain_files
         from .doctor import installed
+        in_vault = uses_vault()
         print(json.dumps({"installed": installed(), "plaintext": bool(plain_files()),
-                          "lockable": uses_vault() or os.path.exists(encrypted_file()), "vault": uses_vault()}))
+                          "lockable": in_vault or os.path.exists(encrypted_file()), "vault": in_vault,
+                          "locksIn": locks_in() if in_vault else None}))
         return 0
     if argv[:1] == ["_atrest"]:
         # For install.sh: the unencrypted-keyring warning, or nothing.

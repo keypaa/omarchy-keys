@@ -75,5 +75,8 @@
   "passwordConfirm": "ยืนยันรหัสผ่านการเข้ารหัสใหม่",
   "passwordMismatch": "รหัสผ่านไม่ตรงกัน!",
   "passwordBlank": "รหัสผ่านห้ามว่าง!",
+  "passwordShort": "ใช้ %1 ตัวอักษรขึ้นไป",
+  "passwordEasy": "เดาง่ายเกินไป",
+  "passwordGood": "รหัสผ่านดี",
   "lock": "ล็อก"
 }

@@ -12,7 +12,7 @@ import socket
 import sys
 import threading
 
-from . import window
+from . import strength, window
 from .model import KeysError
 from .ui import warn
 
@@ -114,6 +114,11 @@ def ask():
             typed = getpass.getpass("New password (typing is hidden): ")
             if not typed:
                 return None
+            try:
+                strength.refuse_weak(typed)
+            except KeysError as e:
+                warn("%s. Try again, or press Enter to cancel" % e)
+                continue
             if getpass.getpass("Again: ") == typed:
                 return typed
         except EOFError:

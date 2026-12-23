@@ -187,6 +187,7 @@ def _open_slot(doc, kind, typed):
     if type(ops) is not int or type(mem) is not int or not (1 <= ops <= MAX_OPS and 8192 <= mem <= MAX_MEM):
         raise Damaged("the password settings make no sense")
     stretched = sodium.stretch(typed, _raw(slot.get("salt"), sodium.SALT), ops, mem)
+    _raw(slot.get("sealed"), PAD + sodium.TAG)  # never more, whatever the file says
     key = _unseal(stretched, slot, _slot_about(doc["id"], kind, ops, mem))
     if key is None or _id(key) != doc["id"]:
         if doc.get("check") != _digest(doc):

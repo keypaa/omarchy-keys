@@ -80,5 +80,8 @@
   "passwordConfirm": "Bekräfta nytt krypteringslösenord",
   "passwordMismatch": "Lösenorden matchade inte!",
   "passwordBlank": "Lösenordet får inte vara tomt!",
+  "passwordShort": "Använd minst %1 tecken",
+  "passwordEasy": "För lätt att gissa",
+  "passwordGood": "Bra lösenord",
   "lock": "Lås"
 }

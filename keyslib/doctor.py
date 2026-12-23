@@ -17,6 +17,7 @@ import subprocess
 
 from . import atrest, omarchy, projectfile, skill, sysclip
 from .stores import uses_vault
+from .vaultstore import lock_after
 from .model import KeyringError, KeyringLocked, KeysError, VERSION, entry
 from .ui import tilde as _tilde
 
@@ -86,6 +87,9 @@ def check_keyring(store_factory):
                       "read. Normally your login unlocks it; check Seahorse if it asks every time.")
     else:
         yield Finding(s, OK, text + (", unlocked" if locked is False else ""))
+        if uses_vault() and not lock_after():
+            yield Finding(s, WARN, "your vault never locks by itself while you're logged in",
+                          "To lock it after 4 hours without use: keys lock --after 4h")
     if uses_vault():
         lost, slots, unlisted = store.damage()
         if lost or unlisted or not slots:

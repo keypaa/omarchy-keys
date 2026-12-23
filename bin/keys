@@ -8,6 +8,10 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.insert(0, ROOT)
 
+from keyslib import memory  # noqa: E402
+
+memory.private()  # before anything secret is read
+
 from keyslib.cli import main  # noqa: E402
 
 sys.exit(main())

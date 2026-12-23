@@ -80,5 +80,8 @@
   "passwordConfirm": "نئے خفیہ کاری پاس ورڈ کی تصدیق کریں",
   "passwordMismatch": "پاس ورڈز آپس میں نہیں ملے!",
   "passwordBlank": "آپ کا پاس ورڈ خالی نہیں ہو سکتا!",
+  "passwordShort": "%1 یا زیادہ حروف استعمال کریں",
+  "passwordEasy": "اندازہ لگانا بہت آسان ہے",
+  "passwordGood": "اچھا پاس ورڈ",
   "lock": "لاک کریں"
 }

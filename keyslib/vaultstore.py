@@ -5,9 +5,27 @@ import getpass
 import os
 import sys
 
-from . import nudge, session, vault, window
+from . import nudge, remind, session, vault, window
 from .model import KeyringLocked, KeysError
 from .ui import warn
+
+
+LOCK_AFTER = "lockAfter"  # in config.json, seconds; 0: never
+
+
+def lock_after():
+    """Seconds without a key being used before the vault locks."""
+    value = remind._load(remind.config_path()).get(LOCK_AFTER)
+    return value if type(value) is int and 0 <= value <= 30 * 86400 else session.TIMEOUT
+
+
+
+def locks_in():
+    """For the panel: seconds until the vault locks by itself, or None."""
+    try:
+        return session.locks_in(vault.default_path(), lock_after())
+    except KeysError:
+        return None
 
 
 class VaultStore:
@@ -33,7 +51,7 @@ class VaultStore:
             key = vault.unlock(self.path, password)
         except vault.WrongPassword:
             return False
-        session.save(self.path, key)
+        session.save(self.path, key, lock_after)
         return True
 
     def create_with(self, password):
@@ -76,6 +94,13 @@ class VaultStore:
                 self.lock()
             return use(self._open())
 
+    def _use(self, use):
+        """The same for what counts as using a key: listing them doesn't, or
+        the panel would keep the vault open all day."""
+        result = self._with(use)
+        session.used(self.path, lock_after)
+        return result
+
     def unlock(self):
         """Ask for the password, wherever this runs: the user just asked to."""
         self.prompt = True
@@ -90,24 +115,24 @@ class VaultStore:
         return next((a for a in self.list() if a["name"] == name), None)
 
     def secret(self, name):
-        return self._with(lambda v: v.secret(name))
+        return self._use(lambda v: v.secret(name))
 
     def store(self, attrs, secret):
         """A new key: one another program just saved by that name stays."""
-        self._with(lambda v: v.put(attrs, secret, new=True))
+        self._use(lambda v: v.put(attrs, secret, new=True))
 
     def replace(self, name, attrs, secret):
-        self._with(lambda v: v.put(attrs, secret, new=attrs["name"] != name))
+        self._use(lambda v: v.put(attrs, secret, new=attrs["name"] != name))
         if attrs["name"] != name:
             self.remove(name)
 
     def update(self, name, attrs):
-        self._with(lambda v: v.update(name, attrs))
+        self._use(lambda v: v.update(name, attrs))
 
     def remove(self, name):
         if self.get(name) is None:
             return False
-        self._with(lambda v: v.remove(name))
+        self._use(lambda v: v.remove(name))
         return True
 
     def damage(self):

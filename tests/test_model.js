@@ -215,4 +215,21 @@ test("setup: installed flag and install.sh's first problem, plain text", () => {
   assert.strictEqual(M.setupProblem("  \u2717 " + "x".repeat(500)).length, 160)
 })
 
+test("a new password's strength, as keyslib/strength.py sees it", () => {
+  const cases = JSON.parse(fs.readFileSync(path.join(__dirname, "passwords.json"), "utf8"))
+  for (const [typed, why] of cases) {
+    const got = M.strength(typed)
+    assert.strictEqual(got.why, why, typed)
+    assert.strictEqual(got.level === 1, why === "", typed)
+    assert.ok(got.level >= 0 && got.level <= 1, typed)
+  }
+  assert.strictEqual(M.strength("x".repeat(1024)).why, "easy")
+})
+
+test("when the vault locks by itself", () => {
+  assert.strictEqual(M.parseLocksIn('{"locksIn": 12.2}'), 13)
+  for (const bad of ['{"locksIn": null}', '{"locksIn": "9"}', '{"locksIn": -1}', '{"locksIn": 1e99}', "{}", "null", "oops"])
+    assert.strictEqual(M.parseLocksIn(bad), 0)
+})
+
 console.log(`${passed} passed`)

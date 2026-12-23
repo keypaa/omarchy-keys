@@ -90,5 +90,8 @@
   "passwordConfirm": "Підтвердьте новий пароль шифрування",
   "passwordMismatch": "Паролі не збігаються!",
   "passwordBlank": "Пароль не може бути порожнім!",
+  "passwordShort": "Щонайменше %1 символів",
+  "passwordEasy": "Надто легко вгадати",
+  "passwordGood": "Гарний пароль",
   "lock": "Заблокувати"
 }

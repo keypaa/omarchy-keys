@@ -15,7 +15,7 @@ again after an interruption, it carries on where it stopped.
 
 import sys
 
-from . import atrest, newpassword, nudge
+from . import atrest, newpassword, nudge, strength
 from .model import KeysError, entry
 from .stores import uses_vault
 from .ui import say, tilde, warn
@@ -120,11 +120,17 @@ MAX_PASSWORD = 4096
 def with_typed_password(store, mode):
     """What PasswordWindow.qml runs, with the password on stdin. Exits 0 when
     the keyring is open (or, for "_new", the password was handed over), 2 when
-    the password is wrong."""
+    the password is wrong, 3 when a new one is too weak."""
     typed = sys.stdin.buffer.read(MAX_PASSWORD + 1)
     if len(typed) > MAX_PASSWORD or b"\0" in typed:
         raise KeysError("that password is too long, or holds a character it can't")
     password = typed.decode("utf-8", "strict")
+    if mode in ("_new", "_create"):
+        try:
+            strength.refuse_weak(password)  # the window did too, as it was typed
+        except strength.Weak as e:
+            warn(str(e))
+            return 3
     if mode == "_new":
         newpassword.deliver(password)
         return 0

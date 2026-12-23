@@ -85,5 +85,8 @@
   "passwordConfirm": "Confirme a nova senha de criptografia",
   "passwordMismatch": "As senhas não conferem!",
   "passwordBlank": "A senha não pode ficar em branco!",
+  "passwordShort": "Use %1 caracteres ou mais",
+  "passwordEasy": "Fácil demais de adivinhar",
+  "passwordGood": "Boa senha",
   "lock": "Bloquear"
 }

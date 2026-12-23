@@ -94,6 +94,17 @@ Panel {
   property bool lockable: false
   // They're in keys' own file, not in GNOME Keyring.
   property bool vault: false
+  // Seconds until the kernel locks the vault by itself, when last asked.
+  // Looked at again then: no polling, and used meanwhile it just starts over.
+  // The clock stops while the computer sleeps, so opening the panel looks too.
+  property int locksIn: 0
+  Timer {
+    id: lockTimer
+    onTriggered: { root.refresh(); root.lookAgain() }
+  }
+  function lookAgain() { if (!installedProc.running) installedProc.running = true }
+  // Opened with a key in the bar, though it may have locked since.
+  property bool openedAsUnlocked: false
   // `keys _screen` locks them too, if the user chose that.
   readonly property bool screenLocked: !!bar && bar.sessionLocked === true
   onScreenLockedChanged: if (screenLocked) screenProc.running = true
@@ -122,7 +133,8 @@ Panel {
   onOpenedChanged: {
     if (!opened) return
     readReminders()
-    if (!installedProc.running) installedProc.running = true
+    openedAsUnlocked = !locked
+    lookAgain()
     today = new Date()
     query = ""
     selectedIndex = 0
@@ -176,7 +188,7 @@ Panel {
   // shell starts, then every hour (a key expires at midnight; one checked or
   // added in a terminal shows by the next hour). `keys list` reads names and
   // dates only: nothing is decrypted, and a locked keyring isn't prompted for.
-  Component.onCompleted: { readReminders(); refresh() }
+  Component.onCompleted: { readReminders(); refresh(); lookAgain() }
   Timer {
     interval: 60 * 60 * 1000
     repeat: true
@@ -196,7 +208,7 @@ Panel {
     path: Quickshell.env("XDG_RUNTIME_DIR") ? Quickshell.env("XDG_RUNTIME_DIR") + "/keys-unlocked" : ""
     watchChanges: true
     printErrors: false
-    onFileChanged: { reload(); root.refresh() }
+    onFileChanged: { reload(); root.refresh(); root.lookAgain() }
   }
 
   // What to do once the password was typed here: "open" the panel, "add" a
@@ -346,7 +358,12 @@ Panel {
       }
       var parsed = exitCode === 0 ? Model.parseEntries(listOut.text) : null
       root.locked = parsed === null && Model.isLocked(listErr.text)
-      if (root.locked) return
+      if (root.locked) {
+        if (root.opened && root.openedAsUnlocked && !root.adding) root.unlock("open")
+        root.openedAsUnlocked = false
+        return
+      }
+      root.openedAsUnlocked = false
       if (parsed !== null) passwordWindow.openedElsewhere()
       if (parsed === null) {
         root.errorText = strings.t("listFailed").arg(String(listErr.text || "exit " + exitCode).trim().slice(0, 160))
@@ -455,6 +472,13 @@ Panel {
         root.plaintext = Model.parsePlaintext(text)
         root.lockable = Model.parseFlag(text, "lockable")
         root.vault = Model.parseFlag(text, "vault")
+        root.locksIn = Model.parseLocksIn(text)
+        lockTimer.stop()
+        if (root.locksIn > 0) {
+          // A day at most: longer doesn't fit in a Timer. It just looks again.
+          lockTimer.interval = Math.min(root.locksIn + 2, 86400) * 1000
+          lockTimer.start()
+        }
       }
     }
   }

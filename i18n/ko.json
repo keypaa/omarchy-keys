@@ -75,5 +75,8 @@
   "passwordConfirm": "새 암호화 비밀번호 확인",
   "passwordMismatch": "비밀번호가 일치하지 않습니다!",
   "passwordBlank": "비밀번호는 비워 둘 수 없습니다!",
+  "passwordShort": "%1자 이상 사용하세요",
+  "passwordEasy": "추측하기 너무 쉽습니다",
+  "passwordGood": "좋은 비밀번호입니다",
   "lock": "잠금"
 }

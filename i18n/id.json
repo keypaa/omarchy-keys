@@ -75,5 +75,8 @@
   "passwordConfirm": "Konfirmasi kata sandi enkripsi baru",
   "passwordMismatch": "Kata sandi tidak cocok!",
   "passwordBlank": "Kata sandi tidak boleh kosong!",
+  "passwordShort": "Gunakan %1 karakter atau lebih",
+  "passwordEasy": "Terlalu mudah ditebak",
+  "passwordGood": "Kata sandi bagus",
   "lock": "Kunci"
 }

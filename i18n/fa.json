@@ -80,5 +80,8 @@
   "passwordConfirm": "گذرواژه رمزگذاری جدید را تأیید کنید",
   "passwordMismatch": "گذرواژه‌ها مطابقت ندارند!",
   "passwordBlank": "گذرواژه نمی‌تواند خالی باشد!",
+  "passwordShort": "از %1 نویسه یا بیشتر استفاده کنید",
+  "passwordEasy": "حدس زدنش خیلی آسان است",
+  "passwordGood": "گذرواژهٔ خوب",
   "lock": "قفل"
 }

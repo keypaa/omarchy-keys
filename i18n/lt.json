@@ -85,5 +85,8 @@
   "passwordConfirm": "Patvirtinkite naują šifravimo slaptažodį",
   "passwordMismatch": "Slaptažodžiai nesutampa!",
   "passwordBlank": "Slaptažodis negali būti tuščias!",
+  "passwordShort": "Naudokite bent %1 simbolių",
+  "passwordEasy": "Per lengva atspėti",
+  "passwordGood": "Geras slaptažodis",
   "lock": "Užrakinti"
 }

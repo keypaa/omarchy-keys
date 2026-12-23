@@ -90,5 +90,8 @@
   "passwordConfirm": "Potwierdź nowe hasło szyfrowania",
   "passwordMismatch": "Hasła się nie zgadzają!",
   "passwordBlank": "Hasło nie może być puste!",
+  "passwordShort": "Użyj co najmniej %1 znaków",
+  "passwordEasy": "Zbyt łatwe do odgadnięcia",
+  "passwordGood": "Dobre hasło",
   "lock": "Zablokuj"
 }

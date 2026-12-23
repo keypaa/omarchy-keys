@@ -80,5 +80,8 @@
   "passwordConfirm": "Bevestig nieuw versleutelingswachtwoord",
   "passwordMismatch": "De wachtwoorden komen niet overeen!",
   "passwordBlank": "Je wachtwoord mag niet leeg zijn!",
+  "passwordShort": "Gebruik %1 tekens of meer",
+  "passwordEasy": "Te makkelijk te raden",
+  "passwordGood": "Goed wachtwoord",
   "lock": "Vergrendelen"
 }

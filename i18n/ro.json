@@ -85,5 +85,8 @@
   "passwordConfirm": "Confirmă noua parolă de criptare",
   "passwordMismatch": "Parolele nu se potrivesc!",
   "passwordBlank": "Parola nu poate fi goală!",
+  "passwordShort": "Folosiți cel puțin %1 caractere",
+  "passwordEasy": "Prea ușor de ghicit",
+  "passwordGood": "Parolă bună",
   "lock": "Blochează"
 }

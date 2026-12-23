@@ -1,6 +1,7 @@
 """keys with a vault: the key in the kernel, every command, and the move out
 of a real GNOME Keyring. Fake keys, folders of the tests' own."""
 
+import io
 import json
 import os
 import re
@@ -9,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest import mock
 
@@ -17,7 +19,7 @@ from helpers import SECRET, run
 import test_keyring_integration as integration
 from test_vault import SODIUM
 
-from keyslib import cmd_vault, model, newpassword, nudge, session, vault, window
+from keyslib import cli, cmd_vault, model, newpassword, nudge, session, vault, vaultstore, window
 from keyslib.vaultstore import VaultStore
 
 FAKE, FAKE_2, PASSWORD = integration.FAKE, integration.FAKE_2, integration.PASSWORD
@@ -153,6 +155,77 @@ class VaultStoreTest(unittest.TestCase):
         self.assertIn("keys repair", run(self.store, "list").err)
         self.assertEqual(self.asked, [])
 
+    def test_the_kernel_forgets_it(self):
+        session.save(self.path, self.key, 1)
+        self.assertEqual(session.load(self.path), self.key)
+        self.assertEqual(session.locks_in(self.path, 1), 1)
+        time.sleep(2.2)
+        self.assertIsNone(session.load(self.path))
+        self.assertIsNone(session.locks_in(self.path, 1))
+        session.used(self.path, 60)  # too late
+        self.assertIn("the keyring is locked", run(self.store, "list").err)
+        self.assertTrue(self.store.open_with(PASSWORD))  # over what's left of it
+        self.assertEqual(session.load(self.path), self.key)
+
+    def expires(self):
+        """What the kernel itself says, in /proc/keys."""
+        name = session._names(self.path)[0].decode()
+        with open("/proc/keys") as f:
+            return next(line.split()[3] for line in f if name in line and line.split()[3] != "expd")
+
+    def test_using_a_key_starts_the_time_again(self):
+        self.ok("lock", "--after", "2d")
+        file = session._names(self.path)[1]
+
+        def age():
+            os.utime(file, (time.time() - 3600,) * 2)
+        self.ok("add", "main", "--provider", "OpenRouter", stdin=SECRET + "\n")
+        age()
+        self.ok("list")  # what the panel does by itself: not a use
+        self.ok("vars")
+        self.ok("doctor")
+        self.assertLess(session.locks_in(self.path, 7200), 3601)
+        for argv, typed in ((["edit", "main", "--add-project", "x"], ""), (["add", "main", "--force"], SECRET + "\n"),
+                            (["run", "x", "--", "true"], "")):
+            age()
+            with mock.patch("os.execvpe"):
+                self.ok(*argv, stdin=typed)
+            self.assertGreater(session.locks_in(self.path, 7200), 7190, argv)
+
+    def test_after_a_time_you_choose(self):
+        self.assertIn("4 hours", self.ok("lock", "--after", "4h").out)
+        self.assertRegex(self.expires(), "^(3h|4h)$")
+        self.assertIn("1 minute.", self.ok("lock", "--after", "1m").out)
+        self.assertRegex(self.expires(), "^(1m|[0-9]+s)$")
+        self.assertFalse(self.store.locked())
+        self.ok("lock", "--after", "never")
+        self.assertEqual(self.expires(), "perm")
+        self.assertIsNone(session.locks_in(self.path, 0))
+        with mock.patch("sys.stdout", io.StringIO()) as out:
+            cli.main(["_installed"])
+        self.assertIsNone(json.loads(out.getvalue())["locksIn"])
+        for bad in ("0m", "5", "-1h", "31d", "9999h", "4 h", "", "٣h"):
+            if bad:
+                self.assertIn("--after takes", run(self.store, "lock", "--after=" + bad).err, bad)
+        self.ok("lock", "--after", "30m", "--with-screen", "off")
+        with mock.patch("sys.stdout", io.StringIO()) as out:
+            cli.main(["_installed"])
+        self.assertTrue(1700 < json.loads(out.getvalue())["locksIn"] <= 1800)
+        with mock.patch.object(cmd_vault, "uses_vault", return_value=False):
+            self.assertIn("can't lock by itself", run(self.store, "lock", "--after", "1h").err)
+
+    def test_a_shorter_time_than_the_kernel_was_told(self):
+        """The setting changed by hand, or a key kept by an older keys."""
+        session.save(self.path, self.key, 0)
+        os.utime(session._names(self.path)[1], (time.time() - 3600,) * 2)
+        self.assertIsNone(session.locks_in(self.path, 1800))
+        self.assertIsNone(session.load(self.path))
+
+    def test_a_setting_that_makes_no_sense(self):
+        for value in ("4h", True, -1, 1.5, 10 ** 9, None):
+            with mock.patch.object(vaultstore.remind, "_load", return_value={"lockAfter": value}):
+                self.assertEqual(vaultstore.lock_after(), session.TIMEOUT)
+
     def test_with_the_screen(self):
         self.ok("_screen")
         self.assertFalse(self.store.locked())
@@ -220,12 +293,12 @@ class VaultStoreTest(unittest.TestCase):
         def window():
             with self.assertRaisesRegex(model.KeysError, "finish that one"):
                 newpassword.ask()
-            t = threading.Thread(target=newpassword.deliver, args=("pässword",))
+            t = threading.Thread(target=newpassword.deliver, args=("pässword of mine",))
             t.start()
             t.join()
             return True
         self.answers = [window]
-        self.assertEqual(newpassword.ask(), "pässword")
+        self.assertEqual(newpassword.ask(), "pässword of mine")
         self.answers = [lambda: False]
         self.assertIsNone(newpassword.ask())
         self.assertFalse(os.path.exists(newpassword._path()))
@@ -292,20 +365,20 @@ class MoveTest(integration.Sandbox):
         self.assertIn("the keyring is locked", self.keys("list", code=1).stderr)
         self.talk(["unlock"], ("Password", "wrong"), ("Password", PASSWORD))
         self.assert_in_vault()
-        self.talk(["password"], ("Current password", PASSWORD), *self.choose("second"))
+        self.talk(["password"], ("Current password", PASSWORD), *self.choose("a second one, longer"))
         self.keys("lock")
         self.assertEqual(self.keys("_unlock", stdin=PASSWORD, code=2).stdout, "")
         self.assertIn("wrong recovery code", self.talk(["password", "--forgot"], ("Recovery code", code), code=1))
-        self.keys("_unlock", stdin="second")
+        self.keys("_unlock", stdin="a second one, longer")
         self.assert_in_vault()
 
     def test_the_recovery_code(self):
         self.two_keys()
         code = self.move()
         self.keys("lock")
-        self.talk(["password", "--forgot"], ("Recovery code", code.lower()), *self.choose("remembered"))
+        self.talk(["password", "--forgot"], ("Recovery code", code.lower()), *self.choose("remembered at last"))
         self.keys("lock")
-        self.keys("_unlock", stdin="remembered")
+        self.keys("_unlock", stdin="remembered at last")
         self.assert_in_vault()
 
     def test_kept_then_finished(self):
@@ -378,7 +451,7 @@ class MoveTest(integration.Sandbox):
         with open(self.vault, "w") as f:
             json.dump(doc, f)
         shown = self.talk(["repair"], ("Password", PASSWORD), ("Go back", "n"),
-                          ("Mend it?", "y"), *self.choose("mended"))
+                          ("Mend it?", "y"), *self.choose("mended with new thread"))
         self.assertIn("doesn't have: new", shown)
         self.assertIn("From the last version", shown)
         self.before.append(next(k for k in json.loads(self.keys("list", "--json").stdout) if k["name"] == "new"))
@@ -414,7 +487,7 @@ class MoveTest(integration.Sandbox):
             json.dump(doc, f)
         os.unlink(self.vault + ".bak")
         self.assertIn("lost", self.keys("doctor", code=1).stdout)
-        shown = self.talk(["repair"], ("Password", PASSWORD), ("Mend it?", "y"), *self.choose("mended"))
+        shown = self.talk(["repair"], ("Password", PASSWORD), ("Mend it?", "y"), *self.choose("mended with new thread"))
         self.assertIn("damaged-1", shown)
         self.assertEqual(len(json.loads(self.keys("list", "--json").stdout)), 1)
         self.keys("add", "again", "--provider", "OpenRouter", stdin=FAKE + "\n")

@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.Commons as Commons
 import qs.Ui
+import "Model.js" as Model
 
 // The password of the keys' own keyring, asked for the way Omarchy asks for
 // yours (its polkit card: same colors, layer, shake and Cancel pill).
@@ -29,6 +30,12 @@ Item {
   property string problem: ""    // shown in the field for a moment
   property bool cancelRevealed: false
   property int shakeOffset: 0
+
+  // While a new one is typed: {why, level}. `keys` checks it again.
+  readonly property var strength: choosing && !confirming && input.text !== "" ? Model.strength(input.text) : null
+  readonly property string advice: !choosing || confirming || checking ? ""
+    : strength === null || strength.why === "short" ? strings.t("passwordShort").arg(Commons.I18n.formatNumber(Model.LENGTH))
+    : strength.why === "easy" ? strings.t("passwordEasy") : strings.t("passwordGood")
 
   readonly property bool shown: mode !== ""
   readonly property string fontFamily: Commons.Style.font.menuFamily
@@ -81,6 +88,8 @@ Item {
       if (typed !== "") check(["_unlock"], typed)
     } else if (typed === "") {
       fail("passwordBlank")
+    } else if (!confirming && strength.why !== "") {
+      shake.restart()  // what's typed stays: a few more characters may do
     } else if (!confirming) {
       first = typed
       confirming = true
@@ -129,6 +138,10 @@ Item {
       if (!root.checking || root.mode !== forMode) return  // cancelled meanwhile
       if (code === 0) root.end("unlocked", "")
       else if (code === 2) root.fail("passwordWrong")
+      else if (code === 3) {  // `keys` has the last word: choose again
+        root.confirming = false
+        root.fail("passwordEasy")
+      }
       else root.end("failed", String(checkErr.text || "").trim().slice(0, 300))
     }
   }
@@ -267,6 +280,20 @@ Item {
       }
     }
 
+    // How far a new password is from good enough, along the card's lower edge.
+    Rectangle {
+      visible: root.strength !== null
+      anchors.left: card.left
+      anchors.bottom: card.bottom
+      anchors.leftMargin: card.contentLeftInset
+      anchors.bottomMargin: Math.round(root.margin / 2)
+      width: (card.width - card.contentLeftInset - card.contentRightInset) * (root.strength ? root.strength.level : 0)
+      height: Math.max(2, Commons.Style.space(3))
+      radius: Math.min(height / 2, Commons.Style.cornerRadius)
+      color: root.strength && root.strength.why === "" ? root.accent : root.errorColor
+      Behavior on width { NumberAnimation { duration: Commons.Style.duration(120); easing.type: Easing.OutCubic } }
+    }
+
     // What it's for, above the card.
     Rectangle {
       width: Math.min(Math.ceil(label.implicitWidth) + Commons.Style.space(24), panel.width - Commons.Style.gapsOut * 2)
@@ -281,7 +308,7 @@ Item {
         id: label
         textFormat: Text.PlainText
         anchors.centerIn: parent
-        text: root.strings.t(root.choosing ? "title" : "unlockTitle")
+        text: root.strings.t(root.choosing ? "title" : "unlockTitle") + (root.advice !== "" ? " · " + root.advice : "")
         color: root.foreground
         font.family: root.fontFamily
         font.pixelSize: Commons.Style.font.bodySmall

@@ -6,6 +6,7 @@ import signal
 import subprocess
 import sys
 
+from . import memory
 from .model import KeysError
 
 
@@ -40,6 +41,7 @@ def _stop(signum, frame):
 def _die_with_parent():
     """In the wl-copy child: if the holder dies without clearing (SIGKILL, the
     OOM killer), the kernel stops wl-copy too, so the key leaves the clipboard."""
+    memory.no_dump_after_exec()
     try:
         import ctypes
         PR_SET_PDEATHSIG = 1

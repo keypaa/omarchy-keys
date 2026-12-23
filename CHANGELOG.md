@@ -15,6 +15,17 @@ All notable changes to `keys`. The format follows
   recovery code, `keys password` and `keys repair`.
 - **`keys lock`**, and a lock in the panel (Ctrl+L): lock your keys again
   without logging out. `keys lock --with-screen on` does it with your screen.
+- **The vault locks by itself** once no key was used for 4 hours. Pick another
+  time with `keys lock --after 30m` (or `2d`, or `never`).
+
+### Security
+
+- **New passwords must be hard to guess**: 15 characters or more, and none of the
+  most obvious kinds, like common words, repeats or keys in a row. The password window shows it as you
+  type. For the vault and for `keys encrypt`; passwords you already have still
+  work.
+- **A crash of `keys` never leaves a key on disk**: its memory is kept out of
+  crash dumps, and closed to your other programs.
 
 ## [3.8.0] - 2026-12-23
 

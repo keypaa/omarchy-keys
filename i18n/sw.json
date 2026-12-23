@@ -80,5 +80,8 @@
   "passwordConfirm": "Thibitisha nenosiri jipya la usimbaji fiche",
   "passwordMismatch": "Manenosiri hayalingani!",
   "passwordBlank": "Nenosiri haliwezi kuwa tupu!",
+  "passwordShort": "Tumia herufi %1 au zaidi",
+  "passwordEasy": "Ni rahisi mno kukisia",
+  "passwordGood": "Nenosiri zuri",
   "lock": "Funga"
 }

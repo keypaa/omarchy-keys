@@ -75,5 +75,8 @@
   "passwordConfirm": "确认新加密密码",
   "passwordMismatch": "密码不匹配！",
   "passwordBlank": "密码不能为空！",
+  "passwordShort": "请使用至少 %1 个字符",
+  "passwordEasy": "太容易被猜到",
+  "passwordGood": "密码不错",
   "lock": "锁定"
 }

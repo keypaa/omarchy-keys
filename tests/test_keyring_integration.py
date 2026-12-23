@@ -507,7 +507,7 @@ class IntegrationTest(Sandbox):
         self.assertIn("too long", self.keys("_create", stdin="x" * 5000, code=1).stderr)
         self.assert_untouched()
         self.assertEqual(self.keys("_create", stdin=PASSWORD).stdout, "")
-        self.assertIn("already there", self.keys("_create", stdin="other", code=1).stderr)
+        self.assertIn("already there", self.keys("_create", stdin="another one altogether", code=1).stderr)
         self.keys("encrypt", "--yes")
         self.assert_moved()
         self.start("API_5fkeys")

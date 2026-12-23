@@ -75,5 +75,8 @@
   "passwordConfirm": "新しい暗号化パスワードを確認",
   "passwordMismatch": "パスワードが一致しません！",
   "passwordBlank": "パスワードを空欄にできません！",
+  "passwordShort": "%1文字以上にしてください",
+  "passwordEasy": "推測されやすいパスワードです",
+  "passwordGood": "良いパスワードです",
   "lock": "ロック"
 }

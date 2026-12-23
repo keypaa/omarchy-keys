@@ -147,7 +147,7 @@ in the keyring: `keys rm NAME` first if you want them gone.
 | `keys encrypt [-y] [--dry-run]` | Move your keys into an encrypted keyring of their own | Yes, from one keyring to the other |
 | `keys encrypt --vault [--keep] [-y] [--dry-run]` | Move them into one encrypted file instead, without GNOME Keyring ([new](#a-vault-instead-of-gnome-keyring)) | Yes, from the keyring to the file |
 | `keys unlock` | Type the keyring's password, in Omarchy's style of window | No |
-| `keys lock [--with-screen on\|off]` | Lock your keys now, or whenever your screen locks | No |
+| `keys lock [--with-screen on\|off] [--after TIME]` | Lock your keys now, whenever your screen locks, or (the vault) after a time without use | No |
 | `keys password [--forgot]` | Change the vault's password and recovery code | Yes, to encrypt them again |
 | `keys repair` | Mend a damaged vault, or go back to its last version | Yes, to check them |
 | `keys import [FILE] [--project P,Q] [-y] [--move] [--dry-run]` | Move the keys in a `.env` into the keyring; `--move` also takes them out of the file and names them in `.keys` | Stores them |
@@ -576,7 +576,7 @@ just without its credits.
 | Last check results | `~/.local/state/keys/checks.json` | No: names, statuses, dates |
 | Reminders already sent | `~/.local/state/keys/reminded.json` | No |
 | Whether you've been asked to unlock, and have | `$XDG_RUNTIME_DIR/keys-asked`, `keys-unlocked`, empty files gone at logout | No |
-| Reminders on or off, locking with the screen | `~/.config/keys/config.json` | No |
+| Reminders on or off, when to lock | `~/.config/keys/config.json` | No |
 | Your yes to saving in an unencrypted keyring | `~/.local/state/keys/plaintext-accepted` | No |
 | Reminder timer | `~/.config/systemd/user/keys-remind.{service,timer}` | No |
 | A repo's key names | `.keys` at the repo root, committed | No |
@@ -623,7 +623,10 @@ and those apps won't ask for anything new.
 - **Nothing is lost on the way.** Every key is copied, read back and compared
   before any original is removed. If it's interrupted, both copies are there
   and running it again finishes the move.
-- **A blank password is refused**: it would mean no encryption.
+- **A weak password is refused**: blank (it would mean no encryption), under 15
+  characters, or one of the obvious kinds. Four or five unrelated words do well.
+  Omarchy's window shows how far along you are; without it, GNOME asks, and only
+  refuses a blank one.
 - **Old copies** may survive in backups, snapshots and free disk space. If one
   of those worries you, make new keys at the providers.
 
@@ -665,8 +668,11 @@ keys encrypt --vault             # move, or finish the move
   opens the vault; without both, nobody can.
 - **Nothing in it can be read while it's locked**, names and projects included.
   What shows is how many keys there are, and roughly how long each one is.
+- **It locks by itself** once no key was used for 4 hours, the computer's sleep
+  included. `keys lock --after 30m` (or `2d`, or `never`) changes that. Listing
+  your keys doesn't count as using one.
 - **No service to crash**, and none to run: while it's unlocked, the kernel
-  holds the key to it until you lock it, or your last session ends (an open ssh
+  holds the key to it until it locks, or your last session ends (an open ssh
   session counts, and a user set to linger never logs out).
 - **Changing the password** (`keys password`) also changes the recovery code,
   and encrypts everything again. A copy of the vault from before still opens
@@ -709,6 +715,10 @@ XChaCha20-Poly1305 for the rest. The design, and what it doesn't protect from:
   `/proc/PID/environ`, as with any environment variable. What the command
   prints isn't filtered: if it prints a key, the key is on your screen, in
   your log or in your agent's context.
+- **In a crash dump**: Linux saves a crashed program's memory to disk. `keys`
+  and the `wl-copy` it starts are left out of that, and your other programs
+  can't read `keys`' memory. Two things aren't covered: a program started with
+  `keys run`, and Omarchy's shell, where you type the password.
 - **In a `.env`**, they are on disk, readable by you only. Prefer `keys run`
   where the tool allows it.
 - **On a scan**, `keys scan` decrypts every saved key to look for it in your

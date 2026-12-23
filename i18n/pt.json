@@ -85,5 +85,8 @@
   "passwordConfirm": "Confirma a nova palavra-passe de encriptação",
   "passwordMismatch": "As palavras-passe não coincidem!",
   "passwordBlank": "A palavra-passe não pode estar vazia!",
+  "passwordShort": "Use %1 caracteres ou mais",
+  "passwordEasy": "Demasiado fácil de adivinhar",
+  "passwordGood": "Boa palavra-passe",
   "lock": "Bloquear"
 }

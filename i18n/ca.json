@@ -85,5 +85,8 @@
   "passwordConfirm": "Confirma la nova contrasenya de xifratge",
   "passwordMismatch": "Les contrasenyes no coincideixen!",
   "passwordBlank": "La contrasenya no pot estar buida!",
+  "passwordShort": "Feu servir %1 caràcters o més",
+  "passwordEasy": "Massa fàcil d'endevinar",
+  "passwordGood": "Bona contrasenya",
   "lock": "Bloqueja"
 }

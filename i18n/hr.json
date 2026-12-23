@@ -85,5 +85,8 @@
   "passwordConfirm": "Potvrdite novu lozinku za šifriranje",
   "passwordMismatch": "Lozinke se ne podudaraju!",
   "passwordBlank": "Lozinka ne smije biti prazna!",
+  "passwordShort": "Upotrijebite najmanje %1 znakova",
+  "passwordEasy": "Prelako za pogoditi",
+  "passwordGood": "Dobra lozinka",
   "lock": "Zaključaj"
 }

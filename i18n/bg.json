@@ -80,5 +80,8 @@
   "passwordConfirm": "Потвърди новата парола за криптиране",
   "passwordMismatch": "Паролите не съвпадат!",
   "passwordBlank": "Паролата не може да е празна!",
+  "passwordShort": "Използвайте поне %1 знака",
+  "passwordEasy": "Твърде лесна за отгатване",
+  "passwordGood": "Добра парола",
   "lock": "Заключи"
 }

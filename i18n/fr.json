@@ -85,5 +85,8 @@
   "passwordConfirm": "Confirmez le nouveau mot de passe de chiffrement",
   "passwordMismatch": "Les mots de passe ne correspondent pas !",
   "passwordBlank": "Le mot de passe ne peut pas être vide !",
+  "passwordShort": "Utilisez au moins %1 caractères",
+  "passwordEasy": "Trop facile à deviner",
+  "passwordGood": "Bon mot de passe",
   "lock": "Verrouiller"
 }

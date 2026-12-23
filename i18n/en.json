@@ -80,5 +80,8 @@
   "passwordConfirm": "Confirm new encryption password",
   "passwordMismatch": "Passwords didn't match!",
   "passwordBlank": "Your password can't be blank!",
+  "passwordShort": "Use %1 characters or more",
+  "passwordEasy": "Too easy to guess",
+  "passwordGood": "Good password",
   "lock": "Lock"
 }

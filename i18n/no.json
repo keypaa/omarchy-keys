@@ -80,5 +80,8 @@
   "passwordConfirm": "Bekreft nytt krypteringspassord",
   "passwordMismatch": "Passordene var ikke like!",
   "passwordBlank": "Passordet kan ikke være tomt!",
+  "passwordShort": "Bruk %1 tegn eller mer",
+  "passwordEasy": "For lett å gjette",
+  "passwordGood": "Godt passord",
   "lock": "Lås"
 }

@@ -24,7 +24,8 @@ import Quickshell
 import Quickshell.Io
 import qs.Ui
 ShellRoot {
-  IpcHandler { target: "test"; function lockScreen(): void { api.sessionLocked = true; api.sessionLocked = false } }
+  IpcHandler { target: "test"; function lockScreen(): void { api.sessionLocked = true; api.sessionLocked = false }
+    function barLocked(): string { return String(host.children[0].locked) } }
   PluginBarApi { id: api; pluginId: "keypaa.keys"; moduleName: "keypaa.keys"; barSize: 34; foreground: "#dddddd" }
   PanelWindow {
     anchors { top: true; left: true; right: true }
@@ -137,6 +138,12 @@ class PasswordWindowTest(integration.Sandbox):
         self.assertNotIn(integration.PASSWORD, out + self.logged())
         return out
 
+    def shot(self, name):
+        """KEYS_SHOTS=folder: screenshots, for a person to look at."""
+        if os.environ.get("KEYS_SHOTS"):
+            time.sleep(0.3)
+            subprocess.run(["grim", os.path.join(os.environ["KEYS_SHOTS"], name + ".png")], env=self.env, check=True)
+
     def test_choose_a_password_then_unlock_with_it(self):
         password = "pä ss " + integration.PASSWORD
         self.two_keys()
@@ -145,8 +152,16 @@ class PasswordWindowTest(integration.Sandbox):
         self.state("open")
         self.type("-k", "Return")  # blank
         time.sleep(1.2)
-        self.type("one", "-k", "Return")
-        self.type("two", "-k", "Return")  # not the same: from the start
+        self.type("one", "-k", "Return")  # too short: it stays, to go on typing
+        self.shot("short")
+        self.type(" two three four", "-k", "Return")
+        self.type("one two three five", "-k", "Return")  # not the same: from the start
+        time.sleep(1.2)
+        self.type("passwordpassword1", "-k", "Return")
+        self.shot("easy")
+        self.type("-M", "ctrl", "a", "-m", "ctrl", password)
+        self.shot("good")
+        self.type("-k", "Return", "abc", "-k", "Return")  # confirming, and wrong: so it had been taken
         time.sleep(1.2)
         self.type(password, "-k", "Return")
         self.type(password, "-k", "Return")
@@ -186,6 +201,14 @@ class PasswordWindowTest(integration.Sandbox):
         self.assertNotIn("%s/" % integration.ROOT, "\n".join(
             line for line in self.logged().splitlines() if "WARN" in line and "outside of the config" not in line))
 
+    def in_python(self, code):
+        subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r)\nfrom keyslib import vault, session\n"
+                        "p = vault.default_path()\n%s" % (str(integration.ROOT), code)], env=self.env, check=True)
+
+    def bar_locked(self):
+        return subprocess.run(["quickshell", "ipc", "-p", self.config, "call", "test", "barLocked"], env=self.env,
+                              stdout=subprocess.PIPE, text=True).stdout.strip()
+
     def test_the_vault(self):
         """keys password in the window, the lock, and locking with the screen."""
         make = ("import sys; sys.path.insert(0, %r)\nfrom keyslib import vault, session\np = vault.default_path()\n"
@@ -194,16 +217,20 @@ class PasswordWindowTest(integration.Sandbox):
         subprocess.run([sys.executable, "-c", make], env=self.env, check=True)
         self.addCleanup(self.keys, "lock")
         self.desktop()
-        shown, ask = [], ["password"]
+        shown, ask, verified = [], ["password"], threading.Event()
+
+        def first_five(text):
+            verified.set()
+            return re.search(r"    (\w{5})-", text)[1]
         talking = threading.Thread(target=lambda: shown.append(self.talk(ask, (
-            "first five characters: ", lambda text: re.search(r"    (\w{5})-", text)[1]))))
+            "first five characters: ", first_five))))
         talking.start()
         self.state("open")
         self.type("wrong", "-k", "Return")
         time.sleep(1.2)
         self.state("open")  # open already, but this asks for the password anyway
         self.type("old one", "-k", "Return")
-        self.wait(lambda: self.ipc("passwordState") == "unlocked", "the window")
+        self.assertTrue(verified.wait(15))
         self.state("open")  # now the new one
         self.type(integration.PASSWORD, "-k", "Return")
         self.type(integration.PASSWORD, "-k", "Return")
@@ -229,6 +256,28 @@ class PasswordWindowTest(integration.Sandbox):
         self.type(integration.PASSWORD, "-k", "Return")
         self.state("unlocked")
         self.keys("list")
+        # Locked behind the bar's back: opening the panel asks at once.
+        self.wait(lambda: self.bar_locked() == "false", "the bar")
+        self.ipc("close")  # it had opened after the password
+        time.sleep(1)      # any refresh under way
+        self.in_python("session.forget(p)")
+        self.assertEqual(self.bar_locked(), "false")
+        self.ipc("open")
+        self.state("open")
+        self.type("-k", "Escape")
+        self.state("cancelled")
+
+        # By itself, after a while: the bar shows it without being told.
+        self.in_python("import os, json; from keyslib import remind; remind._save(remind.config_path(), {'lockAfter': 3})")
+        self.keys("_unlock", stdin=integration.PASSWORD)
+        self.wait(lambda: self.bar_locked() == "false", "the bar")
+        self.keys("list")
+        self.wait(lambda: self.bar_locked() == "true", "the bar", 9)
+        self.keys("list", code=1)
+        self.in_python("import os; from keyslib import remind; os.unlink(remind.config_path())")
+        self.keys("_unlock", stdin=integration.PASSWORD)
+        self.wait(lambda: self.bar_locked() == "false", "the bar")
+        self.ipc("open")
         shots = os.environ.get("KEYS_SHOTS")  # a folder: for a person to look at
         if shots:
             time.sleep(1.5)

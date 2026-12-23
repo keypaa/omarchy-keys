@@ -9,13 +9,14 @@ import datetime as dt
 import getpass
 import hmac
 import os
+import re
 import sys
 
 from . import newpassword, nudge, omarchy, remind, session, vault, window
 from .model import KeysError, entry
 from .stores import uses_vault
 from .ui import say, tilde, warn
-from .vaultstore import VaultStore
+from .vaultstore import LOCK_AFTER, VaultStore, lock_after
 
 SCREEN = "lockWithScreen"  # in config.json
 
@@ -54,7 +55,7 @@ def show_code():
 
 
 def _keep_open(path, v):
-    session.save(path, v.key)
+    session.save(path, v.key, lock_after)
     nudge.unlocked()
 
 
@@ -198,7 +199,45 @@ def lock_with_screen():
     return remind._load(remind.config_path()).get(SCREEN) is True
 
 
+UNITS = {"m": (60, "minute"), "h": (3600, "hour"), "d": (86400, "day")}
+
+
+def duration(text):
+    """"30m", "4h", "2d" or "never" -> seconds, 0 for never."""
+    if text == "never":
+        return 0
+    m = re.fullmatch(r"([1-9][0-9]{0,3})([mhd])", text, re.ASCII)
+    seconds = int(m[1]) * UNITS[m[2]][0] if m else 0
+    if not 0 < seconds <= 30 * 86400:
+        raise KeysError("--after takes a time like 30m, 4h or 2d (30 days at most), or never")
+    return seconds
+
+
+def in_words(seconds):
+    for size, word in sorted(UNITS.values(), reverse=True):
+        if seconds % size == 0:
+            break
+    return "%d %s%s" % (seconds // size, word, "" if seconds == size else "s")
+
+
+def _lock_after(text):
+    seconds = duration(text)
+    if not uses_vault():
+        raise KeysError("GNOME Keyring can't lock by itself after a while; keys' own vault can (keys encrypt --vault)")
+    config = remind._load(remind.config_path())
+    config[LOCK_AFTER] = seconds
+    remind._save(remind.config_path(), config)
+    session.used(vault.default_path(), seconds)  # from now, if it's open
+    nudge.unlocked()  # the panel looks again
+    say("Your keys lock once none was used for %s." % in_words(seconds) if seconds
+        else "Your keys stay unlocked however long they aren't used.")
+
+
 def cmd_lock(store, args):
+    if args.after:
+        _lock_after(args.after)
+        if not args.with_screen:
+            return 0
     if args.with_screen:
         if args.with_screen == "on":
             if not store.has_encrypted():

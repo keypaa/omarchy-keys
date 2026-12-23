@@ -95,5 +95,8 @@
   "passwordConfirm": "Deimhnigh pasfhocal criptiúcháin nua",
   "passwordMismatch": "Níl na pasfhocail mar an gcéanna!",
   "passwordBlank": "Ní féidir leis an bpasfhocal a bheith folamh!",
+  "passwordShort": "Úsáid %1 carachtar nó níos mó",
+  "passwordEasy": "Róéasca le buille faoi thuairim",
+  "passwordGood": "Pasfhocal maith",
   "lock": "Glasáil"
 }

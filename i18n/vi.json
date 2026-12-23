@@ -75,5 +75,8 @@
   "passwordConfirm": "Xác nhận mật khẩu mã hóa mới",
   "passwordMismatch": "Mật khẩu không khớp!",
   "passwordBlank": "Mật khẩu không được để trống!",
+  "passwordShort": "Dùng %1 ký tự trở lên",
+  "passwordEasy": "Quá dễ đoán",
+  "passwordGood": "Mật khẩu tốt",
   "lock": "Khóa"
 }

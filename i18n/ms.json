@@ -75,5 +75,8 @@
   "passwordConfirm": "Sahkan kata laluan penyulitan baharu",
   "passwordMismatch": "Kata laluan tidak sepadan!",
   "passwordBlank": "Kata laluan tidak boleh kosong!",
+  "passwordShort": "Gunakan %1 aksara atau lebih",
+  "passwordEasy": "Terlalu mudah diteka",
+  "passwordGood": "Kata laluan yang baik",
   "lock": "Kunci"
 }

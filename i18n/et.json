@@ -80,5 +80,8 @@
   "passwordConfirm": "Kinnita uus krüptimisparool",
   "passwordMismatch": "Paroolid ei kattunud!",
   "passwordBlank": "Parool ei tohi olla tühi!",
+  "passwordShort": "Kasuta vähemalt %1 märki",
+  "passwordEasy": "Liiga kergesti äraarvatav",
+  "passwordGood": "Hea parool",
   "lock": "Lukusta"
 }

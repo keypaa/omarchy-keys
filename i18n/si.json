@@ -80,5 +80,8 @@
   "passwordConfirm": "නව සංකේතන මුරපදය තහවුරු කරන්න",
   "passwordMismatch": "මුරපද නොගැලපේ!",
   "passwordBlank": "ඔබේ මුරපදය හිස් විය නොහැක!",
+  "passwordShort": "අක්ෂර %1ක් හෝ වැඩි ගණනක් යොදන්න",
+  "passwordEasy": "අනුමාන කිරීමට පහසු වැඩියි",
+  "passwordGood": "හොඳ මුරපදයක්",
   "lock": "අගුලු දාන්න"
 }

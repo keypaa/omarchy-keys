@@ -80,5 +80,8 @@
   "passwordConfirm": "Erősítsd meg az új titkosítási jelszót",
   "passwordMismatch": "A jelszavak nem egyeznek!",
   "passwordBlank": "A jelszó nem lehet üres!",
+  "passwordShort": "Legalább %1 karaktert használjon",
+  "passwordEasy": "Túl könnyű kitalálni",
+  "passwordGood": "Jó jelszó",
   "lock": "Zárolás"
 }

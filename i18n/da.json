@@ -80,5 +80,8 @@
   "passwordConfirm": "Bekræft ny krypteringsadgangskode",
   "passwordMismatch": "Adgangskoderne var ikke ens!",
   "passwordBlank": "Adgangskoden må ikke være tom!",
+  "passwordShort": "Brug %1 tegn eller flere",
+  "passwordEasy": "For let at gætte",
+  "passwordGood": "God adgangskode",
   "lock": "Lås"
 }

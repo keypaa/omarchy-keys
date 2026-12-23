@@ -80,5 +80,8 @@
   "passwordConfirm": "Neues Verschlüsselungspasswort bestätigen",
   "passwordMismatch": "Die Passwörter stimmen nicht überein!",
   "passwordBlank": "Dein Passwort darf nicht leer sein!",
+  "passwordShort": "Mindestens %1 Zeichen verwenden",
+  "passwordEasy": "Zu leicht zu erraten",
+  "passwordGood": "Gutes Passwort",
   "lock": "Sperren"
 }

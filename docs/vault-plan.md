@@ -42,10 +42,15 @@ ships as a choice before it becomes the default.
 ## While it's unlocked
 
 The data key sits in the **Linux kernel's keyring** for your user, not in a
-process of ours: nothing to crash, and never written to swap. That's one half of
+process of ours: nothing to crash. The kernel never writes it to swap (what a
+command holds for a moment could be). That's one half of
 it; the other is a file in the session's runtime folder, which is removed
 when your last session ends, so the kernel's half is useless after. Tried: a terminal and a systemd
 user service can both read it, which the panel and the reminder timer need.
+
+The kernel forgets its half once no key was used for 4 hours (`keys lock
+--after`), so locking needs nothing of ours to be running. Reading or saving a
+key starts the time again; listing them doesn't.
 
 The limit is the same as today: once unlocked, any program running as you can
 read the keys.
@@ -88,6 +93,6 @@ before the vault is made or its password changed, so an error can't lose it.
 
 ## Decided
 
-- **It locks when your last session ends**, with an option to lock with the screen.
+- **It locks when your last session ends**, or after 4 hours without use, with an option to lock with the screen.
 - **There is a recovery code.** Without one, a forgotten password means making
   every key again.

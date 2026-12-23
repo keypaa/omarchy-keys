@@ -80,5 +80,8 @@
   "passwordConfirm": "Vahvista uusi salaussalasana",
   "passwordMismatch": "Salasanat eivät täsmänneet!",
   "passwordBlank": "Salasana ei voi olla tyhjä!",
+  "passwordShort": "Käytä vähintään %1 merkkiä",
+  "passwordEasy": "Liian helppo arvata",
+  "passwordGood": "Hyvä salasana",
   "lock": "Lukitse"
 }

@@ -100,5 +100,8 @@
   "passwordConfirm": "تأكيد كلمة مرور التشفير الجديدة",
   "passwordMismatch": "كلمتا المرور غير متطابقتين!",
   "passwordBlank": "لا يمكن أن تكون كلمة المرور فارغة!",
+  "passwordShort": "استخدم %1 حرفًا أو أكثر",
+  "passwordEasy": "سهلة التخمين",
+  "passwordGood": "كلمة مرور جيدة",
   "lock": "قفل"
 }

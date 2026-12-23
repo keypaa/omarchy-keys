@@ -85,5 +85,8 @@
   "passwordConfirm": "אישור סיסמת ההצפנה החדשה",
   "passwordMismatch": "הסיסמאות לא תואמות!",
   "passwordBlank": "הסיסמה לא יכולה להיות ריקה!",
+  "passwordShort": "יש להשתמש ב-%1 תווים או יותר",
+  "passwordEasy": "קל מדי לנחש",
+  "passwordGood": "סיסמה טובה",
   "lock": "נעילה"
 }

@@ -53,7 +53,7 @@ class InstallTest(unittest.TestCase):
         self.assertFalse(os.path.islink(self.plugin))  # the folder stays itself
         self.assertIn("omarchy plugin update keypaa.keys", r.stdout)
         installed = subprocess.run([cli, "_installed"], env=self.env, stdout=subprocess.PIPE, text=True)
-        self.assertEqual(installed.stdout.strip(), '{"installed": true, "plaintext": false, "lockable": false, "vault": false}')
+        self.assertEqual(installed.stdout.strip(), '{"installed": true, "plaintext": false, "lockable": false, "vault": false, "locksIn": null}')
 
     def test_uninstall_from_the_plugin_folder_leaves_it(self):
         r = self.run_install("--uninstall")
@@ -64,7 +64,7 @@ class InstallTest(unittest.TestCase):
     def test_not_installed_until_linked(self):
         r = subprocess.run([os.path.join(self.plugin, "bin", "keys"), "_installed"], env=self.env,
                            stdout=subprocess.PIPE, text=True)
-        self.assertEqual(r.stdout.strip(), '{"installed": false, "plaintext": false, "lockable": false, "vault": false}')
+        self.assertEqual(r.stdout.strip(), '{"installed": false, "plaintext": false, "lockable": false, "vault": false, "locksIn": null}')
 
 
 if __name__ == "__main__":

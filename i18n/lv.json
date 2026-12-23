@@ -85,5 +85,8 @@
   "passwordConfirm": "Apstiprini jauno šifrēšanas paroli",
   "passwordMismatch": "Paroles nesakrīt!",
   "passwordBlank": "Parole nevar būt tukša!",
+  "passwordShort": "Izmantojiet vismaz %1 rakstzīmes",
+  "passwordEasy": "Pārāk viegli uzminēt",
+  "passwordGood": "Laba parole",
   "lock": "Bloķēt"
 }

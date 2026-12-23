@@ -80,5 +80,8 @@
   "passwordConfirm": "Staðfestu nýtt dulritunarlykilorð",
   "passwordMismatch": "Lykilorðin pössuðu ekki saman!",
   "passwordBlank": "Lykilorðið má ekki vera autt!",
+  "passwordShort": "Notaðu að minnsta kosti %1 stafi",
+  "passwordEasy": "Of auðvelt að giska á",
+  "passwordGood": "Gott lykilorð",
   "lock": "Læsa"
 }

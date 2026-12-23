@@ -85,5 +85,8 @@
   "passwordConfirm": "Potvrďte nové šifrovací heslo",
   "passwordMismatch": "Hesla se neshodují!",
   "passwordBlank": "Heslo nesmí být prázdné!",
+  "passwordShort": "Použijte alespoň %1 znaků",
+  "passwordEasy": "Příliš snadné uhodnout",
+  "passwordGood": "Dobré heslo",
   "lock": "Zamknout"
 }
