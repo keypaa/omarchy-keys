@@ -76,5 +76,13 @@
   "setupFailed": "Configurarea s-a oprit: %1",
   "plaintext": "Inelul de chei nu are parolă, așa că cheile sunt stocate necriptat pe disc. Detalii cu keys doctor.",
   "unlockTitle": "Deblocați cheile",
-  "unlockBody": "Introduceți parola inelului de chei"
+  "unlockBody": "Introduceți parola inelului de chei",
+  "passwordEnter": "Introdu parola",
+  "passwordChecking": "Se verifică...",
+  "passwordWrong": "Greșit",
+  "passwordCancel": "Anulează",
+  "passwordNew": "Noua parolă de criptare",
+  "passwordConfirm": "Confirmă noua parolă de criptare",
+  "passwordMismatch": "Parolele nu se potrivesc!",
+  "passwordBlank": "Parola nu poate fi goală!"
 }

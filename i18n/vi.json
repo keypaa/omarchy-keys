@@ -66,5 +66,13 @@
   "setupFailed": "Thiết lập đã dừng: %1",
   "plaintext": "Chùm khóa của bạn không có mật khẩu nên các khóa được lưu trên đĩa mà không mã hóa. Chạy keys doctor để xem chi tiết.",
   "unlockTitle": "Mở khóa các khóa của bạn",
-  "unlockBody": "Nhập mật khẩu của chùm khóa"
+  "unlockBody": "Nhập mật khẩu của chùm khóa",
+  "passwordEnter": "Nhập mật khẩu",
+  "passwordChecking": "Đang kiểm tra...",
+  "passwordWrong": "Sai",
+  "passwordCancel": "Hủy",
+  "passwordNew": "Mật khẩu mã hóa mới",
+  "passwordConfirm": "Xác nhận mật khẩu mã hóa mới",
+  "passwordMismatch": "Mật khẩu không khớp!",
+  "passwordBlank": "Mật khẩu không được để trống!"
 }

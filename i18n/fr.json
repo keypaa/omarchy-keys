@@ -76,5 +76,13 @@
   "setupFailed": "Installation interrompue : %1",
   "plaintext": "Votre trousseau n'a pas de mot de passe : les clés sont stockées en clair sur le disque. Détails avec keys doctor.",
   "unlockTitle": "Déverrouiller vos clés",
-  "unlockBody": "Saisissez le mot de passe du trousseau"
+  "unlockBody": "Saisissez le mot de passe du trousseau",
+  "passwordEnter": "Saisir le mot de passe",
+  "passwordChecking": "Vérification...",
+  "passwordWrong": "Incorrect",
+  "passwordCancel": "Annuler",
+  "passwordNew": "Nouveau mot de passe de chiffrement",
+  "passwordConfirm": "Confirmez le nouveau mot de passe de chiffrement",
+  "passwordMismatch": "Les mots de passe ne correspondent pas !",
+  "passwordBlank": "Le mot de passe ne peut pas être vide !"
 }

@@ -47,8 +47,13 @@ def socket_path():
 
 def call(method, arg="", timeout=2.0):
     """`shell call omarchy.clipboard METHOD ARG` -> its answer, or None."""
+    answer = request("shell", "call", TARGET, method, arg, timeout=timeout)
+    return None if answer in ("unknown", "error") else answer
+
+
+def request(*fields, timeout=2.0):
+    """`omarchy-shell TARGET METHOD [ARGS]` -> its answer, or None."""
     path = socket_path()
-    fields = ["shell", "call", TARGET, method, arg]
     if path is None or any("\x1e" in f or "\x1f" in f for f in fields):
         return None
     try:
@@ -67,8 +72,7 @@ def call(method, arg="", timeout=2.0):
     reply = reply.decode("utf-8", "replace")
     if not reply.startswith("OK\x1f") or not reply.endswith("\x1e"):
         return None
-    answer = reply[3:-1]
-    return None if answer in ("unknown", "error") else answer
+    return reply[3:-1]
 
 
 def load_history(path=sysclip.HISTORY):

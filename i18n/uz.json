@@ -71,5 +71,13 @@
   "setupFailed": "Sozlash to‘xtadi: %1",
   "plaintext": "Kalitlar bog'lamingizda parol yo'q, shuning uchun kalitlar diskda shifrlanmagan holda saqlanadi. Batafsil: keys doctor.",
   "unlockTitle": "Kalitlaringizni qulfdan chiqaring",
-  "unlockBody": "Kalitlar bog'lami parolini kiriting"
+  "unlockBody": "Kalitlar bog'lami parolini kiriting",
+  "passwordEnter": "Parolni kiriting",
+  "passwordChecking": "Tekshirilmoqda...",
+  "passwordWrong": "Noto'g'ri",
+  "passwordCancel": "Bekor qilish",
+  "passwordNew": "Yangi shifrlash paroli",
+  "passwordConfirm": "Yangi shifrlash parolini tasdiqlang",
+  "passwordMismatch": "Parollar mos kelmadi!",
+  "passwordBlank": "Parol bo‘sh bo‘lishi mumkin emas!"
 }

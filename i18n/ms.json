@@ -66,5 +66,13 @@
   "setupFailed": "Persediaan dihentikan: %1",
   "plaintext": "Keyring anda tiada kata laluan, jadi kunci disimpan pada cakera tanpa penyulitan. Jalankan keys doctor untuk butiran.",
   "unlockTitle": "Buka kunci anda",
-  "unlockBody": "Taip kata laluan keyring"
+  "unlockBody": "Taip kata laluan keyring",
+  "passwordEnter": "Masukkan kata laluan",
+  "passwordChecking": "Menyemak...",
+  "passwordWrong": "Salah",
+  "passwordCancel": "Batal",
+  "passwordNew": "Kata laluan penyulitan baharu",
+  "passwordConfirm": "Sahkan kata laluan penyulitan baharu",
+  "passwordMismatch": "Kata laluan tidak sepadan!",
+  "passwordBlank": "Kata laluan tidak boleh kosong!"
 }

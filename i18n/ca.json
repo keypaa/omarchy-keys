@@ -76,5 +76,13 @@
   "setupFailed": "La configuració s'ha aturat: %1",
   "plaintext": "L'anell de claus no té contrasenya, així que les claus es desen sense xifrar al disc. Detalls amb keys doctor.",
   "unlockTitle": "Desbloca les teves claus",
-  "unlockBody": "Escriu la contrasenya de l'anell de claus"
+  "unlockBody": "Escriu la contrasenya de l'anell de claus",
+  "passwordEnter": "Introdueix la contrasenya",
+  "passwordChecking": "S'està comprovant...",
+  "passwordWrong": "Incorrecte",
+  "passwordCancel": "Cancel·la",
+  "passwordNew": "Nova contrasenya de xifratge",
+  "passwordConfirm": "Confirma la nova contrasenya de xifratge",
+  "passwordMismatch": "Les contrasenyes no coincideixen!",
+  "passwordBlank": "La contrasenya no pot estar buida!"
 }

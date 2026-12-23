@@ -76,5 +76,13 @@
   "setupFailed": "Nastavenie sa zastavilo: %1",
   "plaintext": "Vaša kľúčenka nemá heslo, takže sa kľúče ukladajú na disk nešifrované. Podrobnosti: keys doctor.",
   "unlockTitle": "Odomknúť kľúče",
-  "unlockBody": "Zadajte heslo kľúčenky"
+  "unlockBody": "Zadajte heslo kľúčenky",
+  "passwordEnter": "Zadajte heslo",
+  "passwordChecking": "Kontroluje sa...",
+  "passwordWrong": "Nesprávne",
+  "passwordCancel": "Zrušiť",
+  "passwordNew": "Nové šifrovacie heslo",
+  "passwordConfirm": "Potvrďte nové šifrovacie heslo",
+  "passwordMismatch": "Heslá sa nezhodujú!",
+  "passwordBlank": "Heslo nesmie byť prázdne!"
 }

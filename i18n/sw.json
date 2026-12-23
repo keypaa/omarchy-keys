@@ -71,5 +71,13 @@
   "setupFailed": "Usanidi umesimama: %1",
   "plaintext": "Keyring yako haina nenosiri, kwa hiyo funguo huhifadhiwa kwenye diski bila kusimbwa. Endesha keys doctor kwa maelezo.",
   "unlockTitle": "Fungua funguo zako",
-  "unlockBody": "Andika nenosiri la keyring"
+  "unlockBody": "Andika nenosiri la keyring",
+  "passwordEnter": "Weka nenosiri",
+  "passwordChecking": "Inakagua...",
+  "passwordWrong": "Si sahihi",
+  "passwordCancel": "Ghairi",
+  "passwordNew": "Nenosiri jipya la usimbaji fiche",
+  "passwordConfirm": "Thibitisha nenosiri jipya la usimbaji fiche",
+  "passwordMismatch": "Manenosiri hayalingani!",
+  "passwordBlank": "Nenosiri haliwezi kuwa tupu!"
 }

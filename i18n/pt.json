@@ -76,5 +76,13 @@
   "setupFailed": "Configuração interrompida: %1",
   "plaintext": "O seu porta-chaves não tem palavra-passe, por isso as chaves ficam guardadas no disco sem cifra. Detalhes com keys doctor.",
   "unlockTitle": "Desbloqueie as suas chaves",
-  "unlockBody": "Escreva a palavra-passe do porta-chaves"
+  "unlockBody": "Escreva a palavra-passe do porta-chaves",
+  "passwordEnter": "Introduzir palavra-passe",
+  "passwordChecking": "A verificar...",
+  "passwordWrong": "Errada",
+  "passwordCancel": "Cancelar",
+  "passwordNew": "Nova palavra-passe de encriptação",
+  "passwordConfirm": "Confirma a nova palavra-passe de encriptação",
+  "passwordMismatch": "As palavras-passe não coincidem!",
+  "passwordBlank": "A palavra-passe não pode estar vazia!"
 }

@@ -9,7 +9,7 @@ does for users is in [README.md](README.md).
 | Path | What |
 |---|---|
 | `bin/keys` | Launcher: resolves the checkout, imports `keyslib.cli` |
-| `keyslib/cli.py` | Arguments, dispatch, hidden helpers (`_sniff`, `_hold`, `_complete`, `_installed`, `_atrest`) |
+| `keyslib/cli.py` | Arguments, dispatch, hidden helpers (`_sniff`, `_hold`, `_complete`, `_installed`, `_atrest`, `_unlock`, `_create`) |
 | `keyslib/cmd_keys.py` | `add`, `list`, `copy`, `edit`, `rm`, and the panel's sniff |
 | `keyslib/cmd_projects.py` | `run`, `env`, `init`, `vars`, `projects` |
 | `keyslib/cmd_health.py` | `check`, `remind` |
@@ -22,11 +22,13 @@ does for users is in [README.md](README.md).
 | `keyslib/atrest.py` | Is the keyring encrypted on disk? From the keyring files' headers, never their values |
 | `keyslib/check.py` | Provider endpoints; the only network code |
 | `keyslib/nudge.py` | Locked keyring: the notification asking the user, the file that tells the panel it opened |
+| `keyslib/window.py` | Opens the password window from the CLI and waits for it |
 | `keyslib/remind.py` | Expiry reminders and their systemd user timer |
 | `keyslib/clipboard.py`, `sysclip.py`, `omarchy.py` | Clipboard holder, clipboard reads, Omarchy history cleanup over the shell's IPC socket |
 | `keyslib/inject.py`, `dotenv.py`, `projectfile.py`, `gitguard.py` | `run` environment, `.env` reading and merging, `.keys` parsing, git checks |
 | `keyslib/detect.py` | Provider from a key's prefix, suggested names |
 | `keyslib/skill.py`, `doctor.py` | Skill install, `keys doctor` |
+| `PasswordWindow.qml` | The keyring's password, asked for in Omarchy's style |
 | `Panel.qml`, `Model.js`, `i18n/`, `manifest.json` | The Omarchy bar plugin; `Model.js` is its testable logic |
 | `skill/keys/SKILL.md` | The agent skill shipped to users |
 | `completions/keys.bash`, `install.sh` | Bash completion, setup and teardown |
@@ -49,7 +51,9 @@ against a real `gnome-keyring-daemon`, passwordless, password-protected and
 locked, on a D-Bus and home of its own; it's skipped where the daemon is
 missing, and `KEYS_INTEGRATION=1` (its CI job) makes that a failure. Run it
 after touching `store.py` or `atrest.py`: the fakes don't know the daemon's
-quirks. Never let a test reach the real keyring, the network,
+quirks. `tests/test_password_window.py`
+types into the real window on an invisible desktop (headless sway); run it
+after touching either QML file. Never let a test reach the real keyring, the network,
 the clipboard, systemd or `~/.config`.
 
 The plugin is loaded through a symlink and isn't hot-reloaded by saving:
@@ -68,7 +72,9 @@ after editing QML or `Model.js`, run `omarchy restart shell`.
    bounded reads, nothing from the response printed but numbers and a
    validated account name. A new provider needs a documented, read-only
    endpoint and its prefix, plus tests in `test_health.py`.
-3. **The panel never holds a secret.** It only runs `keys` commands that
+3. **The panel never holds a secret.** The one exception is the keyring's
+   password while it's typed in `PasswordWindow.qml`: it goes to `keys` over
+   stdin and is cleared at once. Otherwise the panel only runs `keys` commands that
    return names and masked hints. Every `Text` is `Text.PlainText`; anything
    parsed from command output is validated in `Model.js` (with a node test).
 4. **Anything from a repo is untrusted**: `.keys` files, folder names,

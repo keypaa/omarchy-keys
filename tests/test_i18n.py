@@ -36,8 +36,10 @@ class CatalogTest(unittest.TestCase):
 
     def test_every_string_is_used_by_the_panel(self):
         import re
-        with open(os.path.join(ROOT, "Panel.qml"), encoding="utf-8") as f:
-            used = set(re.findall(r'strings\.tn?\("([A-Za-z0-9]+)"', f.read()))
+        used = set()
+        for name in ("Panel.qml", "PasswordWindow.qml"):
+            with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+                used |= set(re.findall(r'(?:strings\.tn?|\bfail)\("([A-Za-z0-9]+)"', f.read()))
         self.assertEqual(used, set(self.en))
 
     @unittest.skipUnless(os.path.exists(PLURAL_JS) and shutil.which("node"), "needs Omarchy's Plural.js and node")

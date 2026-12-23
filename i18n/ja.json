@@ -66,5 +66,13 @@
   "setupFailed": "セットアップが中止されました: %1",
   "plaintext": "キーリングにパスワードがないため、キーは暗号化されずにディスクに保存されます。詳しくは keys doctor を実行してください。",
   "unlockTitle": "キーのロックを解除",
-  "unlockBody": "キーリングのパスワードを入力してください"
+  "unlockBody": "キーリングのパスワードを入力してください",
+  "passwordEnter": "パスワードを入力",
+  "passwordChecking": "確認中...",
+  "passwordWrong": "違います",
+  "passwordCancel": "キャンセル",
+  "passwordNew": "新しい暗号化パスワード",
+  "passwordConfirm": "新しい暗号化パスワードを確認",
+  "passwordMismatch": "パスワードが一致しません！",
+  "passwordBlank": "パスワードを空欄にできません！"
 }

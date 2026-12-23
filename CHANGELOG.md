@@ -4,6 +4,16 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **The keyring's password is asked for in Omarchy's own style**, in the panel's
+  theme and your language, instead of GNOME's gray window. The same window lets
+  you choose it in `keys encrypt`. Outside Omarchy, GNOME's window still opens.
+- While the keyring is locked, the bar icon and the hotkey go straight to the
+  password. The panel opens after it, and adding a key carries on.
+
 ## [3.7.0] - 2026-12-23
 
 **Update, then run `keys doctor`.** If it says your keyring isn't encrypted, as

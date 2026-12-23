@@ -76,5 +76,13 @@
   "setupFailed": "Nastavení se zastavilo: %1",
   "plaintext": "Vaše klíčenka nemá heslo, takže se klíče ukládají na disk nešifrovaně. Podrobnosti: keys doctor.",
   "unlockTitle": "Odemknout klíče",
-  "unlockBody": "Zadejte heslo klíčenky"
+  "unlockBody": "Zadejte heslo klíčenky",
+  "passwordEnter": "Zadejte heslo",
+  "passwordChecking": "Kontroluji...",
+  "passwordWrong": "Špatně",
+  "passwordCancel": "Zrušit",
+  "passwordNew": "Nové šifrovací heslo",
+  "passwordConfirm": "Potvrďte nové šifrovací heslo",
+  "passwordMismatch": "Hesla se neshodují!",
+  "passwordBlank": "Heslo nesmí být prázdné!"
 }

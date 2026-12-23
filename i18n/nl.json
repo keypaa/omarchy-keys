@@ -71,5 +71,13 @@
   "setupFailed": "Instellen gestopt: %1",
   "plaintext": "Je sleutelbos heeft geen wachtwoord, dus sleutels staan onversleuteld op de schijf. Details met keys doctor.",
   "unlockTitle": "Ontgrendel je sleutels",
-  "unlockBody": "Typ het wachtwoord van je sleutelbos"
+  "unlockBody": "Typ het wachtwoord van je sleutelbos",
+  "passwordEnter": "Wachtwoord invoeren",
+  "passwordChecking": "Controleren...",
+  "passwordWrong": "Onjuist",
+  "passwordCancel": "Annuleren",
+  "passwordNew": "Nieuw versleutelingswachtwoord",
+  "passwordConfirm": "Bevestig nieuw versleutelingswachtwoord",
+  "passwordMismatch": "De wachtwoorden komen niet overeen!",
+  "passwordBlank": "Je wachtwoord mag niet leeg zijn!"
 }

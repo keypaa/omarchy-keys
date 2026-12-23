@@ -71,5 +71,13 @@
   "setupFailed": "Kurulum durdu: %1",
   "plaintext": "Anahtarlığınızın parolası yok, bu yüzden anahtarlar diskte şifrelenmeden saklanıyor. Ayrıntılar için keys doctor çalıştırın.",
   "unlockTitle": "Anahtarlarınızın kilidini açın",
-  "unlockBody": "Anahtarlık parolasını yazın"
+  "unlockBody": "Anahtarlık parolasını yazın",
+  "passwordEnter": "Parola girin",
+  "passwordChecking": "Kontrol ediliyor...",
+  "passwordWrong": "Yanlış",
+  "passwordCancel": "İptal",
+  "passwordNew": "Yeni şifreleme parolası",
+  "passwordConfirm": "Yeni şifreleme parolasını onaylayın",
+  "passwordMismatch": "Parolalar eşleşmedi!",
+  "passwordBlank": "Parola boş olamaz!"
 }

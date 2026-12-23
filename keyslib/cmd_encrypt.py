@@ -15,7 +15,7 @@ again after an interruption, it carries on where it stopped.
 
 import sys
 
-from . import atrest
+from . import atrest, nudge
 from .model import KeysError, entry
 from .ui import say, tilde, warn
 
@@ -105,6 +105,24 @@ def cmd_encrypt(store, args):
     say("\nThe old copies may survive in backups, snapshots and free disk space. If your disk isn't encrypted, "
         "or a backup of your home folder is somewhere you don't trust, replace the keys that matter most: "
         "make a new one at the provider, then keys add -c --force NAME.")
+    return 0
+
+
+MAX_PASSWORD = 4096
+
+
+def with_typed_password(store, create):
+    """What PasswordWindow.qml runs, with the password on stdin. Exits 0 when
+    the keyring is open, 2 when the password is wrong."""
+    typed = sys.stdin.buffer.read(MAX_PASSWORD + 1)
+    if len(typed) > MAX_PASSWORD or b"\0" in typed:
+        raise KeysError("that password is too long, or holds a character it can't")
+    password = typed.decode("utf-8", "strict")
+    if create:
+        store.create_with(password)
+    elif not store.open_with(password):
+        return 2
+    nudge.unlocked()
     return 0
 
 

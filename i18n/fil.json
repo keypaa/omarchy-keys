@@ -71,5 +71,13 @@
   "setupFailed": "Huminto ang setup: %1",
   "plaintext": "Walang password ang keyring mo, kaya naka-imbak ang mga key sa disk nang walang encryption. Patakbuhin ang keys doctor para sa detalye.",
   "unlockTitle": "I-unlock ang mga key mo",
-  "unlockBody": "I-type ang password ng keyring"
+  "unlockBody": "I-type ang password ng keyring",
+  "passwordEnter": "Ilagay ang password",
+  "passwordChecking": "Sinusuri...",
+  "passwordWrong": "Mali",
+  "passwordCancel": "Kanselahin",
+  "passwordNew": "Bagong encryption password",
+  "passwordConfirm": "Kumpirmahin ang bagong encryption password",
+  "passwordMismatch": "Hindi magkatugma ang mga password!",
+  "passwordBlank": "Hindi puwedeng blangko ang password mo!"
 }

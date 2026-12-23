@@ -91,5 +91,13 @@
   "setupFailed": "توقّف الإعداد: %1",
   "plaintext": "حلقة المفاتيح بلا كلمة مرور، لذا تُخزَّن المفاتيح على القرص دون تشفير. شغّل keys doctor للتفاصيل.",
   "unlockTitle": "افتح قفل مفاتيحك",
-  "unlockBody": "أدخل كلمة مرور حلقة المفاتيح"
+  "unlockBody": "أدخل كلمة مرور حلقة المفاتيح",
+  "passwordEnter": "أدخل كلمة المرور",
+  "passwordChecking": "جارٍ التحقق...",
+  "passwordWrong": "خاطئة",
+  "passwordCancel": "إلغاء",
+  "passwordNew": "كلمة مرور التشفير الجديدة",
+  "passwordConfirm": "تأكيد كلمة مرور التشفير الجديدة",
+  "passwordMismatch": "كلمتا المرور غير متطابقتين!",
+  "passwordBlank": "لا يمكن أن تكون كلمة المرور فارغة!"
 }

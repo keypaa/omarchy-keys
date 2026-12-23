@@ -71,5 +71,13 @@
   "setupFailed": "Einrichtung abgebrochen: %1",
   "plaintext": "Dein Schlüsselbund hat kein Passwort, daher liegen Schlüssel unverschlüsselt auf der Festplatte. Details mit keys doctor.",
   "unlockTitle": "Schlüssel entsperren",
-  "unlockBody": "Gib das Passwort des Schlüsselbunds ein"
+  "unlockBody": "Gib das Passwort des Schlüsselbunds ein",
+  "passwordEnter": "Passwort eingeben",
+  "passwordChecking": "Wird geprüft...",
+  "passwordWrong": "Falsch",
+  "passwordCancel": "Abbrechen",
+  "passwordNew": "Neues Verschlüsselungspasswort",
+  "passwordConfirm": "Neues Verschlüsselungspasswort bestätigen",
+  "passwordMismatch": "Die Passwörter stimmen nicht überein!",
+  "passwordBlank": "Dein Passwort darf nicht leer sein!"
 }

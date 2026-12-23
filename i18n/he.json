@@ -76,5 +76,13 @@
   "setupFailed": "ההגדרה נעצרה: %1",
   "plaintext": "למחזיק המפתחות שלך אין סיסמה, ולכן המפתחות נשמרים בדיסק ללא הצפנה. לפרטים הריצו keys doctor.",
   "unlockTitle": "ביטול נעילת המפתחות",
-  "unlockBody": "הקלידו את סיסמת מחזיק המפתחות"
+  "unlockBody": "הקלידו את סיסמת מחזיק המפתחות",
+  "passwordEnter": "הזנת סיסמה",
+  "passwordChecking": "בודק...",
+  "passwordWrong": "שגוי",
+  "passwordCancel": "ביטול",
+  "passwordNew": "סיסמת ההצפנה החדשה",
+  "passwordConfirm": "אישור סיסמת ההצפנה החדשה",
+  "passwordMismatch": "הסיסמאות לא תואמות!",
+  "passwordBlank": "הסיסמה לא יכולה להיות ריקה!"
 }

@@ -1,0 +1,29 @@
+"""The Omarchy-style password window (PasswordWindow.qml), from the CLI.
+
+The running shell shows it and hands what's typed to `keys _unlock` or
+`keys _create`; the command that asked only learns how it went.
+"""
+
+import time
+
+from . import omarchy
+
+TARGET = "keypaa.keys"
+POLL = 0.15
+LOST = 10  # unanswered polls in a row: the shell is gone, or restarting
+
+
+def ask(mode, sleep=time.sleep):
+    """Show the window ("unlock" or "create") and wait for it to close. True
+    when the keyring was opened, False when not, None when there's no such
+    window: no Omarchy shell, or one without this panel."""
+    if omarchy.request(TARGET, "askPassword", mode) != "ok":
+        return None
+    missed = 0
+    while missed < LOST:
+        state = omarchy.request(TARGET, "passwordState")
+        if state in ("unlocked", "cancelled", "failed"):
+            return state == "unlocked"
+        missed = 0 if state == "open" else missed + 1
+        sleep(POLL)
+    return False

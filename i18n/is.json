@@ -71,5 +71,13 @@
   "setupFailed": "Uppsetningu lauk ekki: %1",
   "plaintext": "Lyklakippan þín er ekki með lykilorð, svo lyklar eru geymdir ódulkóðaðir á disknum. Nánar: keys doctor.",
   "unlockTitle": "Aflæstu lyklunum þínum",
-  "unlockBody": "Sláðu inn lykilorð lyklakippunnar"
+  "unlockBody": "Sláðu inn lykilorð lyklakippunnar",
+  "passwordEnter": "Sláðu inn lykilorð",
+  "passwordChecking": "Athugar...",
+  "passwordWrong": "Rangt",
+  "passwordCancel": "Hætta við",
+  "passwordNew": "Nýtt dulritunarlykilorð",
+  "passwordConfirm": "Staðfestu nýtt dulritunarlykilorð",
+  "passwordMismatch": "Lykilorðin pössuðu ekki saman!",
+  "passwordBlank": "Lykilorðið má ekki vera autt!"
 }

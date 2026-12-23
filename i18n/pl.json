@@ -81,5 +81,13 @@
   "setupFailed": "Konfiguracja została przerwana: %1",
   "plaintext": "Twój pęk kluczy nie ma hasła, więc klucze są zapisywane na dysku bez szyfrowania. Szczegóły: keys doctor.",
   "unlockTitle": "Odblokuj swoje klucze",
-  "unlockBody": "Wpisz hasło pęku kluczy"
+  "unlockBody": "Wpisz hasło pęku kluczy",
+  "passwordEnter": "Podaj hasło",
+  "passwordChecking": "Sprawdzanie...",
+  "passwordWrong": "Błędne",
+  "passwordCancel": "Anuluj",
+  "passwordNew": "Nowe hasło szyfrowania",
+  "passwordConfirm": "Potwierdź nowe hasło szyfrowania",
+  "passwordMismatch": "Hasła się nie zgadzają!",
+  "passwordBlank": "Hasło nie może być puste!"
 }

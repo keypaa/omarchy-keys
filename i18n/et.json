@@ -71,5 +71,13 @@
   "setupFailed": "Seadistamine peatus: %1",
   "plaintext": "Sinu võtmehoidlal pole parooli, seega salvestatakse võtmed kettale krüptimata. Üksikasjad: keys doctor.",
   "unlockTitle": "Ava oma võtmed",
-  "unlockBody": "Sisesta võtmehoidla parool"
+  "unlockBody": "Sisesta võtmehoidla parool",
+  "passwordEnter": "Sisesta parool",
+  "passwordChecking": "Kontrollib...",
+  "passwordWrong": "Vale",
+  "passwordCancel": "Loobu",
+  "passwordNew": "Uus krüptimisparool",
+  "passwordConfirm": "Kinnita uus krüptimisparool",
+  "passwordMismatch": "Paroolid ei kattunud!",
+  "passwordBlank": "Parool ei tohi olla tühi!"
 }

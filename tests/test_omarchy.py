@@ -13,7 +13,7 @@ import threading
 import unittest
 from unittest import mock
 
-from keyslib import omarchy, sysclip
+from keyslib import omarchy, sysclip, window
 
 KEY = "sk-or-v1-0123456789abcdef0123456789abcdef"
 
@@ -145,6 +145,23 @@ class ScrubTest(unittest.TestCase):
             self.assertEqual(sysclip.scrub(KEY), (None, "cleared"))
         restore.assert_not_called()  # the key may still be in the history
         clear.assert_called_once()
+
+
+class PasswordWindowTest(unittest.TestCase):
+    def ask(self, *answers):
+        answers = list(answers)
+        with mock.patch.object(omarchy, "request", lambda *a, **k: answers.pop(0) if answers else None):
+            return window.ask("unlock", sleep=lambda s: None)
+
+    def test_how_it_went(self):
+        self.assertIs(self.ask("ok", "open", "open", "unlocked"), True)
+        self.assertIs(self.ask("ok", "open", "cancelled"), False)
+        self.assertIs(self.ask("ok", "open", None, "open", "failed"), False)
+        self.assertIs(self.ask("ok", "open"), False)  # the shell went away
+
+    def test_no_such_window(self):
+        for answer in (None, "busy", "unknown"):  # no Omarchy, an older panel
+            self.assertIsNone(self.ask(answer))
 
 
 if __name__ == "__main__":

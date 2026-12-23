@@ -76,5 +76,13 @@
   "setupFailed": "Configuração interrompida: %1",
   "plaintext": "Seu chaveiro não tem senha, então as chaves ficam sem criptografia no disco. Detalhes com keys doctor.",
   "unlockTitle": "Desbloqueie suas chaves",
-  "unlockBody": "Digite a senha do chaveiro"
+  "unlockBody": "Digite a senha do chaveiro",
+  "passwordEnter": "Digite a senha",
+  "passwordChecking": "Verificando...",
+  "passwordWrong": "Incorreta",
+  "passwordCancel": "Cancelar",
+  "passwordNew": "Nova senha de criptografia",
+  "passwordConfirm": "Confirme a nova senha de criptografia",
+  "passwordMismatch": "As senhas não conferem!",
+  "passwordBlank": "A senha não pode ficar em branco!"
 }

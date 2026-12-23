@@ -13,6 +13,7 @@ import hmac
 import sys
 
 from .model import ATTRS, KeyringError, KeyringLocked, KeysError, item_label
+from . import window
 from .nudge import by_agent
 from .ui import warn
 
@@ -22,6 +23,9 @@ BUS_NAME = "org.freedesktop.secrets"
 # file (atrest.ENCRYPTED_FILE) after the label.
 ENCRYPTED_LABEL = "API keys"
 ENCRYPTED = "/org/freedesktop/secrets/collection/API_5fkeys"
+
+# "Internal, unsupported": GNOME Keyring's PAM module and its tests use it.
+INTERNAL = "org.gnome.keyring.InternalUnsupportedGuiltRiddenInterface"
 
 # GDBusError: nobody owns the name (2, 3), or starting its owner failed (23-32).
 NO_SERVICE = {2, 3} | set(range(23, 33))
@@ -151,10 +155,11 @@ class KeyringStore:
             return
         if self.prompt:
             warn("the keyring is locked: type its password in the window that opens")
-            with contextlib.suppress(KeyringError), keyring_errors():
-                service = self._service()
-                service.load_collections_sync(None)
-                service.unlock_sync([c for c in service.get_collections() if c.get_object_path() == path], None)
+            if window.ask("unlock") is None:  # not on Omarchy: GNOME's own
+                with contextlib.suppress(KeyringError), keyring_errors():
+                    service = self._service()
+                    service.load_collections_sync(None)
+                    service.unlock_sync([c for c in service.get_collections() if c.get_object_path() == path], None)
             if self._opened(path):
                 if self.on_unlock:
                     self.on_unlock()
@@ -175,6 +180,46 @@ class KeyringStore:
         """Ask for the password, wherever this runs: the user just asked to."""
         self.prompt = True
         self._open()
+
+    def _with_password(self, method, before, password):
+        """GNOME Keyring's own way in for a password that isn't typed in its
+        window. Encrypted for the session, so not readable on the bus.
+        -> its answer, or None when the password is wrong."""
+        service = self._service()
+        with keyring_errors():
+            service.ensure_session_sync(None)
+            secret = service.encode_dbus_secret(self.Secret.Value.new(password, -1, "text/plain"))
+            try:
+                return service.get_connection().call_sync(
+                    BUS_NAME, "/org/freedesktop/secrets", INTERNAL, method,
+                    self.GLib.Variant.new_tuple(before, secret), None, 0, -1, None)
+            except Exception as e:
+                if "org.gnome.keyring.Error.Denied" in str(getattr(e, "message", "")):
+                    return None
+                if getattr(e, "domain", "") == "g-dbus-error-quark" and e.code in NO_OBJECT:
+                    raise KeyringError("this Secret Service only takes a password in its own window",
+                                       "Unlock it there, then try again") from None
+                raise
+
+    def open_with(self, password):
+        """Unlock with this password. -> False when it's wrong."""
+        path = self._home()
+        if path is None or not self._locked_at(path):
+            return True
+        if self._with_password("UnlockWithMasterPassword", self.GLib.Variant("o", path), password) is None:
+            return False
+        return self._opened(path)
+
+    def create_with(self, password):
+        """Make the encrypted keyring, with this password."""
+        if not password:
+            raise KeysError("a blank password means no encryption")
+        if self.has_encrypted():
+            raise KeysError("the “%s” keyring is already there" % ENCRYPTED_LABEL)
+        label = {"org.freedesktop.Secret.Collection.Label": self.GLib.Variant("s", ENCRYPTED_LABEL)}
+        self._with_password("CreateWithMasterPassword", self.GLib.Variant("a{sv}", label), password)
+        if not self.has_encrypted():
+            raise KeysError("the keyring service didn't make the “%s” keyring; nothing was changed" % ENCRYPTED_LABEL)
 
     # -- items
 
@@ -294,6 +339,17 @@ class KeyringStore:
     def create_encrypted(self):
         """Make the encrypted keyring; the desktop asks for its password.
         -> False when that was cancelled."""
+        asked = window.ask("create")
+        if asked is not None:
+            if asked:
+                # Another process made it: this connection's list is older.
+                self.Secret.Service.disconnect()
+                self._held = None
+                with keyring_errors():
+                    self._service().load_collections_sync(None)
+                    self._made = next(c for c in self._service().get_collections()
+                                      if c.get_object_path() == ENCRYPTED)
+            return asked
         with keyring_errors():
             try:
                 made = self.Secret.Collection.create_sync(self._service(), ENCRYPTED_LABEL, None,

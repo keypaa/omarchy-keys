@@ -76,5 +76,13 @@
   "setupFailed": "Configurazione interrotta: %1",
   "plaintext": "Il tuo portachiavi non ha una password, quindi le chiavi sono salvate in chiaro sul disco. Dettagli con keys doctor.",
   "unlockTitle": "Sblocca le tue chiavi",
-  "unlockBody": "Scrivi la password del portachiavi"
+  "unlockBody": "Scrivi la password del portachiavi",
+  "passwordEnter": "Inserisci password",
+  "passwordChecking": "Verifica in corso...",
+  "passwordWrong": "Errata",
+  "passwordCancel": "Annulla",
+  "passwordNew": "Nuova password di crittografia",
+  "passwordConfirm": "Conferma nuova password di crittografia",
+  "passwordMismatch": "Le password non coincidono!",
+  "passwordBlank": "La password non può essere vuota!"
 }

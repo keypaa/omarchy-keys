@@ -76,5 +76,13 @@
   "setupFailed": "Postavljanje je zaustavljeno: %1",
   "plaintext": "Vaš privjesak ključeva nema lozinku pa se ključevi spremaju na disk nešifrirani. Pojedinosti: keys doctor.",
   "unlockTitle": "Otključajte svoje ključeve",
-  "unlockBody": "Upišite lozinku privjeska ključeva"
+  "unlockBody": "Upišite lozinku privjeska ključeva",
+  "passwordEnter": "Unesite lozinku",
+  "passwordChecking": "Provjera...",
+  "passwordWrong": "Pogrešno",
+  "passwordCancel": "Odustani",
+  "passwordNew": "Nova lozinka za šifriranje",
+  "passwordConfirm": "Potvrdite novu lozinku za šifriranje",
+  "passwordMismatch": "Lozinke se ne podudaraju!",
+  "passwordBlank": "Lozinka ne smije biti prazna!"
 }

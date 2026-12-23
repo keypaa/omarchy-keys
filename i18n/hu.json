@@ -71,5 +71,13 @@
   "setupFailed": "A beállítás megszakadt: %1",
   "plaintext": "A kulcstartónak nincs jelszava, ezért a kulcsok titkosítatlanul tárolódnak a lemezen. Részletek: keys doctor.",
   "unlockTitle": "Kulcsok feloldása",
-  "unlockBody": "Írd be a kulcstartó jelszavát"
+  "unlockBody": "Írd be a kulcstartó jelszavát",
+  "passwordEnter": "Add meg a jelszót",
+  "passwordChecking": "Ellenőrzés...",
+  "passwordWrong": "Hibás",
+  "passwordCancel": "Mégse",
+  "passwordNew": "Új titkosítási jelszó",
+  "passwordConfirm": "Erősítsd meg az új titkosítási jelszót",
+  "passwordMismatch": "A jelszavak nem egyeznek!",
+  "passwordBlank": "A jelszó nem lehet üres!"
 }

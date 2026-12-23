@@ -71,5 +71,13 @@
   "setupFailed": "Installationen stoppades: %1",
   "plaintext": "Din nyckelring har inget lösenord, så nycklar lagras okrypterade på disken. Kör keys doctor för detaljer.",
   "unlockTitle": "Lås upp dina nycklar",
-  "unlockBody": "Skriv nyckelringens lösenord"
+  "unlockBody": "Skriv nyckelringens lösenord",
+  "passwordEnter": "Ange lösenord",
+  "passwordChecking": "Kontrollerar...",
+  "passwordWrong": "Fel",
+  "passwordCancel": "Avbryt",
+  "passwordNew": "Nytt krypteringslösenord",
+  "passwordConfirm": "Bekräfta nytt krypteringslösenord",
+  "passwordMismatch": "Lösenorden matchade inte!",
+  "passwordBlank": "Lösenordet får inte vara tomt!"
 }

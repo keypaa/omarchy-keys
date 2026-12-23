@@ -94,6 +94,12 @@ class MovableStore(FakeStore):
     def unlock(self):
         pass
 
+    def open_with(self, password):
+        return password == "right " + SECRET
+
+    def create_with(self, password):
+        self.create_encrypted()
+
     def outside_encrypted(self):
         return [mock.Mock(get_attributes=lambda a=attrs: a) for attrs, _ in self.items.values()
                 if attrs["name"] not in (self.encrypted or {})]

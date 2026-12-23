@@ -1,6 +1,6 @@
 """The `keys` command line: arguments, dispatch, and the hidden helpers the
 panel, install.sh and shell completion call (_sniff, _hold, _complete,
-_installed, _atrest).
+_installed, _atrest, _unlock, _create).
 
 The commands themselves live in cmd_keys (managing keys), cmd_projects
 (using them: run, env, vars, projects, init) and cmd_tools (skill, doctor).
@@ -18,7 +18,7 @@ from .cmd_tools import cmd_skill, cmd_doctor
 from .cmd_health import LAUNCHER, cmd_check, cmd_remind
 from .cmd_import import cmd_import
 from .cmd_scan import cmd_scan
-from .cmd_encrypt import cmd_encrypt, cmd_unlock
+from .cmd_encrypt import cmd_encrypt, cmd_unlock, with_typed_password
 from .model import KeyringLocked, KeysError, PROVIDER_NAMES, VERSION, entry, validate_name  # noqa: F401 (validate_name: re-exported)
 from .ui import warn
 
@@ -249,6 +249,16 @@ def main(argv=None, store=None):
     if argv[:1] == ["_sniff"]:
         print(json.dumps(sniff(), ensure_ascii=False))
         return 0
+    if argv[:1] in (["_unlock"], ["_create"]):
+        # For the password window, which types into stdin.
+        try:
+            if store is None:
+                from .store import KeyringStore
+                store = KeyringStore(prompt=False)
+            return with_typed_password(store, create=argv[0] == "_create")
+        except (KeysError, UnicodeDecodeError) as e:
+            warn(str(e) if isinstance(e, KeysError) else "that password isn't valid text")
+            return 1
     argv, command = split_command(argv)
     p = parser()
     args = p.parse_args(argv)

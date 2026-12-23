@@ -66,5 +66,13 @@
   "setupFailed": "设置已中止：%1",
   "plaintext": "您的密钥环没有密码，因此密钥以未加密的形式存储在磁盘上。运行 keys doctor 查看详情。",
   "unlockTitle": "解锁您的密钥",
-  "unlockBody": "输入密钥环的密码"
+  "unlockBody": "输入密钥环的密码",
+  "passwordEnter": "输入密码",
+  "passwordChecking": "正在检查...",
+  "passwordWrong": "错误",
+  "passwordCancel": "取消",
+  "passwordNew": "新加密密码",
+  "passwordConfirm": "确认新加密密码",
+  "passwordMismatch": "密码不匹配！",
+  "passwordBlank": "密码不能为空！"
 }

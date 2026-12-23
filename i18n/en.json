@@ -71,5 +71,13 @@
   "setupFailed": "Setup stopped: %1",
   "plaintext": "Your keyring has no password, so keys are stored unencrypted on disk. Run keys doctor for details.",
   "unlockTitle": "Unlock your keys",
-  "unlockBody": "Type your keyring's password"
+  "unlockBody": "Type your keyring's password",
+  "passwordEnter": "Enter password",
+  "passwordChecking": "Checking...",
+  "passwordWrong": "Wrong",
+  "passwordCancel": "Cancel",
+  "passwordNew": "New encryption password",
+  "passwordConfirm": "Confirm new encryption password",
+  "passwordMismatch": "Passwords didn't match!",
+  "passwordBlank": "Your password can't be blank!"
 }

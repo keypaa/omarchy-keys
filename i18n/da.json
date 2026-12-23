@@ -71,5 +71,13 @@
   "setupFailed": "Opsætningen stoppede: %1",
   "plaintext": "Din nøglering har ingen adgangskode, så nøgler gemmes ukrypteret på disken. Kør keys doctor for detaljer.",
   "unlockTitle": "Lås dine nøgler op",
-  "unlockBody": "Skriv nøgleringens adgangskode"
+  "unlockBody": "Skriv nøgleringens adgangskode",
+  "passwordEnter": "Indtast adgangskode",
+  "passwordChecking": "Kontrollerer...",
+  "passwordWrong": "Forkert",
+  "passwordCancel": "Annuller",
+  "passwordNew": "Ny krypteringsadgangskode",
+  "passwordConfirm": "Bekræft ny krypteringsadgangskode",
+  "passwordMismatch": "Adgangskoderne var ikke ens!",
+  "passwordBlank": "Adgangskoden må ikke være tom!"
 }

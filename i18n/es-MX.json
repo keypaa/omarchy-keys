@@ -76,5 +76,13 @@
   "setupFailed": "La configuración se detuvo: %1",
   "plaintext": "Tu llavero no tiene contraseña, así que las claves se guardan sin cifrar en el disco. Detalles con keys doctor.",
   "unlockTitle": "Desbloquea tus claves",
-  "unlockBody": "Escribe la contraseña del llavero"
+  "unlockBody": "Escribe la contraseña del llavero",
+  "passwordEnter": "Ingresa la contraseña",
+  "passwordChecking": "Verificando...",
+  "passwordWrong": "Incorrecta",
+  "passwordCancel": "Cancelar",
+  "passwordNew": "Nueva contraseña de cifrado",
+  "passwordConfirm": "Confirma la nueva contraseña de cifrado",
+  "passwordMismatch": "¡Las contraseñas no coinciden!",
+  "passwordBlank": "¡La contraseña no puede estar vacía!"
 }

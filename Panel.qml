@@ -88,7 +88,7 @@ Panel {
   // keyring holds none, and each time one is added. `keys doctor` has the rest.
   property bool plaintext: false
   // The keyring wants its password. Asked for only on a keystroke or click
-  // here, never by a refresh; the desktop's own window takes it, not the panel.
+  // here, never by a refresh; PasswordWindow takes it and gives it to `keys`.
   property bool locked: false
   readonly property string installScript: Model.localPath(Qt.resolvedUrl("install.sh"))
   readonly property string heroMeta: adding ? strings.t("addTitle")
@@ -138,8 +138,20 @@ Panel {
     function close(): void { root.close() }
     function show(): void { root.open() }
     function hide(): void { root.close() }
-    function toggle(): void { root.toggle() }
+    function toggle(): void { root.press() }
+    // For `keys` (keyslib/window.py): show the password window, then ask how
+    // it went. It never passes the password.
+    function askPassword(mode: string): string {
+      if (mode !== "unlock" && mode !== "create") return "unknown"
+      if (passwordWindow.shown) return passwordWindow.mode === mode ? "ok" : "busy"
+      root.close()
+      root.afterUnlock = ""
+      passwordWindow.ask(mode)
+      return "ok"
+    }
+    function passwordState(): string { return passwordWindow.shown ? "open" : passwordWindow.outcome }
     function add(): void {
+      if (root.locked) { root.unlock("add"); return }
       if (!root.opened) root.open()
       // After onOpenedChanged has reset the panel.
       Qt.callLater(root.startAdd)
@@ -180,11 +192,41 @@ Panel {
     onFileChanged: { reload(); root.refresh() }
   }
 
+  // What to do once the password was typed here: "open" the panel, "add" a
+  // key in it, or nothing when a terminal or a notification asked.
+  property string afterUnlock: ""
+
+  // The icon, the hotkey (the shell calls open() itself) or `keys`. Locked,
+  // there's nothing to show but the question.
+  function open() {
+    if (locked) unlock("open")
+    else controller.show()
+  }
+  function press() { opened ? close() : open() }
+
   // Closed first: the panel holds the keyboard, which the password window needs.
-  function unlock() {
-    if (unlockProc.running) return
-    unlockProc.running = true
+  function unlock(then) {
+    if (passwordWindow.shown) return
     root.close()
+    afterUnlock = then
+    passwordWindow.ask("unlock")
+    refresh()  // it may have been opened elsewhere since: then no password
+  }
+
+  PasswordWindow {
+    id: passwordWindow
+    keysBin: root.keysBin
+    strings: strings
+    onFinished: function(ok, error) {
+      var then = root.afterUnlock
+      root.afterUnlock = ""
+      if (ok) root.locked = false
+      if (then !== "" && (ok || error !== "")) {
+        controller.show()
+        if (error !== "") root.errorText = error.replace(/^keys: /, "")
+        else if (then === "add") Qt.callLater(root.startAdd)
+      } else if (ok) root.refresh()
+    }
   }
 
   function runSetup() {
@@ -209,7 +251,7 @@ Panel {
 
   function startAdd() {
     if (adding) return
-    if (locked) { unlock(); return }
+    if (locked) { unlock("add"); return }
     errorText = ""
     notice = ""
     addStage = "checking"
@@ -294,6 +336,7 @@ Panel {
       var parsed = exitCode === 0 ? Model.parseEntries(listOut.text) : null
       root.locked = parsed === null && Model.isLocked(listErr.text)
       if (root.locked) return
+      if (parsed !== null) passwordWindow.openedElsewhere()
       if (parsed === null) {
         root.errorText = strings.t("listFailed").arg(String(listErr.text || "exit " + exitCode).trim().slice(0, 160))
         return
@@ -389,14 +432,6 @@ Panel {
       root.clearSearch()
       root.refresh()
     }
-  }
-
-  // `keys unlock` opens the desktop's password window. Unlocked, the panel
-  // comes back with the list; cancelled, it stays closed.
-  Process {
-    id: unlockProc
-    command: [root.keysBin, "unlock"]
-    onExited: function(code) { if (code === 0) root.open() }
   }
 
   Process {
@@ -507,7 +542,7 @@ Panel {
     text: root.locked ? "\u{F033E}" : root.marked ? "\u{F1983}" : "\u{F0306}"
     active: root.marked && !root.locked
     tooltipText: root.opened ? "" : root.locked ? strings.t("unlockTitle") : root.marked ? strings.t("tooltip") + " · " + root.attentionText : strings.t("tooltip")
-    onPressed: function(mouseButton) { root.toggle() }
+    onPressed: function(mouseButton) { root.press() }
   }
 
   // ---- The panel. KeyboardPanel is a layer-shell window that grows out of
@@ -568,7 +603,7 @@ Panel {
           } else if (event.key === Qt.Key_PageUp) {
             root.move(-root.visibleRows)
           } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            if (root.locked) root.unlock()
+            if (root.locked) root.unlock("open")
             else root.copySelected()
           } else if (ctrl && event.key === Qt.Key_T) {
             root.checkSelected()
@@ -748,7 +783,7 @@ Panel {
           glyph: "\u{F033E}"
           glyphColor: Commons.Color.accent
           details: strings.t("unlockBody")
-          onActivated: root.unlock()
+          onActivated: root.unlock("open")
         }
 
         ListView {

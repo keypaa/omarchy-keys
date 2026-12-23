@@ -112,7 +112,9 @@ if MISSING and os.environ.get("KEYS_INTEGRATION") == "1":
 
 
 @unittest.skipIf(MISSING, "needs %s" % ", ".join(MISSING))
-class IntegrationTest(unittest.TestCase):
+class Sandbox(unittest.TestCase):
+    """A home, a D-Bus and a gnome-keyring-daemon of the test's own."""
+
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="keys-it-")
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
@@ -269,6 +271,51 @@ class IntegrationTest(unittest.TestCase):
         self.keys("rm", "first", "--yes")
         self.assertIn("No keys yet", self.keys("list").stdout)
 
+    def two_keys(self):
+        """An Omarchy keyring with two keys, and another app's password."""
+        self.passwordless()
+        self.keys("add", "main", "--provider", "OpenRouter", "--project", "demo,x", "--expires", "2099-01-01",
+                  stdin=FAKE + "\n")
+        self.keys("add", "judge", "--provider", "OpenRouter", "--var", "JUDGE_API_KEY", stdin=FAKE_2 + "\n")
+        self.python("Secret.password_store_sync(Secret.Schema.new('org.example.App', 0, {}), {}, None, 'App', "
+                    "'other-app-password', None)")
+        self.before = json.loads(self.keys("list", "--json").stdout)
+
+    def python(self, code):
+        """Something the CLI can't do, on the test's own keyring."""
+        r = subprocess.run([sys.executable, "-c", "import gi; gi.require_version('Secret', '1')\n"
+                            "from gi.repository import Secret\nimport sys; sys.path.insert(0, %r)\n"
+                            "from keyslib.store import KeyringStore\n%s" % (str(ROOT), code)],
+                           env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def assert_moved(self):
+        self.assertEqual(json.loads(self.keys("list", "--json").stdout), self.before)  # every detail kept
+        self.sees("main", FAKE)
+        self.keys("run", "--key", "judge", "--", "sh", "-c", 'test "$JUDGE_API_KEY" = "%s"' % FAKE_2)
+        old, new = self.file("Default_keyring"), self.file("API_keys")
+        self.assertTrue(new.startswith(b"GnomeKeyring\n"))
+        for secret in (FAKE, FAKE_2):
+            self.assertNotIn(secret.encode(), old + new)
+        self.assertNotIn(b"dev.keypaa.keys", old)
+        self.assertIn(b"other-app-password", old)  # not ours: untouched
+
+    def assert_untouched(self):
+        self.assertFalse(os.path.exists(os.path.join(self.keyrings, "API_keys.keyring")))
+        self.assertIn(FAKE.encode(), self.file("Default_keyring"))
+        self.assertEqual(json.loads(self.keys("list", "--json").stdout), self.before)
+
+    @staticmethod
+    def doctor_code():
+        """The doctor also fails on a machine without wl-clipboard (CI)."""
+        return 0 if shutil.which("wl-copy") and shutil.which("wl-paste") else 1
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class IntegrationTest(Sandbox):
     def test_passwordless_keyring(self):
         self.passwordless()
         self.life_of_a_key()
@@ -331,40 +378,6 @@ class IntegrationTest(unittest.TestCase):
         self.assertNotIn(b"Traceback", out)
 
     # -- keys encrypt
-
-    def two_keys(self):
-        """An Omarchy keyring with two keys, and another app's password."""
-        self.passwordless()
-        self.keys("add", "main", "--provider", "OpenRouter", "--project", "demo,x", "--expires", "2099-01-01",
-                  stdin=FAKE + "\n")
-        self.keys("add", "judge", "--provider", "OpenRouter", "--var", "JUDGE_API_KEY", stdin=FAKE_2 + "\n")
-        self.python("Secret.password_store_sync(Secret.Schema.new('org.example.App', 0, {}), {}, None, 'App', "
-                    "'other-app-password', None)")
-        self.before = json.loads(self.keys("list", "--json").stdout)
-
-    def python(self, code):
-        """Something the CLI can't do, on the test's own keyring."""
-        r = subprocess.run([sys.executable, "-c", "import gi; gi.require_version('Secret', '1')\n"
-                            "from gi.repository import Secret\nimport sys; sys.path.insert(0, %r)\n"
-                            "from keyslib.store import KeyringStore\n%s" % (str(ROOT), code)],
-                           env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=30)
-        self.assertEqual(r.returncode, 0, r.stdout)
-
-    def assert_moved(self):
-        self.assertEqual(json.loads(self.keys("list", "--json").stdout), self.before)  # every detail kept
-        self.sees("main", FAKE)
-        self.keys("run", "--key", "judge", "--", "sh", "-c", 'test "$JUDGE_API_KEY" = "%s"' % FAKE_2)
-        old, new = self.file("Default_keyring"), self.file("API_keys")
-        self.assertTrue(new.startswith(b"GnomeKeyring\n"))
-        for secret in (FAKE, FAKE_2):
-            self.assertNotIn(secret.encode(), old + new)
-        self.assertNotIn(b"dev.keypaa.keys", old)
-        self.assertIn(b"other-app-password", old)  # not ours: untouched
-
-    def assert_untouched(self):
-        self.assertFalse(os.path.exists(os.path.join(self.keyrings, "API_keys.keyring")))
-        self.assertIn(FAKE.encode(), self.file("Default_keyring"))
-        self.assertEqual(json.loads(self.keys("list", "--json").stdout), self.before)
 
     def test_encrypt_moves_every_key_and_nothing_else(self):
         self.two_keys()
@@ -456,6 +469,24 @@ class IntegrationTest(unittest.TestCase):
         self.sees("main", FAKE)
         self.assertNotIn(b"dev.keypaa.keys", self.file("Default_keyring"))
 
+    def test_the_omarchy_windows_commands(self):
+        """What PasswordWindow.qml runs, with the password on stdin."""
+        self.two_keys()
+        self.assertIn("blank password", self.keys("_create", stdin="", code=1).stderr)
+        self.assertIn("too long", self.keys("_create", stdin="x" * 5000, code=1).stderr)
+        self.assert_untouched()
+        self.assertEqual(self.keys("_create", stdin=PASSWORD).stdout, "")
+        self.assertIn("already there", self.keys("_create", stdin="other", code=1).stderr)
+        self.keys("encrypt", "--yes")
+        self.assert_moved()
+        self.start("API_5fkeys")
+        self.assertEqual(self.keys("_unlock", stdin="wrong", code=2).stderr, "")
+        self.assertIn("the keyring is locked", self.keys("list", code=1).stderr)
+        self.keys("_unlock", stdin=PASSWORD)
+        self.assertTrue(os.path.exists(os.path.join(self.runtime, "keys-unlocked")))
+        self.keys("_unlock", stdin="anything")  # already open
+        self.assert_moved()
+
     def test_encrypt_when_there_is_nothing_to_do(self):
         self.start("login", PASSWORD)
         self.assertIn("already encrypted", self.keys("encrypt", "--yes").stdout)
@@ -478,12 +509,3 @@ class IntegrationTest(unittest.TestCase):
     def test_no_session_bus(self):
         self.env["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=" + os.path.join(self.tmp, "nothing")
         self.assertIn("desktop session", self.keys("list", code=1).stderr)
-
-    @staticmethod
-    def doctor_code():
-        """The doctor also fails on a machine without wl-clipboard (CI)."""
-        return 0 if shutil.which("wl-copy") and shutil.which("wl-paste") else 1
-
-
-if __name__ == "__main__":
-    unittest.main()

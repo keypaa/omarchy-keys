@@ -76,5 +76,13 @@
   "setupFailed": "Sąranka sustabdyta: %1",
   "plaintext": "Jūsų raktinė neturi slaptažodžio, todėl raktai diske saugomi nešifruoti. Išsamiau: keys doctor.",
   "unlockTitle": "Atrakinkite raktus",
-  "unlockBody": "Įveskite raktinės slaptažodį"
+  "unlockBody": "Įveskite raktinės slaptažodį",
+  "passwordEnter": "Įveskite slaptažodį",
+  "passwordChecking": "Tikrinama...",
+  "passwordWrong": "Neteisingas",
+  "passwordCancel": "Atšaukti",
+  "passwordNew": "Naujas šifravimo slaptažodis",
+  "passwordConfirm": "Patvirtinkite naują šifravimo slaptažodį",
+  "passwordMismatch": "Slaptažodžiai nesutampa!",
+  "passwordBlank": "Slaptažodis negali būti tuščias!"
 }

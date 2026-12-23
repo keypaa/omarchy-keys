@@ -76,5 +76,13 @@
   "setupFailed": "Iestatīšana apturēta: %1",
   "plaintext": "Jūsu atslēgu saišķim nav paroles, tāpēc atslēgas diskā tiek glabātas nešifrētas. Sīkāk: keys doctor.",
   "unlockTitle": "Atslēdziet savas atslēgas",
-  "unlockBody": "Ievadiet atslēgu saišķa paroli"
+  "unlockBody": "Ievadiet atslēgu saišķa paroli",
+  "passwordEnter": "Ievadi paroli",
+  "passwordChecking": "Pārbauda...",
+  "passwordWrong": "Nepareizi",
+  "passwordCancel": "Atcelt",
+  "passwordNew": "Jaunā šifrēšanas parole",
+  "passwordConfirm": "Apstiprini jauno šifrēšanas paroli",
+  "passwordMismatch": "Paroles nesakrīt!",
+  "passwordBlank": "Parole nevar būt tukša!"
 }

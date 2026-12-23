@@ -66,5 +66,13 @@
   "setupFailed": "設定已中止：%1",
   "plaintext": "您的金鑰圈沒有密碼，因此金鑰以未加密的形式儲存在磁碟上。執行 keys doctor 查看詳情。",
   "unlockTitle": "解鎖您的金鑰",
-  "unlockBody": "輸入金鑰圈的密碼"
+  "unlockBody": "輸入金鑰圈的密碼",
+  "passwordEnter": "輸入密碼",
+  "passwordChecking": "檢查中...",
+  "passwordWrong": "錯誤",
+  "passwordCancel": "取消",
+  "passwordNew": "新的加密密碼",
+  "passwordConfirm": "確認新的加密密碼",
+  "passwordMismatch": "密碼不一致！",
+  "passwordBlank": "密碼不可空白！"
 }

@@ -71,5 +71,13 @@
   "setupFailed": "سیٹ اپ رک گیا: %1",
   "plaintext": "آپ کی کی رنگ پر پاس ورڈ نہیں ہے، اس لیے کلیدیں ڈسک پر بغیر انکرپشن کے محفوظ ہوتی ہیں۔ تفصیل کے لیے keys doctor چلائیں۔",
   "unlockTitle": "اپنی کلیدیں ان لاک کریں",
-  "unlockBody": "کی رنگ کا پاس ورڈ لکھیں"
+  "unlockBody": "کی رنگ کا پاس ورڈ لکھیں",
+  "passwordEnter": "پاس ورڈ درج کریں",
+  "passwordChecking": "جانچ ہو رہی ہے...",
+  "passwordWrong": "غلط",
+  "passwordCancel": "منسوخ کریں",
+  "passwordNew": "نیا خفیہ کاری پاس ورڈ",
+  "passwordConfirm": "نئے خفیہ کاری پاس ورڈ کی تصدیق کریں",
+  "passwordMismatch": "پاس ورڈز آپس میں نہیں ملے!",
+  "passwordBlank": "آپ کا پاس ورڈ خالی نہیں ہو سکتا!"
 }

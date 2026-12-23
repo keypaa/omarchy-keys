@@ -81,5 +81,13 @@
   "setupFailed": "Nastavitev se je ustavila: %1",
   "plaintext": "Vaš obroček ključev nima gesla, zato so ključi na disku shranjeni nešifrirano. Podrobnosti: keys doctor.",
   "unlockTitle": "Odklenite svoje ključe",
-  "unlockBody": "Vnesite geslo obročka ključev"
+  "unlockBody": "Vnesite geslo obročka ključev",
+  "passwordEnter": "Vnesite geslo",
+  "passwordChecking": "Preverjanje...",
+  "passwordWrong": "Napačno",
+  "passwordCancel": "Prekliči",
+  "passwordNew": "Novo geslo za šifriranje",
+  "passwordConfirm": "Potrdite novo geslo za šifriranje",
+  "passwordMismatch": "Gesli se ne ujemata!",
+  "passwordBlank": "Geslo ne sme biti prazno!"
 }

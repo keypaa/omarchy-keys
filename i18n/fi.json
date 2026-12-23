@@ -71,5 +71,13 @@
   "setupFailed": "Asennus pysähtyi: %1",
   "plaintext": "Avainnipullasi ei ole salasanaa, joten avaimet tallennetaan levylle salaamattomina. Lisätietoja: keys doctor.",
   "unlockTitle": "Avaa avaintesi lukitus",
-  "unlockBody": "Kirjoita avainnipun salasana"
+  "unlockBody": "Kirjoita avainnipun salasana",
+  "passwordEnter": "Anna salasana",
+  "passwordChecking": "Tarkistetaan...",
+  "passwordWrong": "Väärin",
+  "passwordCancel": "Peruuta",
+  "passwordNew": "Uusi salaussalasana",
+  "passwordConfirm": "Vahvista uusi salaussalasana",
+  "passwordMismatch": "Salasanat eivät täsmänneet!",
+  "passwordBlank": "Salasana ei voi olla tyhjä!"
 }

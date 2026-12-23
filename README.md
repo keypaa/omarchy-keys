@@ -145,7 +145,7 @@ in the keyring: `keys rm NAME` first if you want them gone.
 | `keys init [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--force]` | Write or extend the repo's `.keys` | No |
 | `keys scan [PATH…] [--no-history] [--json]` | Find keys left in plain text on disk; exits 1 if any | Yes, compared in memory |
 | `keys encrypt [-y] [--dry-run]` | Move your keys into an encrypted keyring of their own | Yes, from one keyring to the other |
-| `keys unlock` | Type the keyring's password, in your desktop's window | No |
+| `keys unlock` | Type the keyring's password, in Omarchy's style of window | No |
 | `keys import [FILE] [--project P,Q] [-y] [--move] [--dry-run]` | Move the keys in a `.env` into the keyring; `--move` also takes them out of the file and names them in `.keys` | Stores them |
 | `keys vars [PROJECT] [--json]` | Variables available here | No |
 | `keys projects [--json]` | Projects, their keys and variables | No |
@@ -607,8 +607,8 @@ keys encrypt --dry-run    # what would move
 keys encrypt
 ```
 
-It makes a second keyring, “API keys”, with a password you choose in your
-desktop's own window, and moves your keys into it. Nothing else changes: same
+It makes a second keyring, “API keys”, with a password you choose in a
+window like Omarchy's own, and moves your keys into it. Nothing else changes: same
 names, same commands, same panel. Other apps' passwords stay where they are,
 and those apps won't ask for anything new.
 
@@ -632,7 +632,7 @@ the keyring service owns it, and other apps' passwords are in it.
 The bar icon is a lock instead of a key, and `keys` says so rather than showing
 an empty list. Type the password from:
 
-- **the panel**: press Enter on **Unlock your keys**;
+- **the bar**: click the lock, or use the panel's hotkey;
 - **a terminal**: `keys unlock`, or just use a key and it asks.
 
 A script or an agent that needs a key can't open the password window. It gets

@@ -86,5 +86,13 @@
   "setupFailed": "Stad an tsuiteáil: %1",
   "plaintext": "Níl pasfhocal ar do dhul eochracha, mar sin stóráiltear eochracha gan chriptiú ar an diosca. Sonraí: keys doctor.",
   "unlockTitle": "Díghlasáil d'eochracha",
-  "unlockBody": "Clóscríobh pasfhocal an dula eochracha"
+  "unlockBody": "Clóscríobh pasfhocal an dula eochracha",
+  "passwordEnter": "Iontráil pasfhocal",
+  "passwordChecking": "Ag seiceáil...",
+  "passwordWrong": "Mícheart",
+  "passwordCancel": "Cealaigh",
+  "passwordNew": "Pasfhocal criptiúcháin nua",
+  "passwordConfirm": "Deimhnigh pasfhocal criptiúcháin nua",
+  "passwordMismatch": "Níl na pasfhocail mar an gcéanna!",
+  "passwordBlank": "Ní féidir leis an bpasfhocal a bheith folamh!"
 }

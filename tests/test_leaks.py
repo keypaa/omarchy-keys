@@ -9,6 +9,7 @@ Where a secret is meant to go, it's checked that it goes there: the
 environment of the command `keys run` becomes, a holder's stdin, the .env.
 """
 
+import contextlib
 import io
 import json
 import os
@@ -20,7 +21,7 @@ from unittest import mock
 
 from helpers import FakeStore, MovableStore, add, run
 
-from keyslib import clipboard, inject, omarchy, sysclip
+from keyslib import cli, clipboard, inject, omarchy, sysclip
 
 BODY = "LEAKCANARY0123456789abcdef9k2c"
 CANARY = "sk-or-v1-" + BODY
@@ -239,6 +240,18 @@ class LeakTest(unittest.TestCase):
             self.assertIn("Removed the unencrypted originals", r.out, r.err)
             self.keys("encrypt"), self.keys("unlock"), self.keys("encrypt", "--help"), self.keys("unlock", "--help")
         self.check_everything()
+
+    def test_password_window(self):
+        self.store = MovableStore()
+        for command in ("_unlock", "_create"):
+            for typed in (CANARY, "right " + CANARY, CANARY * 200, CANARY + "\0"):
+                stdin = mock.Mock(buffer=io.BytesIO(typed.encode()), isatty=lambda: False)
+                out, err = io.StringIO(), io.StringIO()
+                with mock.patch("sys.stdin", stdin), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    cli.main([command], store=self.store)
+                self.outputs = getattr(self, "outputs", []) + [out.getvalue() + err.getvalue()]
+        for text in self.outputs:
+            self.assertFalse(any(CANARY[i:i + 8] in text for i in range(len(CANARY) - 7)), "leaked")
 
     def test_add_from_clipboard(self):
         with mock.patch.object(sysclip, "read", return_value=CANARY), \
