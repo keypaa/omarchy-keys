@@ -12,14 +12,16 @@ matches are decrypted for that comparison.
 """
 
 import datetime as dt
+import getpass
 import os
 import re
 import sys
 
-from . import atrest, detect, dotenv, gitguard, projectfile
+from . import atrest, detect, dotenv, gitguard, nudge, projectfile, vault
 from .cmd_projects import add_to_keys_file
-from .model import (KeysError, PROVIDER_NAMES, PROVIDER_VARS, default_var, display_provider, format_projects,
-                    mask, parse_projects, reserved_var)
+from .model import (KeysError, case_twin, PROVIDER_NAMES, PROVIDER_VARS, default_var, display_provider, format_projects, quoted,
+                    mask, may_be, parse_projects, reserved_var)
+from .stores import uses_vault
 from .ui import say, warn
 
 MAX_SIZE = 256 * 1024
@@ -34,6 +36,11 @@ for _alias, _var in PROVIDER_VARS.items():
     _name = display_provider(_alias)
     if _name in PROVIDER_NAMES:
         _BY_VAR.setdefault(_var, _name)
+
+
+def provider_for_known(var):
+    """The provider whose own variable this is, or ''."""
+    return _BY_VAR.get(var, "")
 
 
 def provider_for_var(var):
@@ -95,7 +102,7 @@ def match_saved(store, items):
         if it.action != "new":
             continue
         for attrs in entries:
-            if attrs.get("hint") == it.hint and attrs.get("name"):
+            if may_be(attrs.get("hint"), it.value) and attrs.get("name"):
                 try:
                     same = store.secret(attrs["name"]) == it.value
                 except KeysError:
@@ -155,6 +162,8 @@ def confirm(question, default=False):
 
 def read_env(path):
     shown = os.path.relpath(path)
+    if detect.looks_like_secret(os.path.basename(path)):
+        shown = quoted(os.path.basename(path))
     try:
         with open(path, "rb") as f:
             data = f.read(MAX_SIZE + 1)
@@ -165,7 +174,7 @@ def read_env(path):
     if len(data) > MAX_SIZE:
         raise KeysError("%s is too large for a .env file" % shown)
     try:
-        return data.decode("utf-8")
+        return data.decode("utf-8-sig")  # some editors put a mark first
     except UnicodeDecodeError:
         raise KeysError("%s isn't a text file" % shown)
 
@@ -173,6 +182,8 @@ def read_env(path):
 def cmd_import(store, args):
     path = os.path.abspath(args.file or ".env")
     shown = os.path.relpath(path)
+    if vault.is_one(path):
+        return import_vault(store, args, path)
     projects = parse_projects(args.project) if args.project else []
     text = read_env(path)
 
@@ -202,7 +213,8 @@ def cmd_import(store, args):
         if not atrest.warn_before_saving():
             return 1
         if not args.yes:
-            answer = confirm("Save %d key%s to GNOME Keyring?" % (len(new), "" if len(new) == 1 else "s"))
+            answer = confirm("Save %d key%s to %s?" % (len(new), "" if len(new) == 1 else "s",
+                                                       "your vault" if uses_vault() else "GNOME Keyring"))
             if answer is None:
                 raise KeysError("not a terminal: pass --yes to save them")
             if not answer:
@@ -223,17 +235,73 @@ def cmd_import(store, args):
     if not move:
         say("Left %s as it is. To finish the move later: keys import --move %s" % (shown, shown))
         return 0
-    finish_move(path, text, [it for it in items if it.action != "skip"])
+    finish_move(path, text, items)
     return 0
 
 
-def finish_move(path, text, moved):
+def import_vault(store, args, path):
+    """The keys of another vault: a backup, one set aside, another computer's.
+    Only ever adds: a key with a name taken by another value gets a new one."""
+    from .cmd_vault import _opens
+    if nudge.by_agent() or not sys.stdin.isatty():
+        raise KeysError("this is a vault: run it yourself, in a terminal, to type its password")
+    if args.move or args.project:
+        raise KeysError("--move and --project are for .env files")
+    mine = {a["name"]: a for a in store.list()}
+    key = _opens(path, getpass.getpass("That vault's password or recovery code (typing is hidden): "))
+    if key is None:
+        raise KeysError("that doesn't open it")
+    taken, new, same = set(mine), [], 0
+    for attrs, secret in vault.Vault(path, key).everything():
+        name = attrs["name"]
+        if name in mine and (not mine[name].get("hint") or may_be(mine[name]["hint"], secret)) and store.secret(name) == secret:
+            same += 1
+            continue
+        n = 2
+        while name in taken or case_twin(name, taken):
+            name = "%s-%d" % (attrs["name"][:60], n)
+            n += 1
+        taken.add(name)
+        new.append((dict(attrs, name=name), attrs["name"], secret))
+    if same:
+        say("%d already here." % same)
+    for attrs, was, _ in new:
+        say("  %s  %s%s" % (attrs["name"], attrs.get("hint", ""), "  (you have another %s)" % was if was != attrs["name"] else ""))
+    if not new or args.dry_run:
+        say("Nothing to add." if not new else "Dry run: nothing saved.")
+        return 0
+    if not atrest.warn_before_saving():
+        return 1
+    if not args.yes and not confirm("Add %d key%s?" % (len(new), "" if len(new) == 1 else "s")):
+        say("Nothing saved.")
+        return 0
+    for attrs, _, secret in new:
+        store.store(attrs, secret)
+    say("Added %d. That file is as it was." % len(new))
+    return 0
+
+
+def _unchanged(path, text):
+    if read_env(path) != text:
+        raise KeysError("%s changed meanwhile, so it was left as it is; the keys are saved. To finish: "
+                        "keys import --move %s" % ((os.path.relpath(path),) * 2))
+
+
+def finish_move(path, text, items):
     """Bind the moved variables in .keys beside the .env, then take their
     lines out of it. .keys first: if it can't be written, the .env stays."""
     shown = os.path.relpath(path)
     if os.path.islink(path):
         raise KeysError("%s is a symlink; the keys are saved, but take the values out of the file it points "
                         "to yourself" % shown)
+    moved = [it for it in items if it.action != "skip"]
+    unsure = sorted({it.var for it in moved for other in items if other.var == it.var and other.value != it.value})
+    if unsure:
+        raise KeysError("%s is set more than once in %s, to different values. The keys listed as saved are; the file "
+                        "was left as it is. Keep the right line, then: keys import --move %s"
+                        % (", ".join(unsure), shown, shown))
+    dotenv.refuse_unclear(text, {it.var for it in moved})
+    _unchanged(path, text)
     keys_path = os.path.join(os.path.dirname(path), projectfile.FILENAME)
     pairs = []
     for it in moved:
@@ -242,7 +310,8 @@ def finish_move(path, text, moved):
     added = add_to_keys_file(keys_path, pairs)
     if added:
         say("Named them in %s: %s" % (os.path.relpath(keys_path), ", ".join("%s=%s" % p for p in added)))
-    new_text, removed = dotenv.remove(text, {it.var for it in moved})
+    new_text, removed = dotenv.remove(text, {it.var for it in moved}, {it.line for it in moved})
+    _unchanged(path, text)
     if new_text.strip():
         dotenv.write_private(path, new_text)
         say("Took %s out of %s." % (", ".join(removed), shown))

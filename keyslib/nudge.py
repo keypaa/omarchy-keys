@@ -18,11 +18,12 @@ from .remind import notify
 
 # The commands a program uses keys with. The rest are the user's own, or run
 # by a timer, and an error is enough.
-COMMANDS = {"run", "env", "list", "ls", "vars", "projects", "check"}
+COMMANDS = {"run", "env", "list", "ls", "vars", "projects", "check", "init", "scan", "unlock"}
 SECONDS = 30  # the longest Omarchy shows one that closes by itself
 # Set by coding agents in the commands they run, some of them in a pseudo-
 # terminal, which would pass for the user's.
-AGENTS = ("AI_AGENT", "CLAUDECODE", "CODEX_THREAD_ID", "CURSOR_AGENT", "GEMINI_CLI", "OPENCODE")
+AGENTS = ("AI_AGENT", "CLAUDECODE", "CODEX_THREAD_ID", "CURSOR_AGENT", "GEMINI_CLI", "OPENCODE",
+          "PI_CODING_AGENT")
 # Set by Panel.qml, which shows the lock itself.
 PANEL = "KEYS_PANEL"
 GLYPH = "\U000F033E"  # md-lock

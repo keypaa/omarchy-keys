@@ -12,7 +12,8 @@ import os
 import re
 import sys
 
-from . import clipboard, nudge
+from . import clipboard, nudge, remind
+from .detect import looks_like_secret
 from .cmd_keys import DEFAULT_TIMEOUT, cmd_add, cmd_list, cmd_rm, cmd_copy, cmd_edit, sniff
 from .cmd_projects import cmd_run, cmd_env, cmd_vars, cmd_projects, cmd_init
 from .cmd_tools import cmd_skill, cmd_doctor
@@ -59,8 +60,15 @@ never prints one. A command you run with a key can: its output isn't filtered.""
 
 # ---- parser -----------------------------------------------------------------
 
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        """argparse repeats what was typed: not if it's a key in the wrong place."""
+        super().error(re.sub(r"[^\s'\",=]+", lambda m: "(not shown: it looks like a key)"
+                             if looks_like_secret(m.group()) else m.group(), message))
+
+
 def parser():
-    p = argparse.ArgumentParser(
+    p = Parser(
         prog="keys", description="API keys in GNOME Keyring, one keystroke away.",
         epilog=EPILOG, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--version", action="version", version="keys %s" % VERSION)
@@ -115,6 +123,8 @@ def parser():
     ev.add_argument("--remove", action="store_true", help="take the project's variables out instead")
     ev.add_argument("--add-gitignore", action="store_true", help="ignore the file in git if it isn't")
     ev.add_argument("--force", action="store_true", help="write even where git would commit it")
+    ev.add_argument("--replace", action="store_true",
+                    help="even a key in the file that isn't saved, without asking")
     ev.add_argument("--dry-run", action="store_true", help="show what would be written, read no secret")
 
     it = sub.add_parser("init", help="write (or add to) this repo's .keys file")
@@ -174,6 +184,8 @@ def parser():
 
     pw = sub.add_parser("password", help="change the vault's password and recovery code")
     pw.add_argument("--forgot", action="store_true", help="with the recovery code instead of the password")
+    pw.add_argument("--start-over", nargs="?", const="", choices=["", "gnome"], metavar="gnome",
+                    help="nothing opens it any more: set it aside, still encrypted, and begin again")
 
     sub.add_parser("repair", help="mend a damaged vault, or go back to its last version")
 
@@ -308,7 +320,7 @@ def main(argv=None, store=None):
         if store is None and handler not in (cmd_doctor, cmd_password, cmd_repair) and not (
                 handler is cmd_encrypt and (args.vault or args.gnome or uses_vault())):
             store = open_store()
-            store.on_unlock = nudge.unlocked
+            store.on_unlock = lambda: (nudge.unlocked(), remind.catch_up(LAUNCHER))
         code = handler(store, args)
         if isinstance(code, int):
             return code
@@ -320,6 +332,11 @@ def main(argv=None, store=None):
         return 1
     except KeysError as e:
         warn(str(e))
+        return 1
+    except BrokenPipeError:
+        raise
+    except OSError as e:  # a full disk, a folder that can't be written
+        warn("%s: %s" % (e.filename, e.strerror) if e.filename else str(e.strerror or e))
         return 1
     except KeyboardInterrupt:
         print(file=sys.stderr)

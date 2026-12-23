@@ -5,7 +5,8 @@ import os
 import sys
 
 from . import dotenv, gitguard, inject, projectfile
-from .model import KeysError, entry, validate_name, validate_var
+from .model import KeysError, display_provider, entry, mask, may_be, quoted, validate_name, validate_var
+from .nudge import may_prompt
 from .ui import say, warn
 
 
@@ -22,23 +23,66 @@ def resolve(store, project, keys=None):
                         "keys run --key NAME -- COMMAND (names: keys vars). For a repo: keys init --key NAME")
     return projectfile.bindings(store, path), path
 
+def _warn_crossed(store, bindings):
+    """A .keys file may be someone else's: say so when it puts one provider's
+    key where programs look for another's."""
+    from .cmd_import import provider_for_known
+    providers = {a["name"]: display_provider(a.get("provider", "")) for a in store.list()}
+    for b in bindings:
+        meant = provider_for_known(b.var)
+        if meant and providers.get(b.name) and providers[b.name] != meant:
+            warn("%s gets %s, a key from %s, though %s is where programs look for one from %s"
+                 % (b.var, b.name, providers[b.name], b.var, meant))
+
+
 def cmd_run(store, args):
     bindings, keys_file = resolve(store, args.project, args.key)
     if args.dry_run:
         if keys_file:
             say("From %s:" % os.path.relpath(keys_file))
+            _warn_crossed(store, bindings)
         for line in inject.describe(bindings):
             say(line)
         say("-> %s" % " ".join(args.command) if args.command else "(no command given)")
         inject.warn_argv(bindings, args.command, warn)
         return
     if not args.quiet:
+        if keys_file:
+            _warn_crossed(store, bindings)
         inject.warn_expiry(bindings, warn)
         inject.warn_argv(bindings, args.command, warn)
     inject.run(store, bindings, args.command, args.quiet, warn)
 
+def _is_saved(store, value):
+    """Whether some key has this value. Only those with its hint are read."""
+    for attrs in store.list():
+        if value is not None and may_be(attrs.get("hint"), value) and store.secret(attrs["name"]) == value:
+            return True
+    return False
+
+
+def _may_lose(store, text, variables, args, doing):
+    """Ask before a value goes that may be nowhere else. Whether to go on."""
+    lost = [(v, x) for v, x in dotenv.unknown(text, variables) if not _is_saved(store, x)]
+    if not lost or args.replace:
+        return True
+    what = ", ".join("%s (%s)" % (v, mask(x) if x else "can't be read for sure") for v, x in lost)
+    if not may_prompt():
+        raise KeysError("%s in the file isn't a key you've saved, so nothing was changed. To save it first: "
+                        "keys import. If it's an old one: add --replace" % what)
+    if input("%s isn't a key you've saved. %s anyway? [y/N] " % (what, doing)).strip().lower() in ("y", "yes"):
+        return True
+    say("Nothing changed.")
+    return False
+
+
 def cmd_env(store, args):
-    bindings, keys_file = resolve(store, args.project, args.key)
+    if args.remove and not args.project and not args.key and projectfile.find():
+        # Only the variables count: the keys may be renamed or gone.
+        keys_file = projectfile.find()
+        bindings = [inject.Binding(v, n) for v, n in projectfile.load(keys_file)]
+    else:
+        bindings, keys_file = resolve(store, args.project, args.key)
     # With a .keys file, the .env goes beside it (the project root), not in
     # whatever subfolder you happen to be in.
     path = args.output or os.path.join(os.path.dirname(keys_file) if keys_file else ".", ".env")
@@ -48,9 +92,14 @@ def cmd_env(store, args):
     shown = os.path.relpath(path)
     variables = [b.var for b in bindings]
 
+    if not args.dry_run:
+        dotenv.refuse_link(path)
     if args.remove:
-        text = dotenv.read(path)
-        new, removed = dotenv.remove(text or "", set(variables))
+        text = dotenv.read(path) or ""
+        dotenv.refuse_unclear(text, variables)
+        if not _may_lose(store, text, set(variables), args, "Remove it"):
+            return 1
+        new, removed = dotenv.remove(text, set(variables))
         if not removed:
             say("Nothing to remove: %s has none of %s" % (shown, ", ".join(variables)))
             return
@@ -73,6 +122,9 @@ def cmd_env(store, args):
     inject.warn_expiry(bindings, warn)
     values = inject.secrets(store, bindings)
     text = dotenv.read(path) or ""
+    dotenv.refuse_unclear(text, variables)
+    if not _may_lose(store, text, set(variables), args, "Replace it"):
+        return 1
     new, updated, added = dotenv.merge(text, values, "# Added by keys (%s)" % source)
     try:
         loose = dotenv.write_private(path, new)
@@ -163,7 +215,9 @@ def add_to_keys_file(path, pairs, hint="edit it, or bind another variable"):
         if projectfile.reserved_var(var):
             raise KeysError("%s can't go in %s: the system or an interpreter reads it" % (var, shown))
     if not os.path.exists(path):
-        write_keys_file(path, projectfile.HEADER + "\n" + "".join("%s=%s\n" % p for p in pairs))
+        text = projectfile.HEADER + "\n" + "".join("%s=%s\n" % p for p in pairs)
+        projectfile.parse(text, path)  # what can't be read back isn't written
+        write_keys_file(path, text)
         return list(pairs)
     current = dict(projectfile.load(path))
     clashes = [(v, n) for v, n in pairs if v in current and current[v] != n]
@@ -176,7 +230,9 @@ def add_to_keys_file(path, pairs, hint="edit it, or bind another variable"):
             text = f.read()
         if text and not text.endswith("\n"):
             text += "\n"
-        write_keys_file(path, text + "".join("%s=%s\n" % p for p in new))
+        text += "".join("%s=%s\n" % p for p in new)
+        projectfile.parse(text, path)
+        write_keys_file(path, text)
     return new
 
 
@@ -188,6 +244,8 @@ def write_keys_file(path, text):
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
     except FileNotFoundError:
         raise KeysError("no such directory: %s" % os.path.dirname(os.path.relpath(path)))
+    except OSError as e:
+        raise KeysError("can't write %s: %s" % (os.path.relpath(path), e.strerror)) from None
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text)
@@ -208,7 +266,7 @@ def key_bindings(store, specs, entries=None):
         name, _, var = spec.partition("=")
         validate_name(name)
         if name not in entries:
-            raise KeysError("no key named %r (see keys list)" % name)
+            raise KeysError("no key named %s (see keys list)" % quoted(name))
         e = entries[name]
         var = validate_var(var) if var else e["var"]
         bindings.append(inject.Binding(var, name, e["hint"], e["expiry"], e["expires"]))
@@ -263,7 +321,9 @@ def cmd_init(store, args):
 
     if guessed:
         say("Using project %r, named like this folder" % guessed)
-    write_keys_file(path, projectfile.render(bindings))
+    text = projectfile.render(bindings)
+    projectfile.parse(text, path)
+    write_keys_file(path, text)
     say("Wrote %s with %s" % (shown, ", ".join("%s=%s" % (b.var, b.name) for b in bindings)))
     if in_repo:
         say("  It names keys, never secrets: commit it. Then: keys run -- COMMAND, or keys env")

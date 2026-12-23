@@ -11,16 +11,59 @@ All notable changes to `keys`. The format follows
 - **`keys encrypt --vault`**: your keys in one encrypted file of keys' own,
   without GNOME Keyring. New, and not reviewed by anyone outside yet, so it's
   a choice, not the default; `--keep` leaves the originals where they are.
-  While locked, not even the names of your keys can be read. It comes with a
+  While locked, not even the names of your keys can be read in it. It comes with a
   recovery code, `keys password` and `keys repair`, and `keys encrypt --gnome`
   brings your keys back to GNOME Keyring.
 - **`keys lock`**, and a lock in the panel (Ctrl+L): lock your keys again
   without logging out. `keys lock --with-screen on` does it with your screen.
 - **The vault locks by itself** once no key was used for 4 hours. Pick another
   time with `keys lock --after 30m` (or `2d`, or `never`).
+- **A way on when a password is forgotten**: `keys password --start-over` sets
+  aside a vault or an encrypted keyring nobody can open. Before, `keys` was
+  stuck.
+- **`keys import` takes a vault too**: a backup, or another computer's.
+- **Reminders that found the keyring locked come once you unlock it.** Before,
+  they were lost.
+
+### Changed
+
+- **`keys env` asks before replacing or removing a key you haven't saved**, and
+  leaves a symlinked `.env` alone. In a script: `--replace`.
+- `keys run` says which key goes in each variable, and warns when a repo's
+  `.keys` puts one provider's key where another's belongs.
+- Agents can't run `keys encrypt` or open the password window with `keys unlock`.
+- **If you use a vault, run `keys encrypt --gnome` before going back to an older
+  version**: v3.8.0 doesn't know about vaults, and would show no keys.
+
+### Fixed
+
+- **`keys import --move` could delete a key it hadn't saved**, when a variable
+  was in the file twice, and undo changes made to the file while it asked.
+- **`keys add --force` could keep the old key** though it said "Replaced", in
+  GNOME Keyring, after an earlier one was interrupted.
+- **Enter in the panel could copy another key** than the one highlighted, when
+  the list changed at that moment.
+- Unplugging the monitor that shows the password window left it open, unseen.
+- Values over several lines in a `.env` were cut by `keys env`.
+- `.keys` files are read back before they're written: `xai-2` was refused.
+- `keys scan` skipped a shell history over 1 MB without saying so.
+- A key replaced while `keys check` ran got the old one's result.
+- A `keys` that hangs no longer freezes the panel.
+- Outside Omarchy, GNOME Keyring sometimes takes the new password and makes
+  nothing. `keys encrypt` called that "Cancelled"; it now says to run it again.
 
 ### Security
 
+- **`keys scan` and `keys env` could run a command hidden in a repo you cloned
+  or downloaded**, through that repo's git settings. Update if you use either on
+  code that isn't yours.
+- **A key typed or pasted where a name goes** is no longer saved as a name or
+  shown in an error.
+- Variables that would send or print a key (`https_proxy`, `CC`, `*_BASE_URL`...)
+  can't hold one. A `.keys` that uses one is refused until you rename it.
+- Masks show a prefix only if it's a provider's.
+- `keys check` refuses keys that are clearly another service's for providers
+  whose keys have no prefix, and ignores `SSLKEYLOGFILE` and `SSL_CERT_FILE`.
 - **New passwords must be hard to guess**: 15 characters or more, and none of the
   most obvious kinds, like common words, repeats or keys in a row. The password window shows it as you
   type. For the vault and for `keys encrypt`; passwords you already have still

@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
@@ -25,7 +26,7 @@ Panel {
   moduleName: "keypaa.keys"
   ipcTarget: "keypaa.keys"
   // The panel answers its IPC target itself, to add `add` to the usual
-  // open/close/toggle: `omarchy-shell shell call keypaa.keys add` opens it
+  // open/close/toggle: `omarchy-shell keypaa.keys add` opens it
   // straight on adding the key on the clipboard, for a hotkey of its own.
   manageIpc: false
 
@@ -162,19 +163,20 @@ Panel {
     // it went. It never passes the password.
     function askPassword(mode: string): string {
       if (["unlock", "gnome", "verify", "create", "new"].indexOf(mode) < 0) return "unknown"
-      if (passwordWindow.shown) return passwordWindow.mode === mode ? "ok" : "busy"
+      var other = root.asking()
+      root.watched = other || passwordWindow
+      if (other !== null) return other.mode === mode ? "ok" : "busy"
       root.close()
       root.afterUnlock = ""
       passwordWindow.ask(mode)
       return "ok"
     }
-    function passwordState(): string { return passwordWindow.shown ? "open" : passwordWindow.outcome }
-    function add(): void {
-      if (root.locked) { root.unlock("add"); return }
-      if (!root.opened) root.open()
-      // After onOpenedChanged has reset the panel.
-      Qt.callLater(root.startAdd)
+    function passwordState(): string {
+      return !root.watched ? "cancelled" : root.watched.shown ? "open" : root.watched.outcome
     }
+    function passwordTrouble(): string { return root.watched ? root.watched.trouble : "" }
+    // This reaches the first bar, whichever monitor you're looking at.
+    function add(): void { root.focusedCopy().openAdd() }
   }
 
   function clearSearch() {
@@ -214,6 +216,8 @@ Panel {
   // What to do once the password was typed here: "open" the panel, "add" a
   // key in it, or nothing when a terminal or a notification asked.
   property string afterUnlock: ""
+  // The password window `keys` was told about: its bar's, or this one's.
+  property var watched: null
 
   // The icon, the hotkey (the shell calls open() itself) or `keys`. Locked,
   // there's nothing to show but the question.
@@ -221,11 +225,36 @@ Panel {
     if (locked) unlock("open")
     else controller.show()
   }
+  function openAdd() {
+    if (locked) { unlock("add"); return }
+    if (!opened) open()
+    Qt.callLater(startAdd)  // after onOpenedChanged has reset the panel
+  }
   function press() { opened ? close() : open() }
+
+  // Every monitor's bar has its own copy of this widget. Between them, one
+  // password window at a time.
+  readonly property var passwords: passwordWindow
+  readonly property string monitor: QsWindow.window && QsWindow.window.screen ? QsWindow.window.screen.name : ""
+  function copies() {
+    var all = bar && typeof bar.moduleWidgets === "function" ? bar.moduleWidgets(moduleName) : []
+    return all.length > 0 ? all : [root]
+  }
+  function asking() {
+    var all = copies()
+    for (var i = 0; i < all.length; i++) if (all[i] && all[i].passwords && all[i].passwords.shown) return all[i].passwords
+    return null
+  }
+  function focusedCopy() {
+    var name = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
+    var all = copies()
+    for (var i = 0; i < all.length; i++) if (name !== "" && all[i] && all[i].monitor === name) return all[i]
+    return root
+  }
 
   // Closed first: the panel holds the keyboard, which the password window needs.
   function unlock(then) {
-    if (passwordWindow.shown) return
+    if (asking() !== null) return
     root.close()
     afterUnlock = then
     passwordWindow.ask("unlock")
@@ -257,6 +286,18 @@ Panel {
 
   function lockNow() {
     if (lockable && !locked && !adding && !lockProc.running) lockProc.running = true
+  }
+
+  // Said in the panel; or, once it's closed, where it will be seen.
+  function tell(text) {
+    errorText = text
+    if (!opened) Quickshell.execDetached(["omarchy-notification-send", "-g", "\u{F0306}", text])
+  }
+
+  // Locked since the bar last looked: the password, and back to the panel.
+  function askAgain() {
+    locked = true
+    if (opened) unlock("open")
   }
 
   function readReminders() {
@@ -327,7 +368,25 @@ Panel {
   //      waitForEnd makes `text` hold all of it when the stream finishes.
   //      Exit and end-of-stream arrive in no fixed order, so the list waits
   //      for both before it decides anything.
-  Process {
+  // `keys` answers in a second or so. One that hangs (a stuck keyring) is
+  // stopped, and its end says so, rather than leaving the panel waiting.
+  component Guarded: Process {
+    id: guarded
+    property int seconds: 20
+    property bool stuck: false
+    onRunningChanged: if (running) stuck = false
+    property Timer watchdog: Timer {
+      interval: guarded.seconds * 1000
+      running: guarded.running
+      onTriggered: { guarded.stuck = true; guarded.running = false }
+    }
+    function said(text, code) {
+      return stuck ? "no answer in " + seconds + "s; see keys doctor"
+        : String(text || "").replace(/^keys: /gm, "").trim().slice(0, 200) || "exit " + code
+    }
+  }
+
+  Guarded {
     id: listProc
     command: [root.keysBin, "list", "--json"]
     environment: ({ KEYS_PANEL: "1" })  // it shows the lock: no notification
@@ -366,21 +425,20 @@ Panel {
       root.openedAsUnlocked = false
       if (parsed !== null) passwordWindow.openedElsewhere()
       if (parsed === null) {
-        root.errorText = strings.t("listFailed").arg(String(listErr.text || "exit " + exitCode).trim().slice(0, 160))
+        root.errorText = strings.t("listFailed").arg(said(listErr.text, exitCode))
         return
       }
+      // The list may have moved under the selection: it stays on its key.
+      var keep = root.pendingSelect || (root.selected ? root.selected.name : "")
+      root.pendingSelect = ""
       root.entries = parsed
       root.loaded = true
-      if (root.pendingSelect !== "") {
-        for (var i = 0; i < root.matches.length; i++)
-          if (root.matches[i].name === root.pendingSelect) root.selectedIndex = i
-        root.pendingSelect = ""
-      }
+      root.selectedIndex = Model.indexOfName(root.matches, keep, root.selectedIndex)
     }
   }
 
   // What's on the clipboard, as a would-be key: provider, name, masked hint.
-  Process {
+  Guarded {
     id: sniffProc
     command: [root.keysBin, "_sniff"]
     property bool outDone: false
@@ -409,8 +467,9 @@ Panel {
   }
 
   // `keys add --from-clipboard`: the CLI reads the clipboard, saves, empties it.
-  Process {
+  Guarded {
     id: addProc
+    seconds: 60
     property bool outDone: false
     property bool errDone: false
     property bool exited: false
@@ -434,9 +493,7 @@ Panel {
       reported = true
       var err = String(addErr.text || "").replace(/^keys: /gm, "").trim()
       if (exitCode !== 0) {
-        root.errorText = strings.t("saveFailed").arg(err.slice(0, 200) || "exit " + exitCode)
-        if (!root.opened)
-          Quickshell.execDetached(["omarchy-notification-send", "-g", "\u{F0306}", root.errorText])
+        root.tell(strings.t("saveFailed").arg(said(addErr.text, exitCode)))
         if (/changed since it was checked/.test(err)) {
           // The key on the clipboard changed: check it again.
           root.sniffed = null
@@ -462,7 +519,7 @@ Panel {
     }
   }
 
-  Process {
+  Guarded {
     id: installedProc
     command: [root.keysBin, "_installed"]
     stdout: StdioCollector {
@@ -508,7 +565,7 @@ Panel {
           "-g", "\u{F0306}", strings.t("setupDone"),
           root.plaintext ? strings.t("plaintext") : strings.t("setupDoneBody")]))
       } else {
-        root.errorText = strings.t("setupFailed").arg(Model.setupProblem(setupOut.text) || "exit " + exitCode)
+        root.tell(strings.t("setupFailed").arg(Model.setupProblem(setupOut.text) || "exit " + exitCode))
       }
       installedProc.running = true
       root.readReminders()
@@ -517,17 +574,17 @@ Panel {
 
   // Both make `keys` touch keys-unlocked, so every bar looks again.
   Process { id: screenProc; command: [root.keysBin, "_screen"] }
-  Process {
+  Guarded {
     id: lockProc
     command: [root.keysBin, "lock"]
     stderr: StdioCollector { id: lockErr; waitForEnd: true }
     onExited: function(code) {
       if (code === 0) root.close()
-      else root.errorText = String(lockErr.text || "").trim().replace(/^keys: /, "").slice(0, 160)
+      else root.tell(said(lockErr.text, code))
     }
   }
 
-  Process {
+  Guarded {
     id: remindProc
     command: [root.keysBin, "remind", "status", "--json"]
     stdout: StdioCollector {
@@ -536,8 +593,10 @@ Panel {
     }
   }
 
-  Process {
+  Guarded {
     id: checkProc
+    seconds: 60
+    environment: ({ KEYS_PANEL: "1" })
     property var entry: null
     property bool outDone: false
     property bool exited: false
@@ -547,6 +606,7 @@ Panel {
       waitForEnd: true
       onStreamFinished: { checkProc.outDone = true; checkProc.settle() }
     }
+    stderr: StdioCollector { id: checkErr; waitForEnd: true }
     onExited: function(code) { exited = true; settle() }
 
     function settle() {
@@ -554,22 +614,24 @@ Panel {
       var r = Model.parseCheckResult(checkOut.text)
       root.checkingName = ""
       // ok, invalid and refused show on the row itself; the rest says why here.
+      if (r === null && Model.isLocked(checkErr.text)) { root.askAgain(); return }
       if (r === null) root.notice = strings.t("checkFailed").arg(entry.name)
       else if (r.status === "error" || r.status === "unsupported")
         root.notice = strings.t("checkResult").arg(entry.name).arg(r.detail)
-      root.pendingSelect = entry.name
       root.refresh()
     }
   }
 
-  Process {
+  Guarded {
     id: copyProc
+    environment: ({ KEYS_PANEL: "1" })
     property var entry: null
     stderr: StdioCollector { id: copyErr; waitForEnd: true }
     onExited: function(code) {
       var e = copyProc.entry
       if (code !== 0) {
-        root.errorText = strings.t("copyFailed").arg(e.name).arg(String(copyErr.text || code).trim().slice(0, 160))
+        if (Model.isLocked(copyErr.text)) { root.askAgain(); return }
+        root.tell(strings.t("copyFailed").arg(e.name).arg(said(copyErr.text, code)))
         return
       }
       // Feedback that outlives the panel. Only the name and the masked hint;
@@ -818,6 +880,8 @@ Panel {
               : root.sniffed && !root.sniffed.provider ? strings.t("addProvider") : strings.t("addProjects")
             color: root.dim
             font.pixelSize: Style.font.body
+            elide: Text.ElideRight
+            horizontalAlignment: Text.AlignLeft  // said, so that it mirrors
           }
         }
 
@@ -1028,6 +1092,7 @@ Panel {
           anchors.right: hintText.left
           anchors.rightMargin: Style.space(8)
           text: keyRow.name
+          horizontalAlignment: Text.AlignLeft  // a Latin name too, in a mirrored panel
           font.pixelSize: Style.font.body
           elide: Text.ElideRight
         }

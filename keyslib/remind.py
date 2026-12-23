@@ -11,11 +11,14 @@ State: ~/.config/keys/config.json holds {"reminders": true|false};
 reminder isn't sent twice. Neither holds a secret.
 """
 
+import contextlib
 import datetime as dt
+import fcntl
 import json
 import os
 import shutil
 import subprocess
+import tempfile
 
 WEEK = 7
 STAGES = ("", "week", "today", "expired")
@@ -47,15 +50,14 @@ def _load(path):
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return {}
     return data if isinstance(data, dict) else {}
 
 
 def _save(path, data):
     os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
-    tmp = path + ".tmp"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".")  # 0600
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1, sort_keys=True)
         f.write("\n")
@@ -145,7 +147,43 @@ def notify(title, body, run=None, glyph=GLYPH, seconds=0, command=()):
         return False
 
 
+def catch_up(launcher):
+    """The keys were just unlocked: the timer may have found them locked."""
+    if setting() is not True:
+        return
+    try:
+        subprocess.Popen([launcher, "remind", "now", "--quiet"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        pass
+
+
+@contextlib.contextmanager
+def _alone():
+    """Whether no other `remind now` is at it, so none is sent twice."""
+    try:
+        os.makedirs(os.path.dirname(reminded_path()), mode=0o700, exist_ok=True)
+        fd = os.open(reminded_path() + ".lock", os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+    except OSError:
+        yield True
+        return
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            yield False
+            return
+        yield True
+    finally:
+        os.close(fd)
+
+
 def run_now(entries, today=None, send=notify):
+    with _alone() as alone:
+        return _run_now(entries, today, send) if alone else []
+
+
+def _run_now(entries, today, send):
     """What the timer runs. Returns the reminders sent."""
     if setting() is False:
         return []

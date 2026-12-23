@@ -689,6 +689,75 @@ class MoveTest(integration.Sandbox):
         self.keys("encrypt", "--dry-run")
         self.assert_untouched()
 
+    def test_nobody_can_open_the_vault(self):
+        self.two_keys()
+        self.move()
+        self._cleanups.pop()  # no vault to lock at the end
+        self.assertIn("nothing is lost", self.talk(["password", "--start-over"], code=1))  # still open
+        self.keys("lock")
+        self.assertIn("yourself", self.keys("password", "--start-over", code=1).stderr)
+        self.talk(["password", "--start-over"], ("type: start over", "yes"), code=1)
+        self.assertTrue(os.path.exists(self.vault))
+        self.assertIn("keys import", self.talk(["password", "--start-over"], ("type: start over", "start over")))
+        self.assertIn("No keys yet", self.keys("list").stdout)
+        # Found the password after all.
+        self.keys("add", "main", "--provider", "OpenRouter", stdin=FAKE_2 + "\n")
+        old = self.vault + ".old-1"
+        self.assertIn("yourself", self.keys("import", old, code=1).stderr)
+        self.talk(["import", old], ("hidden): ", "wrong one"), code=1)
+        self.assertIn("another main", self.talk(["import", old, "--yes"], ("hidden): ", PASSWORD), ("anyway?", "y")))
+        self.sees("main", FAKE_2)
+        self.sees("main-2", FAKE)
+
+    def test_nobody_can_open_gnomes(self):
+        self.two_keys()
+        self.keys("_create", stdin=PASSWORD)
+        self.keys("encrypt", "--yes")
+        self.assertIn("nothing is lost", self.talk(["password", "--start-over"], code=1))
+        self.start("API_5fkeys")
+        self.talk(["password", "--start-over"], ("type: start over", "start over"))
+        self.assertIn("No keys yet", self.keys("list").stdout)
+        self.assertTrue(os.path.exists(os.path.join(os.path.dirname(self.vault), "forgotten-1.keyring")))
+        self.keys("_create", stdin="another password entirely")
+        self.keys("add", "main", "--provider", "OpenRouter", stdin=FAKE + "\n")
+        self.sees("main", FAKE)
+
+    def test_the_emptied_keyring_goes(self):
+        self.two_keys()
+        self.keys("_create", stdin=PASSWORD)
+        self.keys("encrypt", "--yes")
+        self.move()
+        self.python("assert not KeyringStore(prompt=False).has_encrypted()")
+
+    def test_a_copy_put_back_after_the_password_changed(self):
+        self.two_keys()
+        self.move()
+        shutil.copy(self.vault, self.home + "/copy")
+        self.python("from keyslib import vault, session\np = vault.default_path()\nv = vault.Vault(p, session.load(p))\n"
+                    "v.set_password('a new one, much longer', '1' * 26, ops=1, mem=8192)\nsession.save(p, v.key)")
+        shutil.copy(self.home + "/copy", self.vault)
+        self.assertIn("Done", self.talk(["repair"], ("hidden): ", "a new one, much longer"), ("Go back to it?", "y")))
+        self.assertEqual(len(json.loads(self.keys("list", "--json").stdout)), 2)
+
+    def test_two_by_one_name(self):
+        """An add --force that was cut short: the newest counts, and the next one tidies up."""
+        self.two_keys()
+        time.sleep(1.1)
+        self.python("KeyringStore()._store({'name': 'main', 'provider': 'OpenRouter', 'hint': 'new'}, %r)" % FAKE_2)
+        self.sees("main", FAKE_2)
+        self.keys("add", "main", "--force", stdin=FAKE + "\n")
+        self.sees("main", FAKE)
+        self.python("assert len(KeyringStore()._items('main')) == 1")
+
+    def test_agents_dont_unlock_or_move(self):
+        self.two_keys()
+        self.keys("_create", stdin=PASSWORD)
+        self.keys("encrypt", "--yes")
+        self.start("API_5fkeys")
+        self.env["CLAUDECODE"] = "1"
+        self.assertIn("locked", self.talk(["unlock"], code=1))
+        self.assertIn("yourself", self.talk(["encrypt", "--vault"], code=1))
+
     def test_gnomes_password_while_there_is_a_vault(self):
         """The window's `_unlock gnome` isn't about the vault."""
         other = "for gnome's own keyring"

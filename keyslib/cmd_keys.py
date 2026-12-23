@@ -7,7 +7,7 @@ import os
 import sys
 
 from . import atrest, clipboard, detect, sysclip
-from .model import (KeysError, case_twin, display_provider, entry, format_projects, mask, parse_projects, validate_date, validate_name,
+from .model import (KeysError, case_twin, no_key, quoted, validate_new_name, display_provider, entry, format_projects, mask, parse_projects, validate_date, validate_name,
                     validate_provider, validate_var)
 from .ui import say, warn
 
@@ -20,6 +20,8 @@ def read_secret():
         secret = getpass.getpass("Secret (input hidden): ")
     else:
         secret = sys.stdin.readline()
+        if secret.strip() and sys.stdin.read(4096).strip():
+            raise KeysError("more than one line came in, and a key is one line; nothing was saved")
     secret = secret.strip()
     if not secret:
         raise KeysError("empty secret")
@@ -30,7 +32,8 @@ def read_secret():
 def cmd_add(store, args):
     taken = {a.get("name") for a in store.list()}
     if args.name:
-        validate_name(args.name)
+        if args.name not in taken:
+            validate_new_name(args.name)
         if args.name in taken and not args.force:
             raise KeysError("a key named %r already exists (use --force to replace it)" % args.name)
         twin = None if args.name in taken else case_twin(args.name, taken)
@@ -91,10 +94,15 @@ def cmd_add(store, args):
         say("  Projects: %s" % ", ".join(projects))
     if not args.name:
         say("  Rename it with: keys edit %s --rename NEW_NAME" % name)
+    if old:
+        say("  A .env that keys env wrote still has the old key: there, keys env --replace")
     if old and old.get("expires") and not expires:
         say("  The old key's expiry (%s) was cleared; if this one expires: keys edit %s --expires YYYY-MM-DD"
             % (old["expires"], name))
 
+    if not args.from_clipboard and sys.stdin.isatty() and sysclip.in_history(secret):
+        warn("Omarchy's clipboard history has this key from when you copied it. Open the history (Super+Ctrl+V), "
+             "select it and press Delete. Next time, keys add -c does that for you.")
     if args.from_clipboard:
         removed, clip = sysclip.scrub(secret)
         if removed:
@@ -111,8 +119,8 @@ def forget_check(name, rename=None):
     from . import check
     try:
         check.forget(name, rename=rename)
-    except OSError:
-        pass
+    except OSError as e:
+        warn("couldn't update the last check of %s (%s): keys check says how it is now" % (name, e.strerror))
 
 def ask_provider():
     if not sys.stdin.isatty():
@@ -148,7 +156,7 @@ def cmd_list(store, args):
         return
     if not entries:
         if args.project:
-            say("No keys in project %r. Tag one with: keys edit NAME --add-project %s" % (args.project, args.project))
+            say("No keys in project %s. Tag one with: keys edit NAME --add-project PROJECT" % quoted(args.project))
         else:
             say("No keys yet. Copy one from your provider, then: keys add -c")
         return
@@ -168,7 +176,7 @@ def cmd_rm(store, args):
     name = validate_name(args.name)
     attrs = store.get(name)
     if not attrs:
-        raise KeysError("no key named %r" % name)
+        raise no_key(name)
     if not args.yes:
         if not sys.stdin.isatty():
             raise KeysError("refusing to remove without --yes when not interactive")
@@ -179,6 +187,7 @@ def cmd_rm(store, args):
     store.remove(name)
     forget_check(name)
     say("Removed %s" % name)
+    say("  It still works at its provider until you delete it there. Repos whose .keys names it need another.")
 
 def cmd_copy(store, args):
     name = validate_name(args.name)
@@ -192,12 +201,12 @@ def cmd_edit(store, args):
     name = validate_name(args.name)
     attrs = store.get(name)
     if not attrs:
-        raise KeysError("no key named %r" % name)
+        raise no_key(name)
     new = dict(attrs)
     changes = []
 
     if args.rename:
-        validate_name(args.rename)
+        validate_new_name(args.rename)
         if args.rename != name and store.get(args.rename):
             raise KeysError("a key named %r already exists" % args.rename)
         twin = case_twin(args.rename, {a.get("name") for a in store.list()} - {name})
@@ -235,10 +244,16 @@ def cmd_edit(store, args):
 
     if not changes:
         raise KeysError("nothing to change; see keys edit --help")
+    if store.get(name) != attrs:
+        raise KeysError("%s changed meanwhile; nothing was changed here. Try again" % name)
     store.update(name, new)
+    if new.get("provider") != attrs.get("provider"):
+        forget_check(name)  # it was asked of another provider
     if new["name"] != name:
         forget_check(name, rename=new["name"])
     say("Updated %s: %s" % (name, "; ".join(changes)))
+    if new["name"] != name:
+        say("  Repos whose .keys says %s need the new name there" % name)
 
 def sniff():
     """For the panel: what's on the clipboard, as a would-be key. No secret out.

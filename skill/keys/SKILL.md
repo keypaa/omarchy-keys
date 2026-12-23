@@ -89,7 +89,9 @@ keys vars --json
 - `vars[]`: `var` (the environment variable), `key` (the key's name),
   `provider`, `projects`, `expiry` (`""`, `ok`, `soon` or `expired`), and a
   masked `hint` like `sk-…a3f2`.
-- `missing[]`: variables the repo's `.keys` names but the keyring lacks.
+- `missing[]`: variables the repo's `.keys` names but the keyring lacks. The key
+  may have been renamed: look in `keys list --json` first. If it's really
+  missing, ask the user to copy one and run `keys add -c NAME`.
 
 **2. Wire the repo, if it has no `.keys` yet**, choosing keys from step 1:
 
@@ -172,15 +174,17 @@ don't "fix" the command, and don't treat the run as broken:
 
 | Exit | Output | Means |
 |---|---|---|
-| `0` | `"findings": []` | No key in plain text |
+| `0` | `"findings": []` | No key found. Also look at `unread` |
 | `1` | JSON with `findings` | Keys found: report them |
-| `1` | No JSON, a `keys: …` line on stderr | A real error (a path that doesn't exist): fix the arguments |
+| `1` | No JSON, a `keys: …` line on stderr | A real error: read it. A path that doesn't exist is yours to fix; a locked keyring is the user's |
 
 With `--json` you get
-`{"files", "looked", "stopped", "history", "findings": [{"path", "line", "name", "provider", "hint", "kind", "tracked"}]}`.
+`{"files", "looked", "stopped", "unread", "history", "findings": [{"path", "line", "name", "provider", "hint", "kind", "tracked"}]}`.
 `name` is the saved key's name, or `null` for a key the user hasn't saved.
 `kind: "keyring"` is the keyring's own file, stored unencrypted: point the
 user to `keys doctor`, and never suggest removing lines from that file.
+`unread` lists files it didn't search (too large, or not readable), such as a
+big `.env`: tell the user, don't call those clean.
 `stopped: true` means it gave up after 100,000 files: scan a narrower path.
 
 Then **report, don't fix.** Give the user each file, line and masked hint,
@@ -217,8 +221,8 @@ which only the user can do). Ask the user, and let them run it.
 | `keys list [--json] [--project P]` | Every key, masked | No |
 | `keys init [PROJECT] [--key NAME[=VAR]]…` | Write or extend `.keys` | No |
 | `keys run [PROJECT] [--key NAME[=VAR]]… [--dry-run] -- CMD…` | Run CMD with the keys set | Yes, into CMD only |
-| `keys env [PROJECT] [--add-gitignore]` | Write `.env` (0600). Ask the user first | Yes, into the file |
+| `keys env [PROJECT] [--add-gitignore]` | Write `.env` (0600). Ask the user first; if it stops at a value they haven't saved, tell them, don't pass `--replace` | Yes, into the file |
 | `keys check [NAME] [--json]` | Ask the key's own provider whether it works (network; only when in doubt) | Yes, sent only to that provider |
-| `keys doctor [--json]` | Check the user's setup; each problem with its fix | No |
+| `keys doctor [--json]` | Check the user's setup; each problem with its fix | Never shown; a vault's are opened to check them |
 | `keys scan [PATH…] [--no-history] [--json]` | Find keys in plain text; **exit 1 = found**, not failed | Yes, compared in memory; prints masked hints only |
 | `keys add`, `keys import`, `keys encrypt`, `keys unlock`, `keys lock`, `keys password`, `keys repair`, `keys copy`, `keys rm`, `keys edit`, `keys remind` | The user's commands, for managing keys | Don't run them for the user |

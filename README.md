@@ -122,14 +122,15 @@ expired keys), the
 clipboard tools, the parts of Omarchy keys relies on (the shell's IPC socket
 and the clipboard manager's methods it calls to clean the history), the
 install, the panel, the agent skill, the reminder timer, and the current
-repo's `.keys`. Each problem comes with its fix. It reads no secret and
-changes nothing; `--json` for scripts, and it exits 1 when something is
+repo's `.keys`. Each problem comes with its fix. It shows no secret and
+changes nothing (with a vault, it opens each one to see that none is damaged); `--json` for scripts, and it exits 1 when something is
 broken.
 
 To uninstall, `install.sh --uninstall` (from the checkout) removes the links
 and the reminder timer; then, if you added it with `omarchy plugin add`,
 `omarchy plugin remove keypaa.keys` removes the checkout itself. Your keys stay
-in the keyring: `keys rm NAME` first if you want them gone.
+in the keyring: `keys rm NAME` first if you want them gone. **If they're in a
+vault, run `keys encrypt --gnome` first**: no other app opens one.
 
 ## Quick reference
 
@@ -141,11 +142,12 @@ in the keyring: `keys rm NAME` first if you want them gone.
 | `keys edit NAME [--rename N] [--provider P] [--project P,Q] [--add-project P] [--remove-project P] [--var V\|auto] [--expires DATE\|--no-expiry]` | Change metadata; the secret isn't touched | No |
 | `keys rm NAME [-y]` | Remove a key | No |
 | `keys run [PROJECT] [--key NAME[=VAR]]… [--dry-run] [-q] -- CMD…` | Run CMD with keys in its environment | Yes, into CMD only |
-| `keys env [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--remove] [--add-gitignore] [--force] [--dry-run]` | Merge keys into a `.env` (`0600`) | Yes, into the file |
+| `keys env [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--remove] [--add-gitignore] [--force] [--replace] [--dry-run]` | Merge keys into a `.env` (`0600`) | Yes, into the file |
 | `keys init [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--force]` | Write or extend the repo's `.keys` | No |
 | `keys scan [PATH…] [--no-history] [--json]` | Find keys left in plain text on disk; exits 1 if any | Yes, compared in memory |
 | `keys encrypt [-y] [--dry-run]` | Move your keys into an encrypted keyring of their own | Yes, from one keyring to the other |
 | `keys encrypt --vault [--keep] [-y] [--dry-run]` | Move them into one encrypted file instead, without GNOME Keyring ([new](#a-vault-instead-of-gnome-keyring)) | Yes, from the keyring to the file |
+| `keys password --start-over [gnome]` | Set aside a vault, or the encrypted keyring, that nobody can open any more | No |
 | `keys encrypt --gnome [-y] [--dry-run]` | Bring them back from the vault into GNOME Keyring; the vault is kept, unused | Yes, from the file to the keyring |
 | `keys unlock` | Type the keyring's password, in Omarchy's style of window | No |
 | `keys lock [--with-screen on\|off] [--after TIME]` | Lock your keys now, whenever your screen locks, or (the vault) after a time without use | No |
@@ -296,6 +298,10 @@ keys env inkling --remove         # take the project's variables back out
 
 The rest of an existing `.env` is left alone (other variables, comments,
 order, `export` prefixes). The file is written atomically and always `0600`.
+A key already in the file that you haven't saved isn't overwritten or removed
+without asking (`--replace` says yes), and a `.env` that is a symlink is left
+alone.
+
 If git would commit it, `keys env` refuses: `--add-gitignore` ignores it
 first, and `--force` writes anyway. A `.env` git already tracks is refused
 even with `--add-gitignore`, since ignoring it wouldn't untrack it.
@@ -359,8 +365,8 @@ keys scan --json           # for scripts; exits 1 when it finds any
     Fix: keys import --move api/.env
 ```
 
-It looks for two things: each saved key's exact secret (decrypted and
-compared in memory, never written anywhere), and keys you haven't saved,
+It looks for two things: each saved key's exact secret, from 8 characters
+(decrypted and compared in memory, never written anywhere), and keys you haven't saved,
 recognised by their provider's whole format, not just the prefix (OpenRouter,
 Anthropic, OpenAI, Hugging Face, Groq, xAI, Gemini, Replicate, Perplexity,
 Tavily, GitHub, Fireworks, NVIDIA, Cerebras, Firecrawl). Placeholders from
@@ -368,7 +374,8 @@ documentation (`sk-or-v1-xxxx…`, `your-key-here`) don't count. Each finding is
 the file, the line, the key's name or provider, and its masked hint, never
 the text around it, and each file gets its fix: `keys import --move` for a
 `.env`, `keys env --remove` for one `keys env` wrote, rotating a key that git
-tracks or your shell history kept.
+tracks or your shell history kept. Files over 1 MB are skipped; if one is a
+`.env`, a keyring or a very large history, the scan says so.
 
 A scan that covers your home folder also reads the keyring files. If your
 keyring isn't encrypted, every saved key shows up there. Don't take them out
@@ -467,8 +474,10 @@ Sending a key somewhere is exactly what `keys` otherwise never does, so
   reported as "no key check", and their keys are never read.
 - **Only to its own provider.** The key must carry its provider's prefix
   (`sk-or-` for OpenRouter, `fc-` for Firecrawl, …), and must not carry
-  another provider's. A key filed under the wrong provider is refused, not
-  sent.
+  another provider's. One filed under the wrong provider is then refused, not
+  sent. Keys that look alike can't be told apart: Mistral, Together, Cohere and
+  ElevenLabs keys have no prefix `keys` can require, and DeepSeek's `sk-` is
+  also that of old OpenAI keys. For those, the provider you gave is trusted.
 - **One host, TLS, no detours.** The request goes straight to that host over
   HTTPS with certificate and hostname checks, ignores proxy variables, and
   never follows a redirect (which would carry the key's header elsewhere).
@@ -571,11 +580,13 @@ just without its credits.
 
 | What | Where | Secret? |
 |---|---|---|
-| Keys | GNOME Keyring (its “API keys” keyring after `keys encrypt`, the default one before), one item per key, schema `dev.keypaa.keys`; Seahorse shows them as "API key: NAME (Provider)" | The item's secret; its attributes are metadata only |
+| Keys | GNOME Keyring (its “API keys” keyring after `keys encrypt`, the default one before), one item per key, schema `dev.keypaa.keys`; Seahorse (`sudo pacman -S seahorse`) shows them as "API key: NAME (Provider)" | The item's secret; its attributes are metadata only |
 | Keys, after `keys encrypt --vault` | `~/.local/share/keys/vault`, and its last version, `vault.bak`, beside it | Yes, encrypted |
 | The vault's key while it's unlocked | half in the kernel's keyring, half in `$XDG_RUNTIME_DIR/keys-vault-…`, gone when your last session ends | Yes, in halves |
 | Last check results | `~/.local/state/keys/checks.json` | No: names, statuses, dates |
 | Reminders already sent | `~/.local/state/keys/reminded.json` | No |
+| Vaults and keyrings set aside | `vault.old-1`, `vault.damaged-1`, `forgotten-1.keyring`…, beside the vault | Yes, encrypted |
+| That a key is being saved | `$XDG_RUNTIME_DIR/keys-saving`, an empty file gone at logout | No |
 | That a move is running | `$XDG_RUNTIME_DIR/keys-moving`, an empty file gone at logout | No |
 | Whether you've been asked to unlock, and have | `$XDG_RUNTIME_DIR/keys-asked`, `keys-unlocked`, empty files gone at logout | No |
 | Reminders on or off, when to lock | `~/.config/keys/config.json` | No |
@@ -646,11 +657,13 @@ an empty list. Type the password from:
 - **the bar**: click the lock, or use the panel's hotkey;
 - **a terminal**: `keys unlock`, or just use a key and it asks.
 
-A script or an agent that needs a key can't open the password window. It gets
-an error telling it to wait, and you get a notification: click it to type the
+A script, or an agent `keys` recognises (Claude Code, Codex, Cursor, Gemini CLI,
+OpenCode, Pi), that needs a key can't open the password window. It gets an error telling it to wait, and you get a notification: click it to type the
 password. It stays for 30 seconds, and retrying never piles up more. If
 you weren't expecting it, ignore it: nothing was given. Expiry
-reminders and the bar mark wait until you've unlocked it.
+reminders and the bar mark wait until you've unlocked it. A script that runs
+`keys unlock` itself, or an agent `keys` doesn't recognise, can open it; the window still
+only takes a password from the keyboard.
 
 To lock your keys again, press the lock in the panel (or Ctrl+L there), or run
 `keys lock`. `keys lock --with-screen on` locks them whenever your screen does.
@@ -667,10 +680,13 @@ keys encrypt --vault             # move, or finish the move
 keys encrypt --gnome             # changed your mind: back to GNOME Keyring
 ```
 
-- **You get a recovery code** to write down, then choose a password. Either one
-  opens the vault; without both, nobody can.
+- **You get a recovery code** to write down, then choose a password. Without
+  both, nobody can open the vault. Forgot the password? `keys password --forgot`
+  takes the code and lets you choose a new one.
 - **Nothing in it can be read while it's locked**, names and projects included.
   What shows is how many keys there are, and roughly how long each one is.
+  (`keys check` and the reminders keep names and dates outside it, in
+  `~/.local/state/keys`.)
 - **It locks by itself** once no key was used for 4 hours, the computer's sleep
   included. `keys lock --after 30m` (or `2d`, or `never`) changes that. Listing
   your keys doesn't count as using one.
@@ -684,13 +700,37 @@ keys encrypt --gnome             # changed your mind: back to GNOME Keyring
   Keyring's encrypted keyring, changes made since included, and reads each one
   back before it stops using the vault. That file stays beside, encrypted, as
   `vault.old-1` (and `vault.old-1.bak`), until you delete it.
-- **To back it up**, copy the file. It's encrypted already.
 - **If the file is damaged**, `keys` says so. `keys repair` goes back to the
   last version, or saves what can still be read.
 
 It uses [libsodium](https://doc.libsodium.org/): Argon2id for the password,
 XChaCha20-Poly1305 for the rest. The design, and what it doesn't protect from:
 [docs/vault-plan.md](docs/vault-plan.md).
+
+### Back up, restore, change computers
+
+| Your keys are in | Back up | On the other computer |
+|---|---|---|
+| a vault | copy `~/.local/share/keys/vault`; it's encrypted | `keys import path/to/that/vault`, and type its password or recovery code |
+| the “API keys” keyring | copy `~/.local/share/keyrings/API_keys.keyring`; it's encrypted | put it in the same folder, then log out and in. Only if there is no `API_keys.keyring` there yet: it would replace those keys |
+| the desktop's default keyring | don't: on Omarchy it's plain text. `keys encrypt` first | |
+
+`keys import` of a vault only adds. A key you already have isn't added twice,
+and one with the same name but another value comes in as `name-2`. It also
+brings back keys from `vault.old-1`, or from the vault of another computer.
+`vault` needs `libsodium` and `keyutils`, which Omarchy has.
+
+### Forgotten passwords
+
+| Forgotten | What to do |
+|---|---|
+| The vault's password | `keys password --forgot`, with the recovery code |
+| That and the recovery code | `keys encrypt --gnome` if it's still unlocked right now. Else `keys password --start-over` |
+| The “API keys” keyring's password | `keys encrypt --vault` if it's still unlocked right now. Else `keys password --start-over gnome` |
+
+Starting over loses the keys, as nobody can open them: make new ones at the
+providers. The file is only set aside, still encrypted, in case you find the
+password.
 
 ## Security model
 
@@ -749,11 +789,13 @@ The Python tests use an in-memory keyring, a fake network and a throwaway
 state folder, and never touch your keys, the network or your settings. One
 file, `tests/test_keyring_integration.py`, starts a real
 `gnome-keyring-daemon` with fake keys, on a private D-Bus and home, with and
-without a password. CI runs them all on every push. [AGENTS.md](AGENTS.md) has the layout and the rules
+without a password; the vault's and the password window's tests use one too.
+CI runs them on every push, but for those that need Omarchy itself (the
+password window, on an invisible desktop). [AGENTS.md](AGENTS.md) has the layout and the rules
 a change must keep.
 
-`tests/test_leaks.py` saves a canary secret, runs every command (error paths
-included), records every process they start, and fails if any 8-character
+`tests/test_leaks.py` saves a canary secret, runs the commands (error paths
+included; the vault's have the same check in their own tests), records every process they start, and fails if any 8-character
 piece of the secret appears in output, in a process's argv, or in a file
 other than the `.env` it was asked to write.
 

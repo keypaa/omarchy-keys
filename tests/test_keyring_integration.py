@@ -213,7 +213,7 @@ class Sandbox(unittest.TestCase):
     def password_window(self, *answers):
         """The desktop's window, giving `answers`. Yields what it was asked,
         filled in once it's closed."""
-        window = subprocess.Popen([sys.executable, "-c", PASSWORD_WINDOW, *answers], env=self.env,
+        window = subprocess.Popen([sys.executable, "-c", PASSWORD_WINDOW, *answers, *(a for a in answers[-1:] if a != "-")], env=self.env,
                                   stdout=subprocess.PIPE, text=True)
         asked = []
         try:
@@ -246,8 +246,11 @@ class Sandbox(unittest.TestCase):
     # -- keys
 
     def keys(self, *argv, stdin="", code=0):
-        r = subprocess.run([sys.executable, str(ROOT / "bin" / "keys"), *argv], env=self.env, cwd=self.home,
-                           input=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=30)
+        for _ in range(2):
+            r = subprocess.run([sys.executable, str(ROOT / "bin" / "keys"), *argv], env=self.env, cwd=self.home,
+                               input=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=30)
+            if code or "If you did choose a password, run this again" not in r.stderr:
+                break  # GNOME Keyring's own slip, about once in 250: do as it says
         self.assertEqual(r.returncode, code, (argv, r.stdout.replace(FAKE, "<key>"), r.stderr.replace(FAKE, "<key>")))
         self.assertNotIn("Traceback", r.stderr)
         for secret in (FAKE, FAKE_2):

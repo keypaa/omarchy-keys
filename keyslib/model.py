@@ -7,6 +7,8 @@ it is unit-tested directly.
 import datetime as dt
 import re
 
+from . import detect
+
 VERSION = "3.8.0"
 
 # The attributes stored on each keyring item. Order matters only for display.
@@ -102,8 +104,28 @@ def mask(secret):
     secret = secret.strip()
     if len(secret) < 16:
         return "••••"
+    # Only a vendor's prefix: in `abcd-efgh-ijkl-mnop`, that part is the key's.
     prefix = re.match(r"^[A-Za-z]{1,4}[-_]", secret)
-    return (prefix.group(0) if prefix else "") + "…" + secret[-4:]
+    known = detect.provider_for(secret) or re.match(r"^(?:[srp]k[-_]|gh[ousr]_)", secret)
+    return (prefix.group(0) if prefix and known else "") + "…" + secret[-4:]
+
+
+def may_be(hint, secret):
+    """Whether `hint` could be this secret's: older versions of keys showed
+    the prefix of more keys, so only the end counts."""
+    return (hint or "")[-4:] == mask(secret)[-4:]
+
+
+def quoted(text):
+    """What was typed, to say it back, unless it's a key in the wrong place:
+    output ends up in terminals, logs and agents."""
+    if detect.looks_like_secret(text or ""):
+        return "(not shown: it looks like a key. If your shell's history has it now, make a new one)"
+    return repr(text)
+
+
+def no_key(name):
+    return KeysError("no key named %s" % quoted(name))
 
 
 def case_twin(name, taken):
@@ -120,13 +142,22 @@ def case_twin(name, taken):
 
 def validate_name(name):
     if not NAME_RE.match(name or ""):
-        raise KeysError("invalid name %r: use letters, digits, '.', '_' or '-' (max 64)" % name)
+        raise KeysError("invalid name %s: use letters, digits, '.', '_' or '-' (max 64)" % quoted(name))
+    return name
+
+
+def validate_new_name(name):
+    if detect.looks_like_secret(validate_name(name)):
+        raise KeysError("that name looks like a key, and names are never hidden. Nothing was saved. If your shell's "
+                        "history has it now, make a new one; then: keys add, and paste it when asked")
     return name
 
 
 def validate_provider(value):
     if not value or not PROVIDER_RE.match(value):
-        raise KeysError("invalid provider %r" % value)
+        raise KeysError("invalid provider %s" % quoted(value))
+    if detect.looks_like_secret(value):
+        raise KeysError("that provider looks like a key, and providers are never hidden; nothing was saved")
     return value
 
 
@@ -139,11 +170,15 @@ RESERVED_VARS = {
     "PAGER", "BROWSER", "MANPAGER", "LESSOPEN", "LESSCLOSE", "LANG", "LANGUAGE", "CLASSPATH",
     "GCONV_PATH", "LOCPATH", "HOSTALIASES", "RESOLV_HOST_CONF", "GLIBC_TUNABLES", "SUDO_ASKPASS",
     "SSH_ASKPASS", "SSH_AUTH_SOCK", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "RUBYOPT",
-    "RUBYLIB", "PERL5OPT", "PERL5LIB", "PERLLIB",
+    "RUBYLIB", "PERL5OPT", "PERL5LIB", "PERLLIB", "CC", "CXX", "CPP", "LD", "AR", "AS", "MAKE",
+    "HISTFILE", "SSLKEYLOGFILE", "KUBECONFIG",
 }
 RESERVED_PREFIXES = ("LD_", "DYLD_", "BASH_", "PYTHON", "NODE_", "NPM_CONFIG_", "GIT_", "LC_",
                      "XDG_", "JAVA_", "_JAVA_", "JDK_", "MALLOC_", "PIP_")
-RESERVED_SUFFIXES = ("_PATH", "_OPTIONS", "_OPTS", "_FLAGS", "_COMMAND")
+# Where a program connects, or what it opens: it would send the key there, or
+# print it in an error.
+RESERVED_SUFFIXES = ("_PATH", "_OPTIONS", "_OPTS", "FLAGS", "_COMMAND", "_PROXY", "_BASE_URL", "_API_URL", "_API_BASE",
+                     "_HOST", "_ENDPOINT", "_BUNDLE", "_FILE", "_DIR", "_WRAPPER")
 
 
 def reserved_var(value):
@@ -155,7 +190,9 @@ def reserved_var(value):
 
 def validate_var(value):
     if not VAR_RE.match(value or ""):
-        raise KeysError("invalid variable name %r: use letters, digits and '_', not starting with a digit" % value)
+        raise KeysError("invalid variable name %s: use letters, digits and '_', not starting with a digit" % quoted(value))
+    if value != value.upper() and detect.looks_like_secret(value):
+        raise KeysError("that variable name looks like a key, and it wouldn't be hidden; nothing was saved")
     if reserved_var(value):
         raise KeysError("%s is read by the system or an interpreter, so a key can't go in it; "
                         "use a name like MYSERVICE_API_KEY" % value)
@@ -184,8 +221,10 @@ def parse_projects(value, strict=True):
             continue
         if not TAG_RE.match(tag):
             if strict:
-                raise KeysError("invalid project %r: use letters, digits, '.', '_' or '-' (max 32)" % tag)
+                raise KeysError("invalid project %s: use letters, digits, '.', '_' or '-' (max 32)" % quoted(tag))
             continue
+        if strict and detect.looks_like_secret(tag):
+            raise KeysError("that project looks like a key, and projects are never hidden; nothing was saved")
         if tag not in tags:
             tags.append(tag)
     return sorted(tags, key=str.lower)

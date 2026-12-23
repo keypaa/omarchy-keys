@@ -25,6 +25,7 @@ Item {
   readonly property bool choosing: mode === "create" || mode === "new"
   // How the last one ended, for whoever asked: "unlocked", "cancelled", "failed".
   property string outcome: ""
+  property string trouble: ""    // failed: what `keys` said
   property string first: ""      // create: what was typed the first time
   property bool confirming: false
   property bool checking: false
@@ -54,6 +55,7 @@ Item {
     if (shown) return
     reset()
     outcome = ""
+    trouble = ""
     mode = what
     Qt.callLater(refocus)
   }
@@ -66,6 +68,7 @@ Item {
   function end(how, error) {
     reset()
     mode = ""
+    trouble = error
     outcome = how
     finished(how === "unlocked", error)
   }
@@ -78,6 +81,11 @@ Item {
     problem = ""
     cancelRevealed = false
     pointerGate.reset()
+    // An answer still to come is about what was typed before.
+    checkProc.secret = ""
+    checkProc.next = null
+    checkProc.ours = false
+    if (checkProc.running) checkProc.running = false
   }
 
   function refocus() { if (shown) input.forceActiveFocus() }
@@ -109,11 +117,8 @@ Item {
     cancelRevealed = false
     input.text = ""
     first = ""
-    checkProc.secret = typed
-    checkProc.forMode = mode
-    checkProc.command = [keysBin].concat(command)
-    checkProc.stdinEnabled = true
-    checkProc.running = true
+    checkProc.next = { command: [keysBin].concat(command), secret: typed }
+    if (!checkProc.running) checkProc.startNext()  // else once the cancelled one is gone
   }
 
   function fail(why) {
@@ -128,7 +133,33 @@ Item {
   Process {
     id: checkProc
     property string secret: ""
-    property string forMode: ""
+    property var next: null
+    property bool ours: false  // started for what's asked now, and not answered
+    function startNext() {
+      if (next === null) return
+      secret = next.secret
+      command = next.command
+      next = null
+      ours = true
+      stdinEnabled = true
+      running = true
+    }
+    onRunningChanged: if (!running) Qt.callLater(ended)
+    function ended() {
+      if (running) return
+      secret = ""
+      if (next !== null) startNext()
+      else if (ours && root.checking) {  // it never started
+        ours = false
+        root.end("failed", "keys: couldn't run " + root.keysBin)
+      }
+    }
+    // Argon2 takes a second or two, even on a slow computer.
+    property Timer watchdog: Timer {
+      interval: 60000
+      running: checkProc.running
+      onTriggered: { checkProc.ours = false; checkProc.running = false; if (root.shown) root.end("failed", "keys: no answer from the keyring in a minute") }
+    }
     stderr: StdioCollector { id: checkErr; waitForEnd: true }
     onStarted: {
       write(secret)
@@ -136,7 +167,9 @@ Item {
       stdinEnabled = false  // ends the input
     }
     onExited: function(code) {
-      if (!root.checking || root.mode !== forMode) return  // cancelled meanwhile
+      var answered = ours && root.checking
+      ours = false
+      if (!answered) return  // cancelled meanwhile
       if (code === 0) root.end("unlocked", "")
       else if (code === 2) root.fail("passwordWrong")
       else if (code === 3) {  // `keys` has the last word: choose again
@@ -169,6 +202,7 @@ Item {
     Binding { target: panel.contentItem; property: "LayoutMirroring.childrenInherit"; value: true }
 
     visible: root.shown
+    onClosed: root.cancel()  // its monitor is gone
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
     WlrLayershell.namespace: "omarchy-keys-password"
@@ -239,6 +273,7 @@ Item {
             font.pixelSize: Commons.Style.font.iconLarge
             echoMode: TextInput.Password
             passwordCharacter: "\u2022"
+            horizontalAlignment: TextInput.AlignLeft  // said, so that it mirrors
             maximumLength: 1024
             color: root.foreground
             readOnly: root.checking || card.wrong

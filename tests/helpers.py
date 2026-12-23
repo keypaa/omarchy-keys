@@ -58,7 +58,7 @@ class FakeStore:
 
     def secret(self, name):
         if name not in self.items:
-            raise model.KeysError("no key named %r" % name)
+            raise model.no_key(name)
         self.secret_reads.append(name)
         return self.items[name][1]
 

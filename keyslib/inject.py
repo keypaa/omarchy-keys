@@ -5,7 +5,7 @@ import re
 import shlex
 import sys
 
-from .model import KeysError, entry, reserved_var
+from .model import KeysError, entry, quoted, reserved_var
 
 
 class Binding:
@@ -25,8 +25,8 @@ def from_project(store, project):
     if not tagged:
         known = sorted({p for e in entries for p in e["projects"]}, key=str.lower)
         hint = (" Known projects: %s." % ", ".join(known)) if known else ""
-        raise KeysError("no keys in project %r. Tag one with: keys edit NAME --add-project %s.%s"
-                        % (project, project, hint))
+        raise KeysError("no keys in project %s. Tag one with: keys edit NAME --add-project PROJECT.%s"
+                        % (quoted(project), hint))
     bindings = [Binding(e["var"], e["name"], e["hint"], e["expiry"], e["expires"]) for e in tagged]
     check_conflicts(bindings)
     return sorted(bindings, key=lambda b: b.var)
@@ -153,7 +153,7 @@ def run(store, bindings, command, quiet, warn):
     env.update(secrets(store, bindings))
     if not quiet:
         note = " (replacing %s from your environment)" % ", ".join(replaced) if replaced else ""
-        warn("%s -> %s%s" % (", ".join(b.var for b in bindings), os.path.basename(command[0]), note))
+        warn("%s -> %s%s" % (", ".join("%s (%s)" % (b.var, b.name) for b in bindings), os.path.basename(command[0]), note))
     sys.stdout.flush()
     sys.stderr.flush()
     try:

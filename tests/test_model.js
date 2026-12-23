@@ -232,4 +232,19 @@ test("when the vault locks by itself", () => {
     assert.strictEqual(M.parseLocksIn(bad), 0)
 })
 
+
+test("the selection follows its key", () => {
+  const list = [{ name: "a" }, { name: "new" }, { name: "b" }]
+  assert.strictEqual(M.indexOfName(list, "b", 1), 2)
+  assert.strictEqual(M.indexOfName(list, "gone", 9), 2)
+  assert.strictEqual(M.indexOfName([], "a", 3), 0)
+})
+
+test("a key pasted as a provider goes nowhere", () => {
+  const sniff = { hint: "\u2026abcd", provider: "" }
+  assert.strictEqual(M.addCommand("keys", sniff, "0a1b2c3d4e5f60718293a4b5c6d7e8f9"), null)
+  assert.strictEqual(M.addCommand("keys", sniff, "aB3dE5fG7hJ9kL1m"), null)
+  assert.ok(M.addCommand("keys", sniff, "Together AI"))
+})
+
 console.log(`${passed} passed`)

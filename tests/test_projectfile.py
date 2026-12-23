@@ -132,7 +132,7 @@ class ProjectTest(unittest.TestCase):
         os.chdir(self.root)
         r = run(self.store, "run", "--", "true")
         self.assertEqual(r.code, 1)
-        self.assertIn("B needs key gone-1: keys add gone-1", r.err)
+        self.assertIn("B needs key gone-1: keys add -c gone-1", r.err)
         self.assertIn("C needs key gone-2", r.err)
         self.assertEqual(self.store.secret_reads, [])
 

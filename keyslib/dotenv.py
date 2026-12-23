@@ -11,6 +11,7 @@ import re
 import stat
 import tempfile
 
+from . import detect
 from .model import KeysError
 
 LINE_RE = re.compile(r"^(\s*)(export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=")
@@ -34,6 +35,51 @@ def format_value(value):
 ASSIGN_RE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$")
 
 
+def split(text):
+    """Lines, by the ends .env readers know: str.splitlines() knows more, and
+    would break a value that holds one."""
+    lines = re.split("\r\n|\n|\r", text)
+    return lines[:-1] if lines[-1] == "" else lines
+
+
+def _closes(raw, quote, start):
+    """Whether `raw` has a closing quote from `start`. One after a backslash
+    doesn't count: readers don't agree on it."""
+    return re.search(r"(?<!\\)" + quote, raw[start:]) is not None
+
+
+def _open_quotes(lines):
+    """{line number: the line its value starts on}, for values that run over
+    several lines, or whose quote never closes."""
+    out, i = {}, 0
+    while i < len(lines):
+        m = ASSIGN_RE.match(lines[i])
+        raw = m.group(2) if m else ""
+        if raw[:1] in ("'", '"') and not _closes(raw, raw[0], 1):
+            end = next((j for j in range(i + 1, len(lines)) if _closes(lines[j], raw[0], 0)), i)
+            out.update((n + 1, i + 1) for n in range(i, end + 1))
+            i = end
+        i += 1
+    return out
+
+
+def refuse_unclear(text, variables):
+    """Never change a file where it isn't sure which lines are whose."""
+    lines = split(text)
+    for number in _open_quotes(lines):
+        m = LINE_RE.match(lines[number - 1])
+        if m and m.group(3) in variables:
+            raise KeysError("line %d: %s is in a value that runs over several lines, or its quote isn't closed. "
+                            "Nothing was changed; edit that by hand first" % (number, m.group(3)))
+
+
+def unknown(text, variables):
+    """[(VAR, value or None)]: what `variables` hold that may be a key. Those
+    under keys' own comment count too: someone may have pasted over one."""
+    return [(var, value) for _, var, value in values(text)
+            if var in variables and (value is None or detect.looks_like_key(value))]
+
+
 def values(text):
     """-> [(line_number, VAR, value or None)] for each assignment, in order.
 
@@ -42,10 +88,11 @@ def values(text):
     unclosed quote, a value running over several lines): `keys import`
     leaves those alone rather than guess. Comments after a space are dropped.
     """
-    out = []
-    for number, line in enumerate(text.splitlines(), 1):
+    out, lines = [], split(text)
+    running = _open_quotes(lines)
+    for number, line in enumerate(lines, 1):
         m = ASSIGN_RE.match(line)
-        if not m:
+        if not m or running.get(number, number) != number:  # inside another value: not a variable
             continue
         var, raw = m.groups()
         value = None
@@ -67,7 +114,8 @@ def values(text):
 
 def merge(text, values, header):
     """Return (new_text, updated_vars, added_vars)."""
-    lines = text.splitlines()
+    refuse_unclear(text, values)
+    lines = split(text)
     seen, updated, out = set(), [], []
     for line in lines:
         m = LINE_RE.match(line)
@@ -89,12 +137,14 @@ def merge(text, values, header):
     return "\n".join(out) + "\n", updated, added
 
 
-def remove(text, variables):
-    """Return (new_text, removed_vars). Our header comment goes too when empty."""
+def remove(text, variables, only=None):
+    """Return (new_text, removed_vars). Our header comment goes too when empty.
+    `only`: the numbers of the lines that may go."""
+    refuse_unclear(text, variables)
     out, removed = [], []
-    for line in text.splitlines():
+    for number, line in enumerate(split(text), 1):
         m = LINE_RE.match(line)
-        if m and m.group(3) in variables:
+        if m and m.group(3) in variables and (only is None or number in only):
             removed.append(m.group(3))
             continue
         out.append(line)
@@ -111,11 +161,22 @@ def remove(text, variables):
 
 
 def read(path):
+    shown = os.path.relpath(path)
     try:
-        with open(path, encoding="utf-8") as f:
-            return f.read()
+        with open(path, "rb") as f:
+            return f.read().decode("utf-8-sig")  # some editors put a mark first
     except FileNotFoundError:
         return None
+    except UnicodeDecodeError:
+        raise KeysError("%s isn't a text file" % shown) from None
+    except OSError as e:
+        raise KeysError("can't read %s: %s" % (shown, e.strerror)) from None
+
+
+def refuse_link(path):
+    if os.path.islink(path):
+        raise KeysError("%s is a symlink, and other things may use the file it points to. To change that one: "
+                        "-o %s" % (os.path.relpath(path), os.path.relpath(os.path.realpath(path))))
 
 
 def write_private(path, text):
@@ -134,17 +195,25 @@ def write_private(path, text):
         old_mode = stat.S_IMODE(st.st_mode)
     except FileNotFoundError:
         pass
-    fd, tmp = tempfile.mkstemp(dir=directory, prefix=".keys-", suffix=".tmp")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        fd, tmp = tempfile.mkstemp(dir=directory, prefix=".keys-", suffix=".tmp")
+    except FileNotFoundError:
+        raise
+    except OSError as e:
+        raise KeysError("can't write in %s: %s. %s wasn't changed"
+                        % (os.path.relpath(directory), e.strerror, os.path.basename(path))) from None
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
             f.write(text)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, path)
-    except BaseException:
+    except BaseException as e:
         try:
             os.unlink(tmp)
         except FileNotFoundError:
             pass
+        if isinstance(e, OSError):
+            raise KeysError("can't write %s: %s. It wasn't changed" % (os.path.relpath(path), e.strerror)) from None
         raise
     return old_mode if old_mode is not None and old_mode & 0o077 else None

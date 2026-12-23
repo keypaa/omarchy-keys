@@ -5,7 +5,7 @@ import sys
 
 from . import check as checks, remind
 from .cmd_keys import LAUNCHER, sorted_entries
-from .model import KeyringLocked, KeysError, validate_name
+from .model import KeyringLocked, KeysError, may_be, quoted, validate_name
 from .ui import say, warn
 
 MARKS = {checks.OK: "✓", checks.INVALID: "✗", checks.ERROR: "!", checks.UNSUPPORTED: "–", checks.REFUSED: "✗"}
@@ -25,7 +25,7 @@ def cmd_check(store, args, connect=None):
         known = {e["name"]: e for e in entries}
         missing = [n for n in wanted if n not in known]
         if missing:
-            raise KeysError("no key named %s" % ", ".join(repr(n) for n in missing))
+            raise KeysError("no key named %s" % ", ".join(quoted(n) for n in missing))
         entries = [known[n] for n in wanted]
     if not entries:
         say("No keys to check.")
@@ -40,7 +40,9 @@ def cmd_check(store, args, connect=None):
         else:
             secret = store.secret(e["name"])
             result = checks.check(e["provider"], secret, connect=connect)
-            del secret
+            now = store.get(e["name"])
+            if now is None or not (may_be(now["hint"], secret) if now.get("hint") else store.secret(e["name"]) == secret):  # replaced or removed while the provider answered
+                result = {"status": checks.ERROR, "detail": "changed meanwhile; check it again"}
             if result["status"] in (checks.OK, checks.INVALID, checks.REFUSED):
                 checks.record(e["name"], result)
             # The provider knows when the key expires (GitHub does): record it,

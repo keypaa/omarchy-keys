@@ -18,7 +18,8 @@ import fcntl
 import os
 import sys
 
-from . import atrest, newpassword, nudge, strength
+from . import atrest, newpassword, nudge, remind, strength
+from .cmd_keys import LAUNCHER
 from .model import KeysError, entry
 from .stores import open_store, uses_vault
 from .ui import say, tilde, warn
@@ -42,12 +43,12 @@ def check_encrypted(store, just_made, again="keys encrypt"):
                         "Run %s again and choose one" % again)
     if blank:
         raise KeysError("the “API keys” keyring has a blank password, so it isn't encrypted; nothing was moved. "
-                        "Set one in Seahorse (Passwords and Keys), then run %s again" % again)
+                        "Set one in Seahorse (Passwords and Keys; to install it: sudo pacman -S seahorse), then run %s again" % again)
     raise KeysError("couldn't check on disk that %s is encrypted, so nothing was moved" % tilde(path))
 
 
 @contextlib.contextmanager
-def _one_move():
+def one_move():
     """One at a time, whichever way, its questions included: a move that
     removes what's in both places mustn't meet one going the other way."""
     folder = os.environ.get("XDG_RUNTIME_DIR")
@@ -68,9 +69,11 @@ def _one_move():
 
 
 def cmd_encrypt(store, args):
+    if nudge.by_agent() and not args.dry_run:
+        raise KeysError("this moves all your keys and asks for a password: run it yourself, in a terminal")
     if args.dry_run:  # changes nothing, so it can't get in the way
         return _encrypt(store, args)
-    with _one_move():
+    with one_move():
         return _encrypt(store, args)
 
 
@@ -176,10 +179,14 @@ def with_typed_password(store, mode):
     elif not store.open_with(password):
         return 2
     nudge.unlocked()
+    remind.catch_up(LAUNCHER)
     return 0
 
 
 def cmd_unlock(store, args):
-    store.unlock()
+    if nudge.by_agent():
+        store.list()  # locked: an error, and a notification for the user to click
+    else:
+        store.unlock()
     say("Unlocked: %s." % _count(len(store.list())))
     return 0

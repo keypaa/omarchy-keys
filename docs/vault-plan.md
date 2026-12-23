@@ -85,8 +85,8 @@ before the vault is made or its password changed, so an error can't lose it.
    and for the vault later. It only knows two commands, `_unlock` and `_create`.
 2. **The vault file**: `vault.py` alone, with tests that stop it at every step
    of a save, fill the disk, corrupt each byte, and run two writers at once.
-3. **The store**: `VaultStore`, with the methods `KeyringStore` has, and the
-   existing tests run against both.
+3. **The store**: `VaultStore`, with the methods `KeyringStore` has, and
+   tests of its own that run the commands on it.
 4. **Opt-in release**: `keys encrypt --vault`. GNOME Keyring stays the default.
    Someone other than its author reviews the format first.
 5. **Default**, once it has held real keys for a while. GNOME Keyring stays

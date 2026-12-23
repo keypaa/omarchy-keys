@@ -108,11 +108,12 @@ class LeakTest(unittest.TestCase):
             self.assert_no_leak("`keys %s` output" % label, text)
         for argv in self.recorder.argvs + [argv for argv, _ in self.execs]:
             self.assert_no_leak("the argv of %s" % argv[:3], " ".join(argv))
-        for folder, _, files in os.walk(self.repo):
+        places = [self.tmp.name] + [os.environ[v] for v in ("XDG_STATE_HOME", "XDG_CONFIG_HOME") if v in os.environ]
+        for folder, _, files in (step for place in places for step in os.walk(place)):
             if ".git" in folder.split(os.sep):
                 continue
             for name in files:
-                if name == ".env":
+                if name in (".env", ".bash_history") or not os.path.isfile(os.path.join(folder, name)):
                     continue
                 with open(os.path.join(folder, name), errors="replace") as f:
                     self.assert_no_leak("the file %s" % name, f.read())
@@ -129,7 +130,7 @@ class LeakTest(unittest.TestCase):
         k("run", "--dry-run", "--key", "openrouter", "--", "true")
         k("run", "--key", "openrouter=OTHER_API_KEY", "--", "true")
         k("env", "--dry-run"), k("env"), k("env", "--remove"), k("env", "inkling")
-        k("skill", "status"), k("doctor"), k("doctor", "--json")
+        k("skill", "install"), k("skill", "status"), k("skill", "uninstall"), k("lock", "--after", "2h"), k("doctor"), k("doctor", "--json")
         k("_complete", "names"), k("_complete", "projects"), k("--version")
         # keys check, against a provider whose error page echoes the key back.
         from keyslib import check as checks

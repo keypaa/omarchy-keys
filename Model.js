@@ -3,7 +3,7 @@
 // Pure logic for the keys panel: parsing `keys list --json` and fuzzy search.
 // Nothing here touches QML items, so tests/test_model.js runs it under node.
 
-var MAX_KEYS = 500
+var MAX_KEYS = 5000
 var MAX_FIELD = 64
 
 // `keys list --json` output -> a bounded, validated list. The CLI is ours,
@@ -249,6 +249,22 @@ function looksLikeKey(text) {
   return t.length >= 16 && !/\s/.test(t) && KEY_PREFIX.test(t)
 }
 
+// As detect.py's looks_like_secret(): a key in the place of a word.
+function looksLikeSecret(text) {
+  var t = String(text || "")
+  if (looksLikeKey(t)) return true
+  var digits = (t.match(/[0-9]/g) || []).length
+  var letters = (t.match(/[A-Za-z]/g) || []).length
+  if (t.length >= 24 && digits >= 4 && letters >= 8) return true
+  return t.length >= 16 && digits >= 2 && /[a-z]/.test(t) && /[A-Z]/.test(t) && !/[-._]/.test(t)
+}
+
+// Where `name` is in the list now, or `otherwise` if it's gone.
+function indexOfName(list, name, otherwise) {
+  for (var i = 0; i < list.length; i++) if (list[i].name === name) return i
+  return Math.max(0, Math.min(otherwise, list.length - 1))
+}
+
 function field(value) {
   return typeof value === "string" ? value.slice(0, MAX_FIELD) : ""
 }
@@ -347,7 +363,7 @@ function cleanProjects(text) {
 
 function cleanProvider(text) {
   var p = String(text || "").trim()
-  return /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,31}$/.test(p) ? p : null
+  return /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,31}$/.test(p) && !looksLikeSecret(p) ? p : null
 }
 
 // The argv for saving. --expect-hint makes `keys` refuse if the clipboard
@@ -387,5 +403,6 @@ if (typeof module !== "undefined") {
                      parseRemindStatus: parseRemindStatus, barMark: barMark,
                      parseInstalled: parseInstalled, parsePlaintext: parsePlaintext, parseFlag: parseFlag,
                      parseLocksIn: parseLocksIn, strength: strength, isLocked: isLocked,
-                     setupProblem: setupProblem }
+                     setupProblem: setupProblem, indexOfName: indexOfName,
+                     looksLikeSecret: looksLikeSecret }
 }

@@ -25,8 +25,14 @@ import Quickshell.Io
 import qs.Ui
 ShellRoot {
   IpcHandler { target: "test"; function lockScreen(): void { api.sessionLocked = true; api.sessionLocked = false }
-    function barLocked(): string { return String(host.children[0].locked) } }
-  PluginBarApi { id: api; pluginId: "keypaa.keys"; moduleName: "keypaa.keys"; barSize: 34; foreground: "#dddddd" }
+    function barLocked(): string { return String(host.children[0].locked) }
+    function picked(): string { var p = host.children[0]; return (p.opened && p.loaded && p.selected) ? p.selected.name : "" }
+    function trouble(): string { return host.children[0].errorText }
+    function down(): void { host.children[0].move(1) }
+    function press(n: int): void { host.children[n].press() }
+    function monitors(): string { return host.children[0].monitor + " " + host.children.length } }
+  PluginBarApi { id: api; pluginId: "keypaa.keys"; moduleName: "keypaa.keys"; barSize: 34; foreground: "#dddddd"
+    _moduleWidgets: function(id) { return [host.children[0], host.children[1]] } }
   PanelWindow {
     anchors { top: true; left: true; right: true }
     implicitHeight: 34
@@ -35,6 +41,7 @@ ShellRoot {
       var c = Qt.createComponent("file://%s/Panel.qml")
       if (c.status !== Component.Ready) { console.log("BROKEN " + c.errorString()); return }
       c.createObject(host, { moduleName: "keypaa.keys", height: 34, bar: api })
+      c.createObject(host, { moduleName: "keypaa.keys", height: 34, bar: api, manageIpc: false })
       console.log("READY")
     }
   }
@@ -238,8 +245,69 @@ class PasswordWindowTest(integration.Sandbox):
                         "p = vault.default_path()\n%s" % (str(integration.ROOT), code)], env=self.env, check=True)
 
     def bar_locked(self):
-        return subprocess.run(["quickshell", "ipc", "-p", self.config, "call", "test", "barLocked"], env=self.env,
+        return self.bar("barLocked")
+
+    def bar(self, *call):
+        return subprocess.run(["quickshell", "ipc", "-p", self.config, "call", "test", *call], env=self.env,
                               stdout=subprocess.PIPE, text=True).stdout.strip()
+
+    def sway(self, *command):
+        sock = next(n for n in os.listdir(self.runtime) if n.startswith("sway-ipc"))
+        subprocess.run(["swaymsg", "-s", os.path.join(self.runtime, sock), *command], check=True, stdout=subprocess.DEVNULL)
+
+    def test_the_selection_stays_on_its_key(self):
+        self.two_keys()  # judge, main
+        self.desktop()
+        self.ipc("open")
+        self.wait(lambda: self.bar("picked") == "judge", "the list")
+        self.keys("add", "aaa", "--provider", "OpenRouter", stdin=integration.FAKE_2 + "\n")
+        self.keys("_unlock", stdin="any")  # tells the bar to look again
+        time.sleep(1.5)
+        self.assertEqual(self.bar("picked"), "judge")
+        self.bar("down")
+        self.assertEqual(self.bar("picked"), "main")
+        # A `keys` that hangs is stopped, and the panel says so.
+        self.assertEqual(self.bar("trouble"), "")
+
+    def test_a_monitor_unplugged_and_two_bars(self):
+        self.two_keys()
+        self.assertEqual(self.keys("_create", stdin=integration.PASSWORD).stderr, "")
+        self.keys("encrypt", "--yes")
+        self.start("API_5fkeys")
+        self.desktop()
+        self.wait(lambda: self.bar_locked() == "true", "the bar")
+        self.sway("create_output")
+        self.sway("focus", "output", "HEADLESS-2")
+        unlock = self.start_keys("unlock")
+        self.state("open")
+        time.sleep(0.5)
+        # The other bar doesn't put a second one over it.
+        self.bar("press", "1")
+        self.sway("output", "HEADLESS-2", "unplug")
+        self.state("cancelled")
+        self.finish(unlock, 1)
+        self.bar("press", "1")  # this one's own: `keys` joins it
+        time.sleep(0.3)
+        unlock = self.start_keys("unlock")
+        self.state("open")
+        time.sleep(0.5)
+        self.type(integration.PASSWORD, "-k", "Return")
+        self.assertIn("Unlocked: 2 keys", self.finish(unlock))
+
+    def test_what_went_wrong_reaches_the_terminal(self):
+        self.in_python("session.save(p, vault.create(p, 'the right one', %r, [({'name': 'main'}, 'x' * 20)], 1, 8192))" % ("0" * 26))
+        self.addCleanup(self.in_python, "session.forget(p)")
+        self.desktop()
+        self.keys("lock")
+        path = os.path.join(self.home, ".local/share/keys/vault")
+        with open(path, "r+b") as f:
+            f.truncate(200)
+        unlock = self.start_keys("unlock")
+        self.state("open")
+        self.type("the right one", "-k", "Return")
+        self.state("failed")
+        out = self.finish(unlock, 1)
+        self.assertIn("keys repair", out)
 
     def test_the_vault(self):
         """keys password in the window, the lock, and locking with the screen."""

@@ -5,13 +5,23 @@ import subprocess
 
 from .model import KeysError
 
+# A repo's own settings can name a program for git to run, and a clone can
+# hold a folder that git takes for a repo: neither gets a say here. Nor may git
+# fetch what a repo lacks, which runs a program too.
+GIT = ["git", "-c", "core.fsmonitor=false", "-c", "safe.bareRepository=explicit"]
+
 
 def _git(directory, *args):
     try:
-        return subprocess.run(["git", "-C", directory, *args],
-                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        return subprocess.run([*GIT, "-C", directory, *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              text=True, errors="replace", env={**os.environ, "LC_ALL": "C", "GIT_NO_LAZY_FETCH": "1"})
     except FileNotFoundError:
         return None  # no git installed: nothing can be committed by it
+
+
+def git_top(directory):
+    top = _git(directory, "rev-parse", "--show-toplevel")
+    return os.path.realpath(top.stdout.strip()) if top is not None and top.returncode == 0 else None
 
 
 def status(path):
@@ -19,8 +29,10 @@ def status(path):
     path = os.path.abspath(path)
     directory, base = os.path.split(path)
     top = _git(directory, "rev-parse", "--show-toplevel")
-    if top is None or top.returncode != 0:
+    if top is None or (top.returncode != 0 and "not a git repository" in top.stderr):
         return "outside"
+    if top.returncode != 0:
+        return "exposed"  # git won't say (a repo that isn't yours, say)
     if _git(directory, "ls-files", "--error-unmatch", "--", base).returncode == 0:
         return "tracked"
     if _git(directory, "check-ignore", "-q", "--", base).returncode == 0:
@@ -33,6 +45,8 @@ def add_ignore(path):
     path = os.path.abspath(path)
     directory, base = os.path.split(path)
     gitignore = os.path.join(directory, ".gitignore")
+    if os.path.islink(gitignore):
+        raise KeysError("%s is a symlink: ignore %s in git yourself, then try again" % (os.path.relpath(gitignore), base))
     try:
         with open(gitignore, encoding="utf-8") as f:
             text = f.read()

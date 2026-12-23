@@ -55,7 +55,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual(env["OPENROUTER_API_KEY"], SECRET)
         self.assertEqual(env["HF_TOKEN"], HF)
         self.assertEqual(env["KEEP"], "1")
-        self.assertIn("HF_TOKEN, OPENROUTER_API_KEY -> python", r.err)
+        self.assertIn("HF_TOKEN (hf-main), OPENROUTER_API_KEY (openrouter) -> python", r.err)
         self.assertNotIn(SECRET, r.out + r.err)
         self.assertNotIn(HF, r.out + r.err)
 

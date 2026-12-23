@@ -3,7 +3,8 @@
 Each check says ok, warn (keys works, something is missing or worse than it
 could be) or fail (something keys needs is broken), and how to fix it.
 
-The checks have no side effects: no secret is decrypted, no unlock prompt
+The checks have no side effects: no secret is shown or sent (with a vault, each
+is decrypted, to see that none is damaged), no unlock prompt
 appears, and the clipboard manager is only asked `inHistory`, which changes
 nothing. Its other methods, the ones keys calls to clean the history, are
 checked by reading Omarchy's source, because calling them would act.
@@ -15,6 +16,8 @@ import re
 import shutil
 import subprocess
 
+from . import vault
+from .gitguard import git_top
 from . import atrest, omarchy, projectfile, skill, sysclip
 from .stores import uses_vault
 from .vaultstore import lock_after
@@ -95,6 +98,11 @@ def check_keyring(store_factory):
         if lost or unlisted or not slots:
             yield Finding(s, FAIL, "the vault is damaged%s" % (": lost " + ", ".join(lost) if lost else ""),
                           "Mend it, or go back to its last version: keys repair")
+        kept = [n for n in sorted(os.listdir(os.path.dirname(vault.default_path())))
+                if ".old-" in n or ".damaged-" in n or n.startswith("forgotten-")]
+        if kept:
+            yield Finding(s, OK, "kept beside the vault, still encrypted: %s. Delete them once you don't need them"
+                          % ", ".join(kept))
     for e in entries:
         if e["expiry"] == "expired":
             yield Finding(s, WARN, "%s expired on %s" % (e["name"], e["expires"]),
@@ -320,14 +328,7 @@ def check_project(store_factory):
 
 
 def repo_root():
-    try:
-        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], stdout=subprocess.PIPE,
-                             stderr=subprocess.DEVNULL, text=True)
-        if top.returncode == 0:
-            return top.stdout.strip()
-    except OSError:
-        pass
-    return os.getcwd()
+    return git_top(os.getcwd()) or os.getcwd()
 
 
 def run_checks(store_factory):

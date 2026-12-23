@@ -7,6 +7,7 @@ The running shell shows it and hands what's typed to `keys _unlock` or
 import time
 
 from . import omarchy
+from .model import KeysError
 
 TARGET = "keypaa.keys"
 POLL = 0.15
@@ -23,6 +24,9 @@ def ask(mode, sleep=time.sleep):
     while missed < LOST:
         state = omarchy.request(TARGET, "passwordState")
         if state in ("unlocked", "cancelled", "failed"):
+            why = omarchy.request(TARGET, "passwordTrouble") if state == "failed" else None
+            if why and why != "unknown":  # what `keys` itself said
+                raise KeysError(why.removeprefix("keys: "))
             return state == "unlocked"
         missed = 0 if state == "open" else missed + 1
         sleep(POLL)

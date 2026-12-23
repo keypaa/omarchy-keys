@@ -22,6 +22,7 @@ from .cmd_encrypt import check_encrypted
 from .model import KeyringLocked, KeysError, entry
 from .stores import uses_vault
 from .ui import say, tilde, warn
+from .cmd_keys import LAUNCHER
 from .vaultstore import LOCK_AFTER, VaultStore, lock_after
 
 SCREEN = "lockWithScreen"  # in config.json
@@ -63,13 +64,14 @@ def show_code():
 def _keep_open(path, v):
     session.save(path, v.key, lock_after)
     nudge.unlocked()
+    remind.catch_up(LAUNCHER)
 
 
 # ---- keys encrypt --vault ---------------------------------------------------
 
-def _gnome():
+def _gnome(prompt=None):
     from .store import KeyringStore
-    return KeyringStore()  # asks for its password only in a person's terminal
+    return KeyringStore(prompt)  # asks for its password only in a person's terminal
 
 
 @contextlib.contextmanager
@@ -138,7 +140,13 @@ def cmd_to_vault(args, gnome=None):
         return 1
     if originals:
         say("Removed the originals from GNOME Keyring. Everything works as before, by the same names.")
+    _tidy(gnome)
     return 0
+
+
+def _tidy(gnome):
+    with contextlib.suppress(KeysError):  # the keys are moved; this is housekeeping
+        gnome.drop_emptied()
 
 
 SAME, DETAILS, OTHER, MISSING = "same", "details", "other", "missing"
@@ -208,6 +216,7 @@ def _finish(path, gnome, originals, args):
         warn("GNOME Keyring still holds: %s. The vault has another value, or couldn't take it" % ", ".join(sorted(kept)))
         return 1
     say("Removed them from GNOME Keyring.")
+    _tidy(gnome)
     return 0
 
 
@@ -249,7 +258,7 @@ def cmd_to_gnome(args, gnome=None):
         "You'll choose a password for that keyring. The vault stays, encrypted and unused, until you delete it.")
     if hidden:
         warn("your desktop's default keyring is locked, so older copies of your keys in it, if any, can't be seen. "
-             "To be sure, unlock it first in Seahorse (Passwords and Keys)")
+             "To be sure, unlock it first in Seahorse (Passwords and Keys; to install it: sudo pacman -S seahorse)")
     if args.dry_run:
         say("Dry run: nothing changed.")
         return 0
@@ -369,7 +378,7 @@ def screen_locked(store_factory):
 def _need_vault():
     if not uses_vault():
         raise KeysError("this is for keys' own vault (keys encrypt --vault). GNOME Keyring's password is changed "
-                        "in Seahorse (Passwords and Keys)")
+                        "in Seahorse (Passwords and Keys; to install it: sudo pacman -S seahorse)")
 
 
 def _with_current(path):
@@ -404,7 +413,97 @@ def _new_password(path, v, drop=(), found=None):
     return 0
 
 
+def _start_over(which):
+    """For a password nobody remembers. Nothing is destroyed: what can't be
+    opened is set aside, still encrypted."""
+    if nudge.by_agent() or not sys.stdin.isatty():
+        raise KeysError("this gives up your keys: run it yourself, in a terminal")
+    from .cmd_encrypt import one_move
+    with one_move():
+        if which != "gnome" and uses_vault():
+            try:
+                return _start_over_vault(vault.default_path())
+            except _StillOpen:
+                raise KeysError("the vault is open right now, so nothing is lost: take your keys out while it is, with "
+                                "keys encrypt --gnome. Then keys encrypt --vault makes a new one") from None
+        return _start_over_gnome(_gnome(prompt=False))
+
+
+class _StillOpen(Exception):
+    pass
+
+
+def _sure():
+    if input("To go on, type: start over\n> ").strip().lower() == "start over":
+        return True
+    say("Nothing changed.")
+    return False
+
+
+def _start_over_vault(path):
+    key = session.load(path)
+    if key is not None:
+        with contextlib.suppress(KeysError):  # a key left from before, or a damaged file, opens nothing
+            vault.Vault(path, key).list()
+            raise _StillOpen()
+    say("Without its password or recovery code, nobody can open the vault, and its keys must be made again at their "
+        "providers.\nThe file is kept, still encrypted, in case one of them turns up. After that, keys starts empty, or "
+        "with what GNOME Keyring still has. With the recovery code, use this instead: keys password --forgot")
+    if not _sure():
+        return 1
+    real = os.path.realpath(path)
+    kept = vault.give_up(path)
+    session.forget(real)
+    nudge.unlocked()
+    say("Done. The old vault: %s. If you find the password: keys import %s" % (tilde(kept), tilde(kept)))
+    say("For a new one: keys encrypt --vault")
+    return 0
+
+
+def _start_over_gnome(gnome):
+    if not gnome.has_encrypted():
+        raise KeysError("your keys share the desktop's keyring; there is nothing of their own to start over")
+    if not gnome.locked():
+        raise KeysError("the “API keys” keyring is open right now, so nothing is lost: move your keys out of it while "
+                        "it is, with keys encrypt --vault")
+    say("Without its password, nobody can open the “API keys” keyring, and its keys must be made again at their "
+        "providers.\nA copy of it is kept, still encrypted. Other apps' passwords aren't in it, and stay.")
+    if not _sure():
+        return 1
+    kept = _keep_keyring(atrest.encrypted_file())
+    gnome.give_up()
+    nudge.unlocked()
+    say("Done. The copy: %s. If you remember the password: move away any new %s, put the copy there, and log out "
+        "and in." % (tilde(kept), tilde(atrest.encrypted_file())))
+    say("For a new keyring: keys encrypt")
+    return 0
+
+
+def _keep_keyring(path):
+    folder = os.path.dirname(vault.default_path())
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+        os.makedirs(folder, mode=0o700, exist_ok=True)
+        n = 1
+        while os.path.lexists(os.path.join(folder, "forgotten-%d.keyring" % n)):
+            n += 1
+        kept = os.path.join(folder, "forgotten-%d.keyring" % n)
+        with os.fdopen(os.open(kept, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        with open(kept, "rb") as f:
+            if data and f.read() == data:
+                return kept
+    except OSError as e:
+        raise KeysError("couldn't keep a copy (%s), so nothing was changed" % e.strerror) from None
+    raise KeysError("couldn't keep a copy, so nothing was changed")
+
+
 def cmd_password(store, args):
+    if args.start_over is not None:
+        return _start_over(args.start_over)
     _need_vault()
     _need_person()
     path = vault.default_path()
@@ -446,9 +545,16 @@ def cmd_repair(store, args):
     _need_vault()
     _need_person()
     path = vault.default_path()
-    backup = path + ".bak"
+    backup = os.path.realpath(path) + ".bak"  # beside the file itself, if this is a link
     typed = getpass.getpass("Password or recovery code (typing is hidden): ")
     key, old = _opens(path, typed) or session.load(path), _opens(backup, typed)
+    try:
+        if key is not None:
+            vault.Vault(path, key).list()
+    except vault.KeyChanged:
+        key = None  # left from before the password changed
+    except KeysError:
+        pass  # damaged, which _state tells
     if key is None and old is None:
         raise KeysError("that opens neither the vault nor its backup; nothing was changed")
     wrong, lost, mendable = _state(path, key)
@@ -460,8 +566,11 @@ def cmd_repair(store, args):
         n = len(vault.Vault(backup, old).list())
         when = dt.datetime.fromtimestamp(os.stat(backup).st_mtime).strftime("%Y-%m-%d %H:%M")
         say("Its last version, from %s, is fine: %s.%s" % (when, _count(n), _differences(path, key, backup, old)))
-        if _yes("Go back to it? The damaged one is kept beside it."):
-            kept = vault.restore(path, old)
+        if key is None:
+            say("What you typed opens that version, not the vault itself: the vault may just have another password. "
+                "If you know it, answer no, and run this again with it.")
+        if _yes("Go back to it? The %s one is kept beside it." % ("other" if key is None else "damaged")):
+            kept = vault.restore(path, old, force=key is None)
             _keep_open(path, vault.Vault(path, old))
             say("Done.%s" % (" The damaged one: %s" % tilde(kept) if kept else ""))
             return 0

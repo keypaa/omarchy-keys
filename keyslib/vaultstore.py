@@ -70,7 +70,7 @@ class VaultStore:
                     return
                 if not typed or self.open_with(typed):
                     return
-                warn("wrong password")
+                warn("wrong password. With the recovery code: keys password --forgot")
 
     def _open(self):
         key = session.load(self.path)

@@ -55,7 +55,7 @@ class FakeKeyring(KeyringStore):
     def search(self, schema, wanted, *args):
         # A locked keyring says nothing about what it holds.
         return [] if self.is_locked else [
-            mock.Mock(get_attributes=lambda a=a: a, get_object_path=lambda: DEFAULT + "/1")
+            mock.Mock(get_attributes=lambda a=a: a, get_object_path=lambda: DEFAULT + "/1", get_modified=lambda: 1)
             for a in self.items if a["name"] == wanted.get("name", a["name"])]
 
 

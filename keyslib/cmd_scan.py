@@ -2,13 +2,19 @@
 
 import json
 import os
+import shlex
 
-from . import atrest, scan
-from .model import KeysError, display_provider
+from . import atrest, detect, scan
+from .model import KeysError, display_provider, quoted
 from .ui import say
 
 
 def _shown(path):
+    """For the screen: a file's name can hold anything, escape codes too."""
+    return "".join(c if c.isprintable() else c.encode("unicode_escape", "surrogatepass").decode() for c in _short(path))
+
+
+def _short(path):
     rel = os.path.relpath(path)
     if not rel.startswith(".."):
         return rel
@@ -46,7 +52,7 @@ def fix_for(path, kind, tracked, hits):
                       "replace those keys with their providers." if tracked else "")
     lines = []
     if kind == "env":
-        lines.append("keys import --move %s" % shown)
+        lines.append("keys import --move %s" % shlex.quote(shown.replace("~", os.path.expanduser("~"), 1) if shown.startswith("~/") else shown))
     elif kind == "keys-env":
         lines.append("Written by keys env: keys env --remove when done with it, or use keys run instead.")
     else:
@@ -63,12 +69,13 @@ def cmd_scan(store, args):
     roots = args.paths or ["."]
     for root in roots:
         if not os.path.exists(root):
-            raise KeysError("no such file or folder: %s" % root)
+            raise KeysError("no such file or folder: %s" % (quoted(root) if detect.looks_like_secret(root) else root))
     with_history = not args.paths and not args.no_history
     findings, state = scan.scan(roots, saved_secrets(store), include_history=with_history)
 
     if args.json:
         print(json.dumps({"files": state["files"], "looked": state["looked"], "stopped": state["stopped"], "history": with_history,
+                          "unread": state["unread"],
                           "findings": findings}, indent=2))
         return 1 if findings else 0
 
@@ -94,6 +101,8 @@ def cmd_scan(store, args):
                 what = h["name"] or "an unsaved %s key" % h["provider"]
                 say("    line %*d  %s  %s" % (width, h["line"], what, h["hint"]))
             say("    Fix: %s" % fix_for(path, hits[0]["kind"], hits[0]["tracked"], hits))
+    for path in state["unread"]:
+        say("Not searched, too large or unreadable: %s" % _shown(path))
     if state["stopped"]:
         say("Stopped after {:,} files; scan a narrower folder: keys scan PATH".format(scan.MAX_FILES))
     return 1 if findings else 0

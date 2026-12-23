@@ -16,12 +16,15 @@ anywhere.
 
 import os
 import re
+import stat
 
 from . import atrest, gitguard
 from .model import mask
 
 MAX_FILE = 1024 * 1024
 MAX_KEYRING = 32 * 1024 * 1024  # a keyring holding a few certificates passes 1 MB
+MAX_HISTORY = 64 * 1024 * 1024
+MIN_SECRET = 8  # a shorter saved key would turn up everywhere
 MAX_FILES = 100000
 SKIP_DIRS = {
     ".git", ".hg", ".svn", "node_modules", ".venv", "venv", "__pycache__", ".mypy_cache", ".pytest_cache",
@@ -166,15 +169,24 @@ def keyring_files(roots):
     return out
 
 
-def read_data(path):
-    """The file's bytes, or None for a large, binary or unreadable file."""
+def read_data(path, state=None):
+    """The file's bytes, or None for a large, binary or unreadable file. One
+    that should have been read is counted in state["unread"]."""
+    expected = state is not None and (is_history(path) or path.endswith(".keyring") or ".env" in os.path.basename(path))
     try:
-        limit = MAX_KEYRING if path.endswith(".keyring") else MAX_FILE
-        if os.path.getsize(path) > limit:
+        limit = MAX_KEYRING if path.endswith(".keyring") else MAX_HISTORY if is_history(path) else MAX_FILE
+        st = os.stat(path)
+        if not stat.S_ISREG(st.st_mode):  # a pipe would never end
+            return None
+        if st.st_size > limit:
+            if expected:
+                state["unread"].append(path)
             return None
         with open(path, "rb") as f:
             data = f.read(limit + 1)
     except OSError:
+        if expected:
+            state["unread"].append(path)
         return None
     if b"\0" in data[:8192]:
         return None  # binary
@@ -187,7 +199,7 @@ def scan_text(text, secrets):
     data = text.encode("utf-8", "surrogateescape") if isinstance(text, str) else text
     found, spans = [], []
     for name, (secret, provider) in secrets.items():
-        if len(secret) < 16:
+        if len(secret) < MIN_SECRET:
             continue
         needle = secret.encode("utf-8")
         start = data.find(needle)
@@ -220,14 +232,14 @@ def kind_of(path, text):
 def scan(roots, secrets, include_history=False, limit=MAX_FILES):
     """-> (findings, state). findings: dicts with path, line, name, provider,
     hint, kind, tracked. state: files read, and whether the limit stopped it."""
-    findings, state = [], {"files": 0, "looked": 0, "stopped": False}
+    findings, state = [], {"files": 0, "looked": 0, "stopped": False, "unread": []}
     first = keyring_files(roots)
     paths = first + [p for p in walk(roots, state, limit) if p not in first]
     state["looked"] = len(paths)
     if include_history:
         paths += [h for h in history_files() if h not in paths]
     for path in paths:
-        text = read_data(path)
+        text = read_data(path, state)
         if text is None:
             continue
         state["files"] += 1

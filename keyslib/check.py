@@ -26,6 +26,7 @@ import os
 import re
 import socket
 import ssl
+import tempfile
 
 from . import detect
 from .model import KeysError
@@ -195,7 +196,7 @@ PROVIDERS = {
     "cerebras": {"host": "api.cerebras.ai", "path": "/v1/models", "prefix": r"csk-"},
     "together": {"host": "api.together.xyz", "path": "/v1/models"},
     "cohere": {"host": "api.cohere.com", "path": "/v1/models?page_size=1"},
-    "fireworks": {"host": "api.fireworks.ai", "path": "/inference/v1/models"},
+    "fireworks": {"host": "api.fireworks.ai", "path": "/inference/v1/models", "prefix": r"fw_"},
     "perplexity": {"host": "api.perplexity.ai", "path": "/v1/models", "prefix": r"pplx-"},
     "tavily": {"host": "api.tavily.com", "path": "/usage", "prefix": r"tvly-", "read": _tavily},
     "elevenlabs": {"host": "api.elevenlabs.io", "path": "/v1/user/subscription", "auth": "xi-api-key",
@@ -203,6 +204,10 @@ PROVIDERS = {
 }
 ALIASES = {"hf": "huggingface", "google": "gemini", "googleai": "gemini", "mistralai": "mistral",
            "togetherai": "together", "fireworksai": "fireworks"}
+
+
+# For providers whose keys have no prefix: what others' are known by.
+FOREIGN = detect.VENDOR
 
 
 def spec_for(provider):
@@ -218,6 +223,8 @@ def refusal(provider, secret):
     prefix = spec.get("prefix")
     if prefix and not re.match(prefix, secret):
         return "it doesn't start like a key from %s, so it wasn't sent" % provider
+    if not prefix and FOREIGN.match(secret):
+        return "it looks like a key from somewhere else than %s, so it wasn't sent" % provider
     detected = detect.provider_for(secret)
     if detected and spec_for(detected) is not spec:
         return "it looks like a key from %s, not %s, so it wasn't sent (fix: keys edit NAME --provider %s)" % (
@@ -226,6 +233,9 @@ def refusal(provider, secret):
 
 
 def _connection(host):
+    # Python would write the session's keys to the first, trust the others.
+    for var in ("SSLKEYLOGFILE", "SSL_CERT_FILE", "SSL_CERT_DIR"):
+        os.environ.pop(var, None)
     context = ssl.create_default_context()  # certificate and hostname checks
     return http.client.HTTPSConnection(host, timeout=TIMEOUT, context=context)
 
@@ -236,6 +246,8 @@ def check(provider, secret, connect=None):
     if spec is None:
         return {"status": UNSUPPORTED, "detail": "no key check for %s" % (provider or "this provider")}
     why = refusal(provider, secret)
+    if not why and not (secret.isascii() and secret.isprintable()):
+        why = "it holds a character no key has, so it wasn't sent"
     if why:
         return {"status": REFUSED, "detail": why}
 
@@ -311,7 +323,7 @@ def load_results(path=None):
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return {}
     return data if isinstance(data, dict) else {}
 
@@ -319,8 +331,7 @@ def load_results(path=None):
 def save_results(results, path=None):
     path = path or state_path()
     os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
-    tmp = path + ".tmp"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".checks-")  # 0600
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(results, f, ensure_ascii=False, indent=1, sort_keys=True)
     os.replace(tmp, path)

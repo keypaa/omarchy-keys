@@ -17,9 +17,9 @@ value in it is never echoed back, since it might be a pasted key.
 import os
 import re
 import stat
-import subprocess
 
-from . import detect
+from .gitguard import git_top
+from .detect import looks_like_secret
 from .inject import Binding
 from .model import KeysError, entry, reserved_var
 
@@ -34,15 +34,6 @@ HEADER = """\
 
 
 MAX_SIZE = 64 * 1024
-
-
-def git_top(directory):
-    try:
-        top = subprocess.run(["git", "-C", directory, "rev-parse", "--show-toplevel"],
-                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-    except OSError:
-        return None
-    return os.path.realpath(top.stdout.strip()) if top.returncode == 0 else None
 
 
 def _shared(directory):
@@ -72,19 +63,6 @@ def find(start=None):
         directory = parent
 
 
-def looks_like_secret(value):
-    """Probably a pasted key, not a key name: a known key prefix, a long
-    random-looking value, or a mixed-case run of letters and digits."""
-    if detect.provider_for(value):
-        return True
-    digits = sum(c.isdigit() for c in value)
-    letters = sum(c.isalpha() for c in value)
-    if len(value) >= 24 and digits >= 4 and letters >= 8:
-        return True
-    mixed = any(c.islower() for c in value) and any(c.isupper() for c in value)
-    return len(value) >= 16 and digits >= 2 and mixed and not any(c in "-._" for c in value)
-
-
 def parse(text, path=FILENAME):
     """-> [(VAR, key_name)] in file order. All problems are reported at once."""
     pairs, errors, seen = [], [], {}
@@ -98,6 +76,9 @@ def parse(text, path=FILENAME):
             errors.append("%s:%d: expected VAR=key-name" % (shown, number))
             continue
         var, name = m.groups()
+        if (var != var.upper() and looks_like_secret(var)) or len(var) > 64:
+            errors.append("%s:%d: that looks like a secret, not VAR=key-name" % (shown, number))
+            continue
         if looks_like_secret(name):
             # Never echo it back: it may be a real key.
             errors.append("%s:%d: %s's value looks like a secret, not a key name. .keys must "
@@ -154,7 +135,8 @@ def bindings(store, path):
             continue
         result.append(Binding(var, name, e["hint"], e["expiry"], e["expires"]))
     if missing:
-        lines = ["%s needs key %s: keys add %s --provider PROVIDER" % (v, n, n) for v, n in missing]
+        lines = ["%s needs key %s: keys add -c %s, or put its new name here if it was renamed (keys list)"
+                 % (v, n, n) for v, n in missing]
         raise KeysError("\n  ".join(["%s names keys that aren't in the keyring:" % os.path.relpath(path)] + lines))
     return result
 

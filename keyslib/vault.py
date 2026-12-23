@@ -41,7 +41,7 @@ import tempfile
 import unicodedata
 
 from . import sodium
-from .model import ATTRS, KeysError
+from .model import ATTRS, KeysError, no_key
 
 VERSION = 1
 OPS, MEM = 3, 256 << 20        # about 0.7 s, once per session
@@ -227,7 +227,7 @@ def _read(path):
     except FileNotFoundError:
         if path.endswith(".bak"):
             raise VaultError("there is no vault.bak") from None
-        if os.path.exists(path + ".bak"):
+        if os.path.exists(path + ".bak") or os.path.exists(os.path.realpath(path) + ".bak"):
             raise VaultError("the vault is gone, but its last version is there. To go back to it: keys repair") from None
         raise VaultError("there is no vault yet") from None
     except OSError as e:
@@ -428,7 +428,7 @@ def _add(doc, key, items, attrs, secret):
 
 def exists(path):
     """Also when only its backup is left: its keys must not pass for never saved."""
-    return os.path.lexists(path) or os.path.lexists(path + ".bak")
+    return any(os.path.lexists(p) for p in (path, path + ".bak", os.path.realpath(path) + ".bak"))
 
 
 def create(path, password, code, values=(), ops=OPS, mem=MEM):
@@ -483,7 +483,7 @@ class Vault:
         for item in items:
             if item["attrs"]["name"] == name:
                 return item
-        raise VaultError("no key named %r" % name)
+        raise VaultError(str(no_key(name)))
 
     @staticmethod
     def _clean(attrs):
@@ -585,6 +585,58 @@ def damaged_copies(path):
     return sorted(os.path.join(folder, f) for f in os.listdir(folder) if f.startswith(name + ".damaged-"))
 
 
+def _aside(path, real):
+    n = 1
+    while any(os.path.lexists("%s.old-%d%s" % (p, n, end)) for p in (real, path) for end in ("", ".bak")):
+        n += 1
+    kept, link, backups = "%s.old-%d" % (real, n), None, []
+    try:
+        # A backup or a link left behind would pass for a lost vault.
+        for p in {real, path}:
+            with contextlib.suppress(FileNotFoundError):
+                os.rename(p + ".bak", "%s.old-%d.bak" % (p, n))
+                backups.append(p)
+        if os.path.islink(path):
+            link = os.readlink(path)
+            os.unlink(path)
+        os.rename(real, kept)
+    except OSError as e:
+        with contextlib.suppress(OSError):  # everything as it was
+            if link is not None and not os.path.lexists(path):
+                os.symlink(link, path)
+            for p in backups:
+                os.rename("%s.old-%d.bak" % (p, n), p + ".bak")
+        raise VaultError("couldn't set the vault aside: %s" % e.strerror) from None
+    with contextlib.suppress(OSError):
+        _sync_folder(os.path.dirname(real))
+    return kept
+
+
+
+def give_up(path):
+    """The same without its key, for a vault nobody can open any more. -> where"""
+    real = os.path.realpath(path)
+    with _locked(real):
+        if not os.path.lexists(real):  # only its last version was left
+            backup = next((p + ".bak" for p in (real, path) if os.path.lexists(p + ".bak")), None)
+            if backup is None:
+                raise VaultError("the vault's file isn't there: %s. Is its disk connected?" % real)
+            try:
+                os.rename(backup, real)
+            except OSError as e:
+                raise VaultError("couldn't set the vault aside: %s" % e.strerror) from None
+        return _aside(path, real)
+
+
+def is_one(path):
+    """Whether this file is a vault, by its shape."""
+    try:
+        doc = json.loads(_read(path))
+    except (VaultError, ValueError, RecursionError):
+        return False
+    return isinstance(doc, dict) and "slots" in doc and "secrets" in doc
+
+
 def set_aside(path, key, copied, still_there):
     """Stop using the vault: its keys, `copied` (what everything() gave), are
     somewhere else now. It's kept, as vault.old-1, -2... -> where
@@ -598,30 +650,7 @@ def set_aside(path, key, copied, still_there):
             raise VaultError("the vault changed meanwhile")
         if not still_there():
             raise VaultError("the copies changed meanwhile")
-        n = 1
-        while any(os.path.lexists("%s.old-%d%s" % (p, n, end)) for p in (real, path) for end in ("", ".bak")):
-            n += 1
-        kept, link, backups = "%s.old-%d" % (real, n), None, []
-        try:
-            # A backup or a link left behind would pass for a lost vault.
-            for p in {real, path}:
-                with contextlib.suppress(FileNotFoundError):
-                    os.rename(p + ".bak", "%s.old-%d.bak" % (p, n))
-                    backups.append(p)
-            if os.path.islink(path):
-                link = os.readlink(path)
-                os.unlink(path)
-            os.rename(real, kept)
-        except OSError as e:
-            with contextlib.suppress(OSError):  # everything as it was
-                if link is not None and not os.path.lexists(path):
-                    os.symlink(link, path)
-                for p in backups:
-                    os.rename("%s.old-%d.bak" % (p, n), p + ".bak")
-            raise VaultError("couldn't set the vault aside: %s" % e.strerror) from None
-        with contextlib.suppress(OSError):
-            _sync_folder(os.path.dirname(real))
-        return kept
+        return _aside(path, real)
 
 
 def restore(path, key, force=False):

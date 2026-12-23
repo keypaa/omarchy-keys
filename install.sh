@@ -39,6 +39,8 @@ note() { printf '  %s!%s %s\n' "$yellow" "$reset" "$1"; }
 fail() { printf '  %s✗%s %s\n' "$red" "$reset" "$1"; }
 
 uninstall() {
+  local data=${XDG_DATA_HOME:-$HOME/.local/share}/keys
+  "$REPO/bin/keys" skill uninstall 2>/dev/null || true  # only links to this checkout
   printf '%sRemoving keys links%s\n' "$bold" "$reset"
   for pair in "${LINKS[@]}"; do
     link=${pair%%|*} target=${pair#*|}
@@ -61,7 +63,13 @@ uninstall() {
   if ((IN_PLUGINS)); then
     echo "The panel is this folder itself; remove it with: omarchy plugin remove keypaa.keys"
   fi
-  echo "Your keys are still in their keyring or vault; remove them first with \`keys rm\` if you want them gone."
+  if [[ -e $data/vault ]]; then
+    note "Your keys are in a vault that only keys can open: $data/vault"
+    echo "  To take them with you, before you remove this checkout: $REPO/bin/keys encrypt --gnome"
+  else
+    echo "Your keys are still in GNOME Keyring. To remove one: $REPO/bin/keys rm NAME"
+  fi
+  echo "Settings and backups stay in ~/.config/keys, ~/.local/state/keys and $data."
 }
 
 check_dependencies() {
@@ -76,6 +84,8 @@ check_dependencies() {
   fi
   if busctl --user status org.freedesktop.secrets >/dev/null 2>&1; then
     ok "a Secret Service (GNOME Keyring) on the session bus"
+  elif [[ -e ${XDG_DATA_HOME:-$HOME/.local/share}/keys/vault ]]; then
+    note "no Secret Service running: fine, your keys are in a vault"
   else
     fail "no Secret Service running: start gnome-keyring-daemon (Omarchy runs it at login)"
     missing=1

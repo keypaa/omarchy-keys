@@ -39,6 +39,7 @@ does for users is in [README.md](README.md).
 | `Panel.qml`, `Model.js`, `i18n/`, `manifest.json` | The Omarchy bar plugin; `Model.js` is its testable logic |
 | `skill/keys/SKILL.md` | The agent skill shipped to users |
 | `completions/keys.bash`, `install.sh` | Bash completion, setup and teardown |
+| `tests/test_hostile_git.py`, `test_loss.py`, `test_misplaced.py` | A cloned repo that runs code, lost keys, keys pasted in the wrong place |
 | `tests/` | `python3 -m unittest discover -s tests`, `node tests/test_model.js` |
 
 ## Test
@@ -101,6 +102,9 @@ after editing QML or `Model.js`, run `omarchy restart shell`.
 7. **No symlinks in the repo.** The checkout is the plugin folder, and
    `omarchy plugin validate` refuses a plugin folder that holds one (a test
    checks).
+
+8. **Call git only through `gitguard.GIT`.** A repo's own config can make a
+   plain `git` run a command.
 
 ## When you change something, update
 

@@ -86,13 +86,13 @@ _keys() {
     copy | cp) flags="--timeout" ;;
     edit) flags="--rename --provider --project --add-project --remove-project --var --expires --no-expiry" ;;
     run) flags="--key --dry-run --quiet --" ;;
-    env) flags="--key --output --remove --add-gitignore --force --dry-run" ;;
+    env) flags="--key --output --remove --add-gitignore --force --replace --dry-run" ;;
     init) flags="--key --output --force" ;;
     import) flags="--project --yes --move --dry-run" ;;
     scan) flags="--no-history --json" ;;
     encrypt) flags="--yes --dry-run --vault --keep --gnome" ;;
     lock) flags="--with-screen --after" ;;
-    password) flags="--forgot" ;;
+    password) flags="--forgot --start-over" ;;
     vars | projects | doctor) flags="--json" ;;
     check) flags="--json --providers" ;;
     remind) flags="--quiet --json" ;;
