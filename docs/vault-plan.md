@@ -1,6 +1,7 @@
 # Plan: a keyring of our own
 
-Status: a plan, nothing built. For the keys in `keys` only; other apps'
+Status: the window is out (v3.8.0), and the file format is written and tested
+(`keyslib/vault.py`), but no command uses it. For the keys in `keys` only; other apps'
 passwords stay in GNOME Keyring.
 
 ## Why leave GNOME Keyring
@@ -23,11 +24,15 @@ ships as a choice before it becomes the default.
 |---|---|---|
 | Header | format version, Argon2id settings and salt, one slot per way to unlock | Yes, nothing private |
 | Index | names, providers, projects, expiry dates, masked hints | No |
-| Secrets | each key's value, sealed on its own | No |
+| Secrets | each key's value, sealed on its own | No, but how many, and each one's length to the next 64 bytes |
 
 - A random **data key** seals the index and the secrets. Each **slot** holds
   that data key sealed by something else: the password, a recovery code, later
-  the TPM. Changing the password rewrites one slot, not the keys.
+  the TPM.
+- **Changing the password makes a new data key and a new recovery code**, and
+  seals everything again. Otherwise an old copy of the file with its old
+  password would open every later version too. That old copy itself stays
+  readable with its old password: if it leaked, make new API keys.
 - Values are sealed one by one so `keys list` and the panel still never decrypt
   one. Each is bound to its key's identity, so two can't be swapped.
 - **libsodium** does all of it: Argon2id for the password, XChaCha20-Poly1305
@@ -47,7 +52,12 @@ read the keys.
 ## Never losing a key
 
 - Every save writes a new file, flushes it to disk, reads it back, and only
-  then replaces the old one. The previous file is kept as `vault.bak`.
+  then replaces the old one. The previous file is kept as `vault.bak`, and
+  never replaced by a damaged one.
+- If some values are damaged, the others stay readable, and nothing else can be
+  saved until the damaged ones are restored, replaced or removed.
+- Restoring the backup keeps the damaged file. It still opens with the password
+  of its time, so `keys password` has to offer to delete it.
 - One writer at a time, with a file lock.
 - Moving in copies, reads back and compares every key before removing any
   original, as `keys encrypt` does. It moves from both GNOME keyrings.
@@ -58,7 +68,7 @@ read the keys.
 
 The same password window, panel, commands and names. New: **Lock now** in the
 panel, `keys lock`, `keys password` to change it, and a recovery code shown
-once when the vault is made.
+before the vault is made or its password changed, so an error can't lose it.
 
 ## Steps
 
@@ -75,9 +85,8 @@ once when the vault is made.
 6. **Other apps**, separately: they'd need a full Secret Service. Chromium
    keeps the key to its saved logins there, so a mistake costs people those.
 
-## To decide
+## Decided
 
-- **When it locks.** Suggested: when the session ends, with an option to lock
-  with the screen or after some hours.
-- **The recovery code.** Suggested: yes. Without one, a forgotten password means
-  making every key again.
+- **It locks when the session ends**, with an option to lock with the screen.
+- **There is a recovery code.** Without one, a forgotten password means making
+  every key again.

@@ -38,8 +38,10 @@ jobs:
       - name: Install gnome-keyring and libsecret
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gnome-keyring dbus python3-gi gir1.2-secret-1
+          sudo apt-get install -y --no-install-recommends gnome-keyring dbus python3-gi gir1.2-secret-1 libsodium23
       - name: A real gnome-keyring-daemon, fake keys
         env:
           KEYS_INTEGRATION: "1"  # missing tools fail instead of skipping
-        run: /usr/bin/python3 -m unittest discover -s tests -p 'test_keyring_integration.py' -v
+        run: |
+          /usr/bin/python3 -m unittest discover -s tests -p 'test_keyring_integration.py' -v
+          /usr/bin/python3 -m unittest discover -s tests -p 'test_vault.py' -v

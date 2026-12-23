@@ -1,0 +1,31 @@
+{
+ "check": "yCfQBcBlOqiaBUSntvSUPdMkID5aSC9t9iuqYm5CS/4=",
+ "id": "rsK/2ReQ22hbVcPpbMd6Ww==",
+ "index": {
+  "nonce": "AmDfRLmj6Je/W2jpdojqoqxm7KDfjkl6",
+  "sealed": "9qX+rghL5pr0UJn/nQbW3ppL8fO7UnSEkqqc/n3RDzcqkekb9ad8VJkKCbXxzGwk+VSBCn8BAMKu2D+pljPYJ0+yNeo856xSYVcs0v4Oa4of3p+tTKw/rqAsEj7V6GiAEvQdABHcyYNK3MJkGU0Lem8kuQgjuUYxgn4g3fXc0HBlLjJzQmF/G92qJAbcJCL2OiiJOGxYYPmcn4H+URqlsif5afz0ajIn1WdsY5ltGO9ZRK1cKD3QV+zuoppz+SZ9DYyQObS5GP2kaOhd8Aoj5hBnLoEQC6UxN83OraYOFCgMBc7vXGXVyYArZD0YaI5Z+BZwik7U9OhK595ZFhnJryOxUi1xp77ZCEe2OreokE5yNxn+LAPthBHW402gSAzjSprqwiOdloAM2excecQNxwMvKf9Zdb9w04tklKppMkMp3JQpLu27YTwdJujcUrAW"
+ },
+ "keys-vault": 1,
+ "secrets": {
+  "8beb4a19648ae564": {
+   "nonce": "hCTxHwDkzIZuH+ad1fHzJCIsvYEEwDCs",
+   "sealed": "Scx1OKIKDIZHwvYn1sUGghmzW+omsQM9E8m7KWxGnPifyzjOS0opo6aAKw5Xeq8MRRYDmxYpT5yoY5h/T7R0PlkBFfl1AxkPgBeNKiIKiCI="
+  }
+ },
+ "slots": {
+  "password": {
+   "mem": 8192,
+   "nonce": "hfZ+1n6TTj4K03915tsqp/xQb+pWeSoI",
+   "ops": 1,
+   "salt": "uUQ84chpgb918bL6YqN2Ow==",
+   "sealed": "/aM6P+6rMu3bG8xOOeXUTwpiZbabyrkFvt7otXjX8y/uxI1u28T15ZCDR86GKdmOVjYgzHhrMy6128iCqAF+feUZv6B31FKHaKmwtVViyGc="
+  },
+  "recovery": {
+   "mem": 8192,
+   "nonce": "xbyogZJB3eRbeoE0fvmNpzstlw5x7cE3",
+   "ops": 1,
+   "salt": "ejRHOlBFPHsqD53UQuZLtA==",
+   "sealed": "sigWU0SY3EQQe8sFf0q9B+K75Z4un56fP2tfvGafF4WuQfZ00bVRqDxep+eVd+jLw0syEglS3gGWjLJ0W7gMUBOKj0i0YRUbT3REAOSc3Ss="
+  }
+ }
+}

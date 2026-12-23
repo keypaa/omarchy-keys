@@ -209,7 +209,7 @@ for unlocking and for choosing one.
 ## Next: a keyring of our own
 
 An encrypted file for your keys only, without GNOME Keyring. The design, its
-risks and what's left to decide: [docs/vault-plan.md](docs/vault-plan.md).
+risks and steps: [docs/vault-plan.md](docs/vault-plan.md).
 
 ## Maybe: unlocked by the TPM
 

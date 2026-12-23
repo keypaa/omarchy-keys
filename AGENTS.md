@@ -20,6 +20,7 @@ does for users is in [README.md](README.md).
 | `keyslib/model.py` | Pure logic: validation, masking, providers and their variables, `VERSION` |
 | `keyslib/store.py` | GNOME Keyring through libsecret; the only code that reads a secret |
 | `keyslib/atrest.py` | Is the keyring encrypted on disk? From the keyring files' headers, never their values |
+| `keyslib/vault.py`, `sodium.py` | Our own encrypted file and the libsodium calls it needs; no command uses it yet ([plan](docs/vault-plan.md)) |
 | `keyslib/check.py` | Provider endpoints; the only network code |
 | `keyslib/nudge.py` | Locked keyring: the notification asking the user, the file that tells the panel it opened |
 | `keyslib/window.py` | Opens the password window from the CLI and waits for it |
@@ -53,7 +54,8 @@ missing, and `KEYS_INTEGRATION=1` (its CI job) makes that a failure. Run it
 after touching `store.py` or `atrest.py`: the fakes don't know the daemon's
 quirks. `tests/test_password_window.py`
 types into the real window on an invisible desktop (headless sway); run it
-after touching either QML file. Never let a test reach the real keyring, the network,
+after touching either QML file. `tests/test_vault.py` needs
+libsodium; `tests/vault-v1.json` is a vault every later version must open. Never let a test reach the real keyring, the network,
 the clipboard, systemd or `~/.config`.
 
 The plugin is loaded through a symlink and isn't hot-reloaded by saving:
