@@ -11,7 +11,6 @@ import json
 import os
 import pty
 import select
-import resource
 import shutil
 import subprocess
 import sys
@@ -166,6 +165,12 @@ class IntegrationTest(unittest.TestCase):
         flags = Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION
         connection = Gio.DBusConnection.new_for_address_sync(self.address, flags, None, None)
         try:
+            # Say hello first. gnome-keyring-daemon (51.1) now and then aborts
+            # when the first thing a connection asks for is a property of a
+            # keyring or an item: it hasn't registered the client yet.
+            connection.call_sync("org.freedesktop.secrets", "/org/freedesktop/secrets",
+                                 "org.freedesktop.Secret.Service", "ReadAlias", GLib.Variant("(s)", ("default",)),
+                                 None, Gio.DBusCallFlags.NO_AUTO_START, 2000, None)
             return connection.call_sync("org.freedesktop.secrets", path, interface, method,
                                         GLib.Variant(*args), GLib.VariantType(reply),
                                         Gio.DBusCallFlags.NO_AUTO_START, 2000, None).unpack()[0]
@@ -187,30 +192,19 @@ class IntegrationTest(unittest.TestCase):
         argv = ["gnome-keyring-daemon", "--foreground", "--components=secrets",
                 "--control-directory=" + os.path.join(self.runtime, "keyring")]
         last = None
-        # The daemon itself aborts now and then while starting (about 1 in 30
-        # with 51.1), before keys has any part in it: start it again, visibly.
-        for attempt in range(3):
-            # The core limit keeps that off the desktop: 1 tells the kernel
-            # not to report it (0 still would).
-            self.daemon = subprocess.Popen(argv + (["--unlock"] if password else []), env=self.env, text=True,
-                                           preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_CORE, (1, 1)),
-                                           stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            with contextlib.suppress(BrokenPipeError):
-                self.daemon.stdin.write(password or "")
-                self.daemon.stdin.close()
-            deadline = time.monotonic() + 15
-            while time.monotonic() < deadline and self.daemon.poll() is None:
-                try:
-                    last = self.is_locked(collection)
-                    if not (password and last):
-                        return
-                except GLib.Error as e:
-                    last = e
-                time.sleep(0.05)
-            if self.daemon.poll() is None:
-                break
-            last = "it exited with %s" % self.daemon.returncode
-            print("gnome-keyring-daemon died while starting (%s)" % self.daemon.returncode, file=sys.stderr)
+        self.daemon = subprocess.Popen(argv + (["--unlock"] if password else []), env=self.env, text=True,
+                                       stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.daemon.stdin.write(password or "")
+        self.daemon.stdin.close()
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline and self.daemon.poll() is None:
+            try:
+                last = self.is_locked(collection)
+                if not (password and last):
+                    return
+            except GLib.Error as e:
+                last = e
+            time.sleep(0.05)
         self.fail("gnome-keyring-daemon didn't get ready: %s" % last)
 
     @contextlib.contextmanager

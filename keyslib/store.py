@@ -96,6 +96,9 @@ class KeyringStore:
     def _service(self):
         # Held here: libsecret only keeps a weak reference, and an item whose
         # service is gone hangs when its secret is asked for.
+        # Always go through it before asking D-Bus for a property: getting it
+        # makes a first call, without which gnome-keyring-daemon can abort (it
+        # doesn't know the client yet), locking every keyring.
         if self._held is None:
             self._held = self.Secret.Service.get_sync(self.Secret.ServiceFlags.NONE, None)
         return self._held
