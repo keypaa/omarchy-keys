@@ -190,7 +190,7 @@ files, shell history, config files and scripts.
 - Bounded: skips `.git`, `node_modules`, binaries and large files, follows no
   symlinks out of the paths given, and reads nothing over the network.
 
-## Next: encrypted at rest (built, not released)
+### v3.7.0: encrypted (shipped)
 
 Omarchy's default keyring has no password, so GNOME Keyring keeps it as
 readable text. `keys encrypt` moves the keys into a keyring of their own,
@@ -201,7 +201,9 @@ agent that needs a key asks through a notification.
 Chosen over a password on the default keyring, which makes every app wait for
 it when Omarchy logs you in by itself.
 
-**Could follow: unlocked by the TPM.** The same keyring, its password sealed by
+## Maybe: unlocked by the TPM
+
+The `keys encrypt` keyring, its password sealed by
 the computer's TPM (`systemd-creds`), so there's no prompt at all. It would
 still protect a stolen file or backup. Against it: a program running as you
 could ask for the unsealing too, a firmware or board change needs a recovery

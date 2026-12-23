@@ -4,7 +4,10 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [3.7.0] - 2026-12-23
+
+**Update, then run `keys doctor`.** If it says your keyring isn't encrypted, as
+on a stock Omarchy, `keys encrypt` fixes it.
 
 ### Added
 
@@ -532,6 +535,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[3.7.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.7.0
 [3.6.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.6.0
 [3.5.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.5.0
 [3.4.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.4.0
