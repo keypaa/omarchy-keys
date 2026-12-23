@@ -20,7 +20,7 @@ import sys
 
 from . import atrest, newpassword, nudge, strength
 from .model import KeysError, entry
-from .stores import uses_vault
+from .stores import open_store, uses_vault
 from .ui import say, tilde, warn
 
 
@@ -53,7 +53,10 @@ def _one_move():
     folder = os.environ.get("XDG_RUNTIME_DIR")
     if not folder:
         raise KeysError("run this in your desktop session (XDG_RUNTIME_DIR is unset)")
-    fd = os.open(os.path.join(folder, "keys-moving"), os.O_RDWR | os.O_CREAT | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+    try:
+        fd = os.open(os.path.join(folder, "keys-moving"), os.O_RDWR | os.O_CREAT | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+    except OSError as e:
+        raise KeysError("can't write in %s: %s" % (folder, e.strerror)) from None
     try:
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -65,6 +68,8 @@ def _one_move():
 
 
 def cmd_encrypt(store, args):
+    if args.dry_run:  # changes nothing, so it can't get in the way
+        return _encrypt(store, args)
     with _one_move():
         return _encrypt(store, args)
 
@@ -80,6 +85,7 @@ def _encrypt(store, args):
         return cmd_to_vault(args)
     if args.keep:
         raise KeysError("--keep goes with --vault")
+    store = store or open_store()  # none was opened if a move back has only just ended
     if not args.dry_run:
         store.prompt = True  # the user is here, and about to type a password anyway
     entries = {a.get("name"): entry(a) for a in store.list()}  # opens the keyring too

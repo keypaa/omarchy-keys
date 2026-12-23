@@ -665,6 +665,30 @@ class MoveTest(integration.Sandbox):
         self.assertNotIn("keys unlock", shown)
         self.assert_in_vault()
 
+    def test_and_back_with_the_default_keyring_locked(self):
+        self.start("login", "login password")
+        self.keys("add", "main", "--provider", "OpenRouter", stdin=FAKE + "\n")
+        self.keys("_create", stdin=PASSWORD)
+        self.python("from keyslib import vault, session\np = vault.default_path()\n"
+                    "session.save(p, vault.create(p, %r, %r, [({'name': 'main', 'provider': 'OpenRouter'}, %r)], 1, 8192))"
+                    % (PASSWORD, CODE, FAKE_2))
+        self.addCleanup(self.keys, "lock")
+        self.start("API_5fkeys")
+        self.keys("_unlock", "gnome", stdin=PASSWORD)
+        r = self.keys("encrypt", "--gnome", "--yes", code=1)
+        self.assertIn("default keyring is locked", r.stderr)
+        self.assertTrue(os.path.exists(self.vault))
+        self.assertIn("default keyring is locked", self.back(("Go ahead?", "y")))
+        self.sees("main", FAKE_2)
+
+    def test_moving_needs_a_place_for_its_lock(self):
+        self.two_keys()
+        self.keys("encrypt", "--dry-run")
+        os.mkdir(os.path.join(self.runtime, "keys-moving"))
+        self.assertIn("can't write in", self.keys("encrypt", "--yes", code=1).stderr)
+        self.keys("encrypt", "--dry-run")
+        self.assert_untouched()
+
     def test_gnomes_password_while_there_is_a_vault(self):
         """The window's `_unlock gnome` isn't about the vault."""
         other = "for gnome's own keyring"

@@ -394,6 +394,19 @@ class KeyringStore:
         """Whether take_back()'s copies are all still what is used."""
         return all(self._copy_of(self._clean(a), s) is not None and len(self._items(a["name"])) == 1 for a, s in copied)
 
+    def hidden_default(self):
+        """Whether the desktop's default keyring stays locked: keys saved in
+        it before wouldn't be seen."""
+        with keyring_errors():
+            default = self.Secret.Collection.for_alias_sync(
+                self._service(), "default", self.Secret.CollectionFlags.NONE, None)
+            path = default.get_object_path() if default else None
+            if path is None or path == ENCRYPTED or not self._locked_at(path):
+                return False
+            # Opens one without a password; only returns a prompt otherwise.
+            self._service().call_sync("Unlock", self.GLib.Variant("(ao)", ([path],)), 0, -1, None)
+        return bool(self._locked_at(path))
+
     def _copy_of(self, attrs, secret):
         for item in self._items(attrs["name"]):
             if is_encrypted_item(item) and self._clean(dict(item.get_attributes())) == attrs and \

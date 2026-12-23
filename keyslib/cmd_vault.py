@@ -228,6 +228,7 @@ def cmd_to_gnome(args, gnome=None):
     before = v.everything()  # or it says what's damaged
     gnome = gnome or _gnome()
     exists = gnome.has_encrypted()
+    hidden = gnome.hidden_default()
     there = {}
     for attrs, item in _originals(gnome, BACK):
         there.setdefault(attrs["name"], []).append(gnome.secret_of(item))
@@ -246,9 +247,14 @@ def cmd_to_gnome(args, gnome=None):
             "(keys rm)." % ", ".join(only_there))
     say("The vault stays beside it, encrypted and unused, until you delete it." if exists else
         "You'll choose a password for that keyring. The vault stays, encrypted and unused, until you delete it.")
+    if hidden:
+        warn("your desktop's default keyring is locked, so older copies of your keys in it, if any, can't be seen. "
+             "To be sure, unlock it first in Seahorse (Passwords and Keys)")
     if args.dry_run:
         say("Dry run: nothing changed.")
         return 0
+    if args.yes and hidden:
+        raise KeysError("can't tell what would be replaced: run this without --yes")
     if args.yes and older:
         raise KeysError("GNOME Keyring's older values would be replaced: run this without --yes")
     if not args.yes:
