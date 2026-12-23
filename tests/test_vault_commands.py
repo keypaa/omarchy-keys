@@ -492,6 +492,192 @@ class MoveTest(integration.Sandbox):
         self.assertEqual(len(json.loads(self.keys("list", "--json").stdout)), 1)
         self.keys("add", "again", "--provider", "OpenRouter", stdin=FAKE + "\n")
 
+    def back(self, *answers, code=0):
+        return self.talk(["encrypt", "--gnome"], *answers, code=code)
+
+    def test_and_back_to_a_new_keyring(self):
+        self.two_keys()
+        self.assertIn("no vault to come back from", self.keys("encrypt", "--gnome").stdout)
+        self.move()
+        self.keys("edit", "judge", "--expires", "2097-01-01")
+        self.before = json.loads(self.keys("list", "--json").stdout)
+        self.assertIn("2 keys to bring back", self.keys("encrypt", "--gnome", "--dry-run").stdout)
+        self.assertIn("not a terminal", self.keys("encrypt", "--gnome", code=1).stderr)
+        self.env["CLAUDECODE"] = "1"
+        self.assertIn("yourself", self.keys("encrypt", "--gnome", "--yes", code=1).stderr)
+        del self.env["CLAUDECODE"]
+        self.back(("Go ahead?", "n"))
+        with self.password_window("-"):
+            self.assertIn("Cancelled", self.back(("Go ahead?", "y"), code=1))
+        self.assert_in_vault()
+        self.assertNotIn(b"dev.keypaa.keys", self.on_disk())
+        with self.password_window(PASSWORD):
+            shown = self.back(("Go ahead?", "y"))
+        self.assertIn("Brought back and checked 2 keys", shown)
+        self.assertEqual(sorted(os.listdir(os.path.dirname(self.vault))), ["vault.lock", "vault.old-1", "vault.old-1.bak"])
+        now = json.loads(self.keys("list", "--json").stdout)
+        self.assertEqual(sorted(now, key=lambda k: k["name"]), sorted(self.before, key=lambda k: k["name"]))
+        self.before = now  # each store lists in an order of its own
+        self.assert_moved()
+        self.assertEqual(json.loads(self.keys("_installed").stdout)["vault"], False)
+        self.keys("lock")
+        self.keys("_unlock", stdin=PASSWORD)
+        self.assert_moved()
+        # And there again: the one set aside isn't in the way.
+        self.move()
+        self.assert_in_vault()
+
+    def test_and_back_over_what_was_kept(self):
+        """From the default keyring with --keep: one replaced since, one removed, one added."""
+        self.two_keys()
+        self.move("--keep")
+        self.keys("add", "main", "--force", stdin=FAKE_2 + "\n")
+        self.keys("rm", "judge", "--yes")
+        self.keys("add", "third", "--provider", "OpenRouter", stdin=FAKE + "\n")
+        self.assertIn("without --yes", self.keys("encrypt", "--gnome", "--yes", code=1).stderr)
+        with self.password_window(PASSWORD):
+            shown = self.back(("Go ahead?", "y"))
+        self.assertIn("another value, from before, for main", shown)
+        self.assertIn("be back too: judge", shown)
+        self.assertIn("without a password", shown)  # judge still is
+        self.assertNotIn(FAKE.encode(), self.on_disk())
+        self.sees("main", FAKE_2)
+        self.sees("third", FAKE)
+        self.assertEqual({k["name"] for k in json.loads(self.keys("list", "--json").stdout)}, {"main", "judge", "third"})
+        self.assertIn("1 key", self.keys("encrypt", "--yes").stdout)
+        self.assertIn(b"other-app-password", self.on_disk())
+
+    def test_and_back_to_the_encrypted_one_kept(self):
+        self.two_keys()
+        with self.password_window(PASSWORD):
+            self.keys("encrypt", "--yes")
+        self.move("--keep")
+        self.keys("edit", "main", "--rename", "first")
+        self.keys("encrypt", "--gnome", "--yes")
+        self.sees("first", FAKE)
+        self.sees("main", FAKE)  # the original by its old name: said, and never removed unasked
+        self.keys("rm", "main", "--yes")
+        self.assertEqual(len(json.loads(self.keys("list", "--json").stdout)), 2)
+
+    def test_and_back_while_the_vault_changes(self):
+        self.two_keys()
+        self.move()
+        with self.password_window(PASSWORD):
+            self.python("from keyslib import cmd_vault, vault\nfrom unittest import mock\n"
+                        "from keyslib.model import KeysError\nreal = vault.set_aside\n"
+                        "def late(path, key, copied, there):\n    vault.Vault(path, key).put({'name': 'late'}, 'x')\n"
+                        "    return real(path, key, copied, there)\nvault.set_aside = late\n"
+                        "try: cmd_vault.cmd_to_gnome(mock.Mock(yes=True, dry_run=False))\n"
+                        "except KeysError as e: assert 'changed meanwhile' in str(e), e\n"
+                        "else: raise SystemExit('it went through')")
+        self.assertEqual(len(json.loads(self.keys("list", "--json").stdout)), 3)  # the vault's still in use
+        self.assertIn("checked 3 keys", self.keys("encrypt", "--gnome", "--yes").stdout)
+        self.assertEqual(len(json.loads(self.keys("list", "--json").stdout)), 3)
+
+    def test_and_back_from_a_damaged_vault(self):
+        self.two_keys()
+        self.move()
+        with open(self.vault) as f:
+            doc = json.load(f)
+        doc["secrets"].popitem()
+        with open(self.vault, "w") as f:
+            json.dump(doc, f)
+        self.assertIn("keys repair", self.keys("encrypt", "--gnome", "--yes", code=1).stderr)
+        self.assertTrue(os.path.exists(self.vault))
+        self.assertNotIn(b"dev.keypaa.keys", self.on_disk())
+
+    def test_and_back_one_move_at_a_time(self):
+        """The other way round at the same moment would remove what this one copied."""
+        self.two_keys()
+        with self.password_window(PASSWORD):
+            self.keys("encrypt", "--yes")
+        self.move("--keep")
+
+        def meanwhile(shown):
+            for way in ("--vault", "--gnome"):
+                self.assertIn("another keys encrypt", self.keys("encrypt", way, "--yes", code=1).stderr)
+            return "y"
+        self.back(("Go ahead?", meanwhile))
+        self.assert_moved()
+
+    def test_and_back_if_the_copies_go(self):
+        self.two_keys()
+        self.move()
+        self.keys("_create", stdin=PASSWORD)
+        self.python("from keyslib import cmd_vault, vault\nfrom unittest import mock\nfrom keyslib.model import KeysError\n"
+                    "real = KeyringStore.has_all\n"
+                    "def gone(s, copied):\n    s._delete(s._items('main')[0])\n    return real(s, copied)\n"
+                    "KeyringStore.has_all = gone\n"
+                    "try: cmd_vault.cmd_to_gnome(mock.Mock(yes=True, dry_run=False))\n"
+                    "except KeysError as e: assert 'copies changed' in str(e), e\nelse: raise SystemExit('went through')")
+        self.assert_in_vault()
+
+    def test_and_back_stopped_halfway(self):
+        self.two_keys()
+        self.move()
+        self.keys("_create", stdin=PASSWORD)
+        for stop in ("s._store(a, x, ENCRYPTED)", "pass"):  # right after writing one, then before the second
+            self.python("import os\nfrom keyslib import cmd_vault\nfrom keyslib.store import ENCRYPTED\nfrom unittest import mock\n"
+                        "real, n = KeyringStore.take_back, []\n"
+                        "def half(s, a, x):\n    n.append(1)\n    if len(n) == 2:\n        %s\n        os._exit(0)\n"
+                        "    real(s, a, x)\nKeyringStore.take_back = half\n"
+                        "cmd_vault.cmd_to_gnome(mock.Mock(yes=True, dry_run=False))\nraise SystemExit('not stopped')" % stop)
+            self.assert_in_vault()
+        self.keys("encrypt", "--gnome", "--yes")
+        self.before = sorted(self.before, key=lambda k: k["name"])
+        self.assertEqual(sorted(json.loads(self.keys("list", "--json").stdout), key=lambda k: k["name"]), self.before)
+        self.sees("main", FAKE)
+
+    def test_and_back_from_a_linked_vault(self):
+        self.two_keys()
+        self.move()
+        self.keys("_create", stdin=PASSWORD)
+        self.keys("lock")
+        real = os.path.join(self.home, "elsewhere")
+        os.mkdir(real)
+        real = os.path.join(real, "vault")
+        os.rename(self.vault, real)
+        os.symlink(real, self.vault)  # its vault.bak stays by the link
+        self.keys("_unlock", stdin=PASSWORD)
+        self.python("import os\nfrom keyslib import vault, session\np = vault.default_path()\nv = vault.Vault(p, session.load(p))\n"
+                    "real = os.rename\n"
+                    "def full(a, b):\n    if a.endswith('vault'): raise OSError(28, 'No space left on device')\n    real(a, b)\n"
+                    "os.rename = full\n"
+                    "try: vault.set_aside(p, v.key, v.everything(), lambda: True)\n"
+                    "except vault.VaultError as e: assert 'No space' in str(e), e\nelse: raise SystemExit('went through')")
+        self.assert_in_vault()  # the link is back, and
+        self.assertTrue(os.path.exists(self.vault + ".bak"))
+        self.keys("encrypt", "--gnome", "--yes")
+        self.assertEqual(len(json.loads(self.keys("list", "--json").stdout)), 2)
+        self.sees("main", FAKE)
+        self.assertTrue(os.path.exists(real + ".old-1"))
+        self.assertEqual([n for n in os.listdir(self.runtime) if n.startswith("keys-vault-") and not n.endswith(".lock")], [])
+
+    def test_and_back_but_gnomes_password_isnt_given(self):
+        self.two_keys()
+        with self.password_window(PASSWORD):
+            self.keys("encrypt", "--yes")
+        self.move("--keep")
+        self.start("API_5fkeys")
+        with self.password_window("-"):
+            shown = self.back(code=1)
+        self.assertIn("To try again: keys encrypt --gnome", shown)
+        self.assertNotIn("keys unlock", shown)
+        self.assert_in_vault()
+
+    def test_gnomes_password_while_there_is_a_vault(self):
+        """The window's `_unlock gnome` isn't about the vault."""
+        other = "for gnome's own keyring"
+        self.two_keys()
+        self.assertEqual(self.keys("_create", stdin=other).stderr, "")
+        self.keys("encrypt", "--yes")
+        self.move("--keep")
+        self.start("API_5fkeys")
+        self.keys("_unlock", "gnome", stdin=PASSWORD, code=2)
+        self.keys("_unlock", stdin=other, code=2)
+        self.keys("_unlock", "gnome", stdin=other)
+        self.assertIn("Brought back", self.keys("encrypt", "--gnome", "--yes").stdout)
+
     def test_locking_gnomes_keyring(self):
         self.two_keys()
         self.assertIn("keys encrypt", self.keys("lock", code=1).stderr)

@@ -146,6 +146,7 @@ in the keyring: `keys rm NAME` first if you want them gone.
 | `keys scan [PATH…] [--no-history] [--json]` | Find keys left in plain text on disk; exits 1 if any | Yes, compared in memory |
 | `keys encrypt [-y] [--dry-run]` | Move your keys into an encrypted keyring of their own | Yes, from one keyring to the other |
 | `keys encrypt --vault [--keep] [-y] [--dry-run]` | Move them into one encrypted file instead, without GNOME Keyring ([new](#a-vault-instead-of-gnome-keyring)) | Yes, from the keyring to the file |
+| `keys encrypt --gnome [-y] [--dry-run]` | Bring them back from the vault into GNOME Keyring; the vault is kept, unused | Yes, from the file to the keyring |
 | `keys unlock` | Type the keyring's password, in Omarchy's style of window | No |
 | `keys lock [--with-screen on\|off] [--after TIME]` | Lock your keys now, whenever your screen locks, or (the vault) after a time without use | No |
 | `keys password [--forgot]` | Change the vault's password and recovery code | Yes, to encrypt them again |
@@ -575,6 +576,7 @@ just without its credits.
 | The vault's key while it's unlocked | half in the kernel's keyring, half in `$XDG_RUNTIME_DIR/keys-vault-…`, gone when your last session ends | Yes, in halves |
 | Last check results | `~/.local/state/keys/checks.json` | No: names, statuses, dates |
 | Reminders already sent | `~/.local/state/keys/reminded.json` | No |
+| That a move is running | `$XDG_RUNTIME_DIR/keys-moving`, an empty file gone at logout | No |
 | Whether you've been asked to unlock, and have | `$XDG_RUNTIME_DIR/keys-asked`, `keys-unlocked`, empty files gone at logout | No |
 | Reminders on or off, when to lock | `~/.config/keys/config.json` | No |
 | Your yes to saving in an unencrypted keyring | `~/.local/state/keys/plaintext-accepted` | No |
@@ -662,6 +664,7 @@ keys in one encrypted file of its own:
 keys encrypt --vault --dry-run   # what would move
 keys encrypt --vault --keep      # try it: the originals stay in GNOME Keyring
 keys encrypt --vault             # move, or finish the move
+keys encrypt --gnome             # changed your mind: back to GNOME Keyring
 ```
 
 - **You get a recovery code** to write down, then choose a password. Either one
@@ -677,6 +680,10 @@ keys encrypt --vault             # move, or finish the move
 - **Changing the password** (`keys password`) also changes the recovery code,
   and encrypts everything again. A copy of the vault from before still opens
   with the password of its time: if one leaked, make new API keys.
+- **You can go back.** `keys encrypt --gnome` copies every key into GNOME
+  Keyring's encrypted keyring, changes made since included, and reads each one
+  back before it stops using the vault. That file stays beside, encrypted, as
+  `vault.old-1` (and `vault.old-1.bak`), until you delete it.
 - **To back it up**, copy the file. It's encrypted already.
 - **If the file is damaged**, `keys` says so. `keys repair` goes back to the
   last version, or saves what can still be read.

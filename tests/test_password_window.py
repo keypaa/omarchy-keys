@@ -174,7 +174,7 @@ class PasswordWindowTest(integration.Sandbox):
         self.state("open")
         self.type("wrong", "-k", "Return")
         self.wait(lambda: self.ipc("passwordState") == "open", "the window")
-        time.sleep(1.2)
+        time.sleep(2.5)
         self.type(password, "-k", "Return")
         self.state("unlocked")
         self.assertIn("Unlocked: 2 keys", self.finish(unlock))
@@ -200,6 +200,38 @@ class PasswordWindowTest(integration.Sandbox):
         self.state("unlocked")
         self.assertNotIn("%s/" % integration.ROOT, "\n".join(
             line for line in self.logged().splitlines() if "WARN" in line and "outside of the config" not in line))
+
+    def test_back_from_the_vault(self):
+        """Each password goes to its own store: GNOME's isn't the vault's."""
+        self.two_keys()
+        self.keys("_create", stdin=integration.PASSWORD)
+        self.keys("encrypt", "--yes")
+        self.in_python("session.save(p, vault.create(p, 'the vault has another', %r, "
+                       "[({'name': 'main', 'provider': 'OpenRouter'}, %r)], 1, 8192))" % ("0" * 26, integration.FAKE_2))
+        self.addCleanup(self.in_python, "session.forget(p)")
+        self.start("API_5fkeys")  # locked
+        self.desktop()
+        self.keys("lock")
+        back = subprocess.Popen(["script", "-qec", " ".join(KEYS + ["encrypt", "--gnome"]), "/dev/null"], env=self.env,
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        self.state("open")
+        self.type("the vault has another", "-k", "Return")
+        self.wait(lambda: self.ipc("passwordState") == "open" and not self.vault_locked(), "the second window")
+        time.sleep(0.5)
+        self.shot("gnome")
+        self.type("the vault has another", "-k", "Return")  # not that one
+        time.sleep(1.5)
+        self.state("open")
+        self.type(integration.PASSWORD, "-k", "Return")
+        self.state("unlocked")
+        out = back.communicate("y\n", timeout=20)[0]
+        self.assertEqual(back.returncode, 0, out)
+        self.assertIn("Brought back and checked 1 key.", out)
+        self.sees("main", integration.FAKE_2)
+        self.wait(lambda: self.bar_locked() == "false", "the bar")
+
+    def vault_locked(self):
+        return not [n for n in os.listdir(self.runtime) if n.startswith("keys-vault-") and not n.endswith(".lock")]
 
     def in_python(self, code):
         subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r)\nfrom keyslib import vault, session\n"

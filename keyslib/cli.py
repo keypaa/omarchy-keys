@@ -161,6 +161,8 @@ def parser():
 
     en.add_argument("--vault", action="store_true",
                     help="into one encrypted file of keys' own, without GNOME Keyring (new)")
+    en.add_argument("--gnome", action="store_true",
+                    help="back from the vault into GNOME Keyring; the vault is kept, unused")
     en.add_argument("--keep", action="store_true", help="with --vault: leave the originals in GNOME Keyring, unused")
 
     sub.add_parser("unlock", help="type the keyring's password now, in your desktop's window")
@@ -281,7 +283,11 @@ def main(argv=None, store=None):
         # For the password window, which types into stdin.
         try:
             if store is None and argv[0] != "_new":
-                store = open_store(prompt=False)
+                if argv[0] == "_create" or argv[1:] == ["gnome"]:  # that one, vault or not
+                    from .store import KeyringStore
+                    store = KeyringStore(prompt=False)
+                else:
+                    store = open_store(prompt=False)
             return with_typed_password(store, argv[0])
         except (KeysError, UnicodeDecodeError) as e:
             warn(str(e) if isinstance(e, KeysError) else "that password isn't valid text")
@@ -300,7 +306,7 @@ def main(argv=None, store=None):
         # The doctor opens the keyring itself: it must run, and say why, when
         # the keyring is what's broken.
         if store is None and handler not in (cmd_doctor, cmd_password, cmd_repair) and not (
-                handler is cmd_encrypt and (args.vault or uses_vault())):
+                handler is cmd_encrypt and (args.vault or args.gnome or uses_vault())):
             store = open_store()
             store.on_unlock = nudge.unlocked
         code = handler(store, args)

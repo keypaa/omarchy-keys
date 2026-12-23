@@ -155,7 +155,8 @@ class KeyringStore:
             return
         if self.prompt:
             warn("the keyring is locked: type its password in the window that opens")
-            if window.ask("unlock") is None:  # not on Omarchy: GNOME's own
+            # With a vault, "unlock" would be about that one.
+            if window.ask("gnome" if vault.exists(vault.default_path()) else "unlock") is None:  # not on Omarchy: GNOME's own
                 with contextlib.suppress(KeyringError), keyring_errors():
                     service = self._service()
                     service.load_collections_sync(None)
@@ -304,8 +305,10 @@ class KeyringStore:
         return value
 
     def store(self, attrs, secret, collection=None):
-        attrs = self._clean(attrs)
         self._still_used()
+        self._store(self._clean(attrs), secret, collection)
+
+    def _store(self, attrs, secret, collection=None):
         self._open()
         collection = collection or (ENCRYPTED if self.has_encrypted() else self.Secret.COLLECTION_DEFAULT)
         with keyring_errors():
@@ -369,6 +372,35 @@ class KeyringStore:
     def delete(self, item):
         self._delete(item)
 
+    # -- keys encrypt --gnome: back from the vault
+
+    def take_back(self, attrs, secret):
+        """This key, with this value, in the encrypted keyring: written if it
+        isn't there, read back and compared. Only then do any others by that
+        name go, in either keyring."""
+        attrs = self._clean(attrs)
+        copy = self._copy_of(attrs, secret)
+        if copy is None:
+            self._store(attrs, secret, ENCRYPTED)
+            copy = self._copy_of(attrs, secret)
+            if copy is None:
+                raise KeysError("the copy of %s didn't come back the same; your keys are still in the vault"
+                                % attrs["name"])
+        for item in self._items(attrs["name"]):
+            if item.get_object_path() != copy.get_object_path():
+                self._delete(item)
+
+    def has_all(self, copied):
+        """Whether take_back()'s copies are all still what is used."""
+        return all(self._copy_of(self._clean(a), s) is not None and len(self._items(a["name"])) == 1 for a, s in copied)
+
+    def _copy_of(self, attrs, secret):
+        for item in self._items(attrs["name"]):
+            if is_encrypted_item(item) and self._clean(dict(item.get_attributes())) == attrs and \
+                    hmac.compare_digest(self._secret_of(item).encode(), secret.encode()):
+                return item
+        return None
+
     # -- keys encrypt: from the old keyring into the encrypted one
 
     def create_encrypted(self):
@@ -377,13 +409,7 @@ class KeyringStore:
         asked = window.ask("create")
         if asked is not None:
             if asked:
-                # Another process made it: this connection's list is older.
-                self.Secret.Service.disconnect()
-                self._held = None
-                with keyring_errors():
-                    self._service().load_collections_sync(None)
-                    self._made = next(c for c in self._service().get_collections()
-                                      if c.get_object_path() == ENCRYPTED)
+                self._find_made()
             return asked
         with keyring_errors():
             try:
@@ -392,7 +418,11 @@ class KeyringStore:
             except Exception as e:
                 # Cancelled: libsecret then looks for a keyring at "/".
                 if getattr(e, "domain", "") == "g-dbus-error-quark" and e.code in NO_OBJECT:
-                    return False
+                    if not self.has_encrypted():
+                        return False
+                    # Now and then it says that of one it did make.
+                    self._find_made()
+                    return True
                 raise
         if made is None:
             return False
@@ -403,6 +433,15 @@ class KeyringStore:
             raise KeysError("this Secret Service names keyrings in a way keys doesn't know, so nothing was "
                             "changed. keys encrypt needs GNOME Keyring")
         return True
+
+    def _find_made(self):
+        """The keyring just made, by another process: this connection's list
+        is older than it."""
+        self.Secret.Service.disconnect()
+        self._held = None
+        with keyring_errors():
+            self._service().load_collections_sync(None)
+            self._made = next(c for c in self._service().get_collections() if c.get_object_path() == ENCRYPTED)
 
     def drop_empty_encrypted(self):
         """Take back a keyring create_encrypted() just made. Refuses one that

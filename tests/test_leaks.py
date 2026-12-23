@@ -243,12 +243,12 @@ class LeakTest(unittest.TestCase):
 
     def test_password_window(self):
         self.store = MovableStore()
-        for command in ("_unlock", "_create", "_new"):
+        for command in (("_unlock",), ("_unlock", "gnome"), ("_create",), ("_new",)):
             for typed in (CANARY, "right " + CANARY, CANARY * 200, CANARY + "\0"):
                 stdin = mock.Mock(buffer=io.BytesIO(typed.encode()), isatty=lambda: False)
                 out, err = io.StringIO(), io.StringIO()
                 with mock.patch("sys.stdin", stdin), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-                    cli.main([command], store=self.store)
+                    cli.main(list(command), store=self.store)
                 self.outputs = getattr(self, "outputs", []) + [out.getvalue() + err.getvalue()]
         for text in self.outputs:
             self.assertFalse(any(CANARY[i:i + 8] in text for i in range(len(CANARY) - 7)), "leaked")

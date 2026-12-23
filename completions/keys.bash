@@ -90,7 +90,7 @@ _keys() {
     init) flags="--key --output --force" ;;
     import) flags="--project --yes --move --dry-run" ;;
     scan) flags="--no-history --json" ;;
-    encrypt) flags="--yes --dry-run --vault --keep" ;;
+    encrypt) flags="--yes --dry-run --vault --keep --gnome" ;;
     lock) flags="--with-screen --after" ;;
     password) flags="--forgot" ;;
     vars | projects | doctor) flags="--json" ;;

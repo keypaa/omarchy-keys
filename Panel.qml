@@ -161,7 +161,7 @@ Panel {
     // For `keys` (keyslib/window.py): show the password window, then ask how
     // it went. It never passes the password.
     function askPassword(mode: string): string {
-      if (["unlock", "verify", "create", "new"].indexOf(mode) < 0) return "unknown"
+      if (["unlock", "gnome", "verify", "create", "new"].indexOf(mode) < 0) return "unknown"
       if (passwordWindow.shown) return passwordWindow.mode === mode ? "ok" : "busy"
       root.close()
       root.afterUnlock = ""

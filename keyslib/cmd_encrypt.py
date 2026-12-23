@@ -13,6 +13,9 @@ Only items `keys` saved are touched, always through the keyring service. Run
 again after an interruption, it carries on where it stopped.
 """
 
+import contextlib
+import fcntl
+import os
 import sys
 
 from . import atrest, newpassword, nudge, strength
@@ -25,7 +28,7 @@ def _count(n):
     return "%d key%s" % (n, "" if n == 1 else "s")
 
 
-def _check_encrypted(store, just_made):
+def check_encrypted(store, just_made, again="keys encrypt"):
     """Go on only if the file says it's encrypted: a blank password is allowed
     by the desktop's window, and would change nothing."""
     path = atrest.encrypted_file()
@@ -36,14 +39,42 @@ def _check_encrypted(store, just_made):
         store.drop_empty_encrypted()
     if blank and just_made:
         raise KeysError("a blank password means no encryption, so nothing was changed. "
-                        "Run keys encrypt again and choose one")
+                        "Run %s again and choose one" % again)
     if blank:
         raise KeysError("the “API keys” keyring has a blank password, so it isn't encrypted; nothing was moved. "
-                        "Set one in Seahorse (Passwords and Keys), then run keys encrypt again")
+                        "Set one in Seahorse (Passwords and Keys), then run %s again" % again)
     raise KeysError("couldn't check on disk that %s is encrypted, so nothing was moved" % tilde(path))
 
 
+@contextlib.contextmanager
+def _one_move():
+    """One at a time, whichever way, its questions included: a move that
+    removes what's in both places mustn't meet one going the other way."""
+    folder = os.environ.get("XDG_RUNTIME_DIR")
+    if not folder:
+        raise KeysError("run this in your desktop session (XDG_RUNTIME_DIR is unset)")
+    fd = os.open(os.path.join(folder, "keys-moving"), os.O_RDWR | os.O_CREAT | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise KeysError("another keys encrypt is running; finish that one first") from None
+        yield
+    finally:
+        os.close(fd)
+
+
 def cmd_encrypt(store, args):
+    with _one_move():
+        return _encrypt(store, args)
+
+
+def _encrypt(store, args):
+    if args.gnome:
+        if args.vault or args.keep:
+            raise KeysError("--gnome goes with neither --vault nor --keep")
+        from .cmd_vault import cmd_to_gnome
+        return cmd_to_gnome(args)
     if args.vault or uses_vault():
         from .cmd_vault import cmd_to_vault
         return cmd_to_vault(args)
@@ -55,7 +86,7 @@ def cmd_encrypt(store, args):
     exists = store.has_encrypted()
     old = store.outside_encrypted()
     if exists and not old:
-        _check_encrypted(store, just_made=False)
+        check_encrypted(store, just_made=False)
         say("Your keys are already in their own encrypted keyring (%s)." % tilde(atrest.encrypted_file()))
         return 0
     if not exists and not atrest.plain_files():
@@ -91,7 +122,7 @@ def cmd_encrypt(store, args):
             say("Cancelled; nothing changed.")
             return 1
     store.unlock()
-    _check_encrypted(store, just_made=not exists)
+    check_encrypted(store, just_made=not exists)
 
     for item in old:
         store.copy_in(item)

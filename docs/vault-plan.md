@@ -67,6 +67,9 @@ read the keys.
 - One writer at a time, with a file lock.
 - Moving in copies, reads back and compares every key before removing any
   original, as `keys encrypt` does. It moves from both GNOME keyrings.
+- Going back (`keys encrypt --gnome`) works the same way: written, read back and
+  compared in GNOME Keyring while the vault is still in use. The last step renames
+  the vault to `vault.old-1`; it refuses if anything changed meanwhile.
 - For backups, copy the file: it's encrypted already.
 - An unknown format version is refused, never guessed at.
 

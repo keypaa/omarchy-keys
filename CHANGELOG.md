@@ -12,7 +12,8 @@ All notable changes to `keys`. The format follows
   without GNOME Keyring. New, and not reviewed by anyone outside yet, so it's
   a choice, not the default; `--keep` leaves the originals where they are.
   While locked, not even the names of your keys can be read. It comes with a
-  recovery code, `keys password` and `keys repair`.
+  recovery code, `keys password` and `keys repair`, and `keys encrypt --gnome`
+  brings your keys back to GNOME Keyring.
 - **`keys lock`**, and a lock in the panel (Ctrl+L): lock your keys again
   without logging out. `keys lock --with-screen on` does it with your screen.
 - **The vault locks by itself** once no key was used for 4 hours. Pick another

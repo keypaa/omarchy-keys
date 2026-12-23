@@ -18,6 +18,7 @@ Item {
   required property var strings
 
   // "" (closed); "unlock"; "verify", the same though it may be open already;
+  // "gnome", GNOME Keyring's password while the keys are in a vault;
   // or a new password, typed twice: "create" makes GNOME's keyring with it,
   // "new" hands it to the `keys` command waiting for one.
   property string mode: ""
@@ -85,7 +86,7 @@ Item {
     if (checking || problem !== "") return
     var typed = input.text
     if (!choosing) {
-      if (typed !== "") check(["_unlock"], typed)
+      if (typed !== "") check(mode === "gnome" ? ["_unlock", "gnome"] : ["_unlock"], typed)
     } else if (typed === "") {
       fail("passwordBlank")
     } else if (!confirming && strength.why !== "") {
@@ -308,7 +309,7 @@ Item {
         id: label
         textFormat: Text.PlainText
         anchors.centerIn: parent
-        text: root.strings.t(root.choosing ? "title" : "unlockTitle") + (root.advice !== "" ? " · " + root.advice : "")
+        text: (root.mode === "gnome" ? "GNOME Keyring" : root.strings.t(root.choosing ? "title" : "unlockTitle")) + (root.advice !== "" ? " · " + root.advice : "")
         color: root.foreground
         font.family: root.fontFamily
         font.pixelSize: Commons.Style.font.bodySmall

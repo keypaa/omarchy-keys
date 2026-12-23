@@ -1,10 +1,15 @@
-"""keys encrypt --vault, lock, password and repair.
+"""keys encrypt --vault and --gnome, lock, password and repair.
 
 The move: every key is read, and the vault is made with all of them in one
 save, so there's never a vault with some. Then each is read back from it and
 compared with the original again before that is removed.
+
+And back: each key is written to GNOME Keyring's encrypted keyring and read
+back while the vault is still the one in use. Setting the vault aside is the
+last step, and the only one that changes where keys looks.
 """
 
+import contextlib
 import datetime as dt
 import getpass
 import hmac
@@ -12,8 +17,9 @@ import os
 import re
 import sys
 
-from . import newpassword, nudge, omarchy, remind, session, vault, window
-from .model import KeysError, entry
+from . import atrest, newpassword, nudge, omarchy, remind, session, vault, window
+from .cmd_encrypt import check_encrypted
+from .model import KeyringLocked, KeysError, entry
 from .stores import uses_vault
 from .ui import say, tilde, warn
 from .vaultstore import LOCK_AFTER, VaultStore, lock_after
@@ -66,8 +72,19 @@ def _gnome():
     return KeyringStore()  # asks for its password only in a person's terminal
 
 
-def _originals(gnome):
-    gnome.list()  # opens it
+@contextlib.contextmanager
+def _gnome_open(again):
+    """GNOME Keyring's own "locked" says to run keys unlock: here, that would
+    open the vault."""
+    try:
+        yield
+    except KeyringLocked:
+        raise KeysError("GNOME Keyring stayed locked; nothing was changed. To try again: %s" % again) from None
+
+
+def _originals(gnome, again="keys encrypt --vault"):
+    with _gnome_open(again):
+        gnome.list()  # opens it
     return [(dict(item.get_attributes()), item) for item in gnome.items()]
 
 
@@ -108,6 +125,7 @@ def cmd_to_vault(args, gnome=None):
     say("Copied and checked %s." % _count(len(values)) if values else "Made the vault. New keys go there from now on.")
     if args.keep:
         say("The originals stay in GNOME Keyring, unused. To remove them later: keys encrypt --vault")
+        say("To go back to GNOME Keyring: keys encrypt --gnome")
         return 0
     v = vault.Vault(path, key)
     for attrs, item in _originals(gnome):
@@ -190,6 +208,80 @@ def _finish(path, gnome, originals, args):
         warn("GNOME Keyring still holds: %s. The vault has another value, or couldn't take it" % ", ".join(sorted(kept)))
         return 1
     say("Removed them from GNOME Keyring.")
+    return 0
+
+
+# ---- keys encrypt --gnome ---------------------------------------------------
+
+BACK = "keys encrypt --gnome"
+
+
+def cmd_to_gnome(args, gnome=None):
+    path = vault.default_path()
+    if not uses_vault():
+        say("Your keys are in GNOME Keyring already; there is no vault to come back from.")
+        return 0
+    if nudge.by_agent():
+        raise KeysError("this moves all your keys: run it yourself, in a terminal")
+    VaultStore().list()  # opens it
+    v = vault.Vault(path, session.load(path))
+    before = v.everything()  # or it says what's damaged
+    gnome = gnome or _gnome()
+    exists = gnome.has_encrypted()
+    there = {}
+    for attrs, item in _originals(gnome, BACK):
+        there.setdefault(attrs["name"], []).append(gnome.secret_of(item))
+    older = sorted(a["name"] for a, secret in before if any(
+        not hmac.compare_digest(secret.encode(), other.encode()) for other in there.get(a["name"], ())))
+    only_there = sorted(there.keys() - {a["name"] for a, _ in before})
+
+    say("%s to bring back from the vault into GNOME Keyring, in its encrypted keyring, “API keys”." % _count(len(before)))
+    for attrs, _ in sorted(before, key=lambda b: b[0]["name"].lower()):
+        e = entry(attrs)
+        say("  %s  %s  %s" % (e["name"].ljust(max(len(a["name"]) for a, _ in before)), e["hint"], e["provider"]))
+    if older:
+        say("GNOME Keyring has another value, from before, for %s: the vault's takes its place." % ", ".join(older))
+    if only_there:
+        say("Only in GNOME Keyring, so they'll be back too: %s. If you had removed them, remove them again after "
+            "(keys rm)." % ", ".join(only_there))
+    say("The vault stays beside it, encrypted and unused, until you delete it." if exists else
+        "You'll choose a password for that keyring. The vault stays, encrypted and unused, until you delete it.")
+    if args.dry_run:
+        say("Dry run: nothing changed.")
+        return 0
+    if args.yes and older:
+        raise KeysError("GNOME Keyring's older values would be replaced: run this without --yes")
+    if not args.yes:
+        if not sys.stdin.isatty():
+            raise KeysError("not a terminal: run this in one")
+        if not _yes("Go ahead?"):
+            say("Nothing changed.")
+            return 0
+
+    if not exists and not gnome.create_encrypted():
+        say("Cancelled; nothing changed.")
+        return 1
+    with _gnome_open(BACK):
+        gnome.unlock()
+    check_encrypted(gnome, not exists, BACK)
+    copied = v.everything()  # again: that took a while
+    for attrs, secret in copied:
+        gnome.take_back(attrs, secret)
+    try:
+        kept = vault.set_aside(path, v.key, copied, lambda: gnome.has_all(copied))
+    except vault.VaultError as e:
+        if not uses_vault():
+            raise
+        raise KeysError("%s. Your keys are still in the vault, and it's the one in use. To finish: "
+                        "keys encrypt --gnome" % e) from None
+    session.forget(v.path)  # where it was: a link to it is gone by now
+    nudge.unlocked()
+    say("Brought back and checked %s. Everything works as before, by the same names." % _count(len(copied)))
+    say("GNOME Keyring's own password opens them now, not the vault's." +
+        (" It doesn't lock by itself after a while, as the vault did." if lock_after() else ""))
+    say("The vault is kept, still encrypted: %s. Delete it, and its .bak, once you've used a key or two." % tilde(kept))
+    if any(count for _, count in atrest.plain_files()):
+        warn("some keys are still in a keyring without a password. To move them too: keys encrypt")
     return 0
 
 
