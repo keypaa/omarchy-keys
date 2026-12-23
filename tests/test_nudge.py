@@ -37,6 +37,7 @@ class NudgeTest(unittest.TestCase):
             self.assertIn("wait for them, then try again", r.err, argv)
             (title, body, options), = NOTIFIED
             self.assertIn("`keys %s`" % argv[0], body)
+            self.assertEqual([len(line) <= 45 for line in body.split("\n")], [True, True], body)
             self.assertEqual(options["command"][1:], ["unlock"])
             self.assertTrue(options["command"][0].endswith("/bin/keys"))
             self.assertNotIn("openrouter", title + body)

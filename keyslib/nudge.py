@@ -60,7 +60,8 @@ def ask(command, launcher, send=notify):
     # Marked first: if that fails, a retrying script would notify every time.
     if not _touch(path):
         return False
-    if send("A program needs your API keys", "`keys %s` stopped: the keyring is locked.\nClick to unlock it, "
+    # Omarchy shows two lines of about 45 characters, and cuts the rest.
+    if send("A program needs your API keys", "`keys %s` stopped. Click to unlock,\n"
             "or ignore this if you didn't expect it." % command, glyph=GLYPH, sticky=True,
             command=[launcher, "unlock"]):
         return True
