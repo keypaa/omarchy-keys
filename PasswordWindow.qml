@@ -9,6 +9,8 @@ import "Model.js" as Model
 // The password of the keys' own keyring, asked for the way Omarchy asks for
 // yours (its polkit card: same colors, layer, shake and Cancel pill).
 //
+// PasswordShell.qml shows it, in a program that ends with it.
+//
 // What's typed goes to `keys _unlock`, `_create` or `_new` over stdin, never
 // argv, and is cleared here at once. Nothing else is done with it.
 Item {
@@ -50,6 +52,8 @@ Item {
 
   // ok: the keyring is open. error: what `keys` said, when it couldn't try.
   signal finished(bool ok, string error)
+  // It's there to see, and to type in.
+  signal onScreen()
 
   function ask(what) {
     if (shown) return
@@ -59,9 +63,6 @@ Item {
     mode = what
     Qt.callLater(refocus)
   }
-
-  // Opened some other way while this was asking.
-  function openedElsewhere() { if (mode === "unlock" && !checking) end("unlocked", "") }
 
   function cancel() { if (shown) end("cancelled", "") }
 
@@ -203,6 +204,7 @@ Item {
 
     visible: root.shown
     onClosed: root.cancel()  // its monitor is gone
+    onBackingWindowVisibleChanged: if (backingWindowVisible) root.onScreen()
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
     WlrLayershell.namespace: "omarchy-keys-password"

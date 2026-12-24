@@ -31,12 +31,6 @@ anyone. Until then it stays a choice, marked as new.
 [What's left to do](docs/vault.md#before-it-becomes-the-default), and
 [the brief for the reviewer](docs/vault-review.md).
 
-## Next: a password window that forgets
-
-The password is typed in a window of Omarchy's shell, which runs all day, and
-parts of it stay in that program's memory after the window closes. A window in a
-program of its own, which ends with it, would leave nothing.
-
 ## Later
 
 - Notice that an older copy of the vault was put back, and export to KeePass's

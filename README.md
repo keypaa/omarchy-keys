@@ -710,6 +710,7 @@ just without its credits.
 | Reminders already sent | `~/.local/state/keys/reminded.json` | No |
 | Vaults and keyrings set aside | `vault.old-1`, `vault.damaged-1`, `forgotten-1.keyring`…, beside the vault | Yes, encrypted |
 | What's going on: a key being saved, a move, a request to unlock | `keys-saving`, `keys-moving`, `keys-asked` and `keys-unlocked` in `$XDG_RUNTIME_DIR`: empty files, gone at logout | No |
+| What the password window is started from | `$XDG_RUNTIME_DIR/keys-window/`: links to its files and to Omarchy's style | No |
 | A new password on its way from the window | `$XDG_RUNTIME_DIR/keys-new-password`, a socket, only while you're asked for one | In passing |
 | Locks, so two commands don't write at once | `vault.lock`, `reminded.json.lock`…, empty files beside what they protect | No |
 | What used your keys | `~/.local/state/keys/log.jsonl`, `0600` | No: names, programs, folders, times |
@@ -896,10 +897,10 @@ password.
   `/proc/PID/environ`, as with any environment variable. What the command
   prints is only filtered with `--mask`: otherwise, a key it prints is on your
   screen, in your log or in your agent's context.
-- **In a crash dump**: Linux saves a crashed program's memory to disk. `keys`
-  and the `wl-copy` it starts are left out of that, and your other programs
-  can't read `keys`' memory. Two things aren't covered: a program started with
-  `keys run`, and Omarchy's shell, where you type the password.
+- **In a crash dump**: Linux saves a crashed program's memory to disk. `keys`,
+  its password window and the `wl-copy` it starts are left out of that, and your
+  other programs can't read `keys`' memory. A program started with `keys run`
+  isn't covered.
 - **In a `.env`**, they are on disk, readable by you only. Prefer `keys run`
   where the tool allows it.
 - **On a scan**, `keys scan` decrypts every saved key to look for it in your

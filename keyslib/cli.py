@@ -1,6 +1,6 @@
 """The `keys` command line: dispatch, and the hidden helpers the panel,
 install.sh and shell completion call (_sniff, _hold, _complete, _installed,
-_atrest, _unlock, _create, _new, _screen), or a notification (_allow).
+_atrest, _window, _unlock, _create, _new, _screen), or a notification (_allow).
 
 The commands themselves live in the cmd_ modules, their options in args.py.
 """
@@ -115,6 +115,10 @@ def main(argv=None, store=None):
         except KeysError as e:
             warn(str(e))
             return 1
+    if argv[:1] == ["_window"]:
+        # For the panel: the password window, as a program of its own.
+        from .window import show
+        return show("".join(argv[1:2]))
     if argv[:1] in (["_unlock"], ["_create"], ["_new"]):
         # For the password window, which types into stdin.
         from .cmd_encrypt import with_typed_password

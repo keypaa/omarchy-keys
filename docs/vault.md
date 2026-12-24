@@ -99,11 +99,8 @@ other program running as you**: the same limit as GNOME Keyring's.
 1. Someone independent reviews the format and the code
    ([the brief](vault-review.md)). If that goes badly, or never happens, the way
    out is KeePass's format.
-2. The password is asked for in a program of its own. Today's window is part of
-   Omarchy's shell, and the password stays in that program's memory after the
-   window closes: we looked, and found it.
-3. It can export to KeePass's format, so nobody is locked in.
-4. It has held real keys for some months.
+2. It can export to KeePass's format, so nobody is locked in.
+3. It has held real keys for some months.
 
 GNOME Keyring stays supported even then, for whoever prefers it or has no
 libsodium.

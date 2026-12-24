@@ -10,7 +10,7 @@ instead. What `keys` does for users is in [README.md](README.md).
 |---|---|
 | `bin/keys` | Launcher: the system's Python, isolated (`-I`); resolves the checkout, imports `keyslib.cli` |
 | `keyslib/args.py` | The commands' arguments and help |
-| `keyslib/cli.py` | Dispatch, hidden helpers (`_sniff`, `_hold`, `_complete`, `_installed`, `_atrest`, `_unlock`, `_create`, `_new`, `_screen`, `_allow`) |
+| `keyslib/cli.py` | Dispatch, hidden helpers (`_sniff`, `_hold`, `_complete`, `_installed`, `_atrest`, `_window`, `_unlock`, `_create`, `_new`, `_screen`, `_allow`) |
 | `keyslib/cmd_keys.py` | `add`, `list`, `copy`, `edit`, `rm`, and the panel's sniff |
 | `keyslib/cmd_projects.py` | `run`, `env`, `init`, `vars`, `projects` |
 | `keyslib/cmd_health.py` | `check`, `remind` |
@@ -33,14 +33,15 @@ instead. What `keys` does for users is in [README.md](README.md).
 | `keyslib/strength.py` | Which new passwords are refused; `Model.js` has the same rules, held together by `tests/passwords.json` |
 | `keyslib/memory.py` | Keeps `keys` out of crash dumps (`tests/test_passwords.py` covers both) |
 | `keyslib/nudge.py` | Locked keyring: the notification asking the user, the file that tells the panel it opened |
-| `keyslib/window.py` | Opens the password window from the CLI and waits for it |
+| `keyslib/window.py` | Opens the password window from the CLI and waits for it; becomes it, for the panel |
 | `keyslib/remind.py` | Expiry reminders and their systemd user timer |
 | `keyslib/clipboard.py`, `sysclip.py`, `omarchy.py` | Clipboard holder, clipboard reads, Omarchy history cleanup over the shell's IPC socket |
 | `keyslib/mask.py` | `run --mask`: the relay between a command and its output, its terminal and its signals |
 | `keyslib/inject.py`, `dotenv.py`, `projectfile.py`, `gitguard.py` | `run` environment, `.env` reading and merging, `.keys` parsing, git checks |
 | `keyslib/detect.py` | Provider from a key's prefix, suggested names |
 | `keyslib/skill.py`, `doctor.py` | Skill install, `keys doctor` |
-| `PasswordWindow.qml` | The keyring's password, asked for in Omarchy's style |
+| `PasswordAsker.qml` | The panel's side of asking for the password: starts the window, holds the keyboard until it's there |
+| `PasswordShell.qml`, `PasswordWindow.qml` | The window, in Omarchy's style, as a program of its own (`keys _window`) that ends with the password |
 | `Panel.qml`, `Model.js`, `i18n/`, `manifest.json` | The Omarchy bar plugin; `Model.js` is its testable logic |
 | `skill/keys/SKILL.md` | The agent skill shipped to users |
 | `completions/keys.bash`, `install.sh` | Bash completion, setup and teardown |
@@ -92,9 +93,9 @@ after editing QML or `Model.js`, run `omarchy restart shell`.
    bounded reads, nothing from the response printed but numbers and a
    validated account name. A new provider needs a documented, read-only
    endpoint and its prefix, plus tests in `test_health.py`.
-3. **The panel never holds a secret.** The one exception is the keyring's
-   password while it's typed in `PasswordWindow.qml`: it goes to `keys` over
-   stdin and is cleared at once. Otherwise the panel only runs `keys` commands that
+3. **The panel never holds a secret.** Not even the password: it's typed in
+   `PasswordWindow.qml`, in a program of its own, which gives it to `keys` over
+   stdin and ends. The panel only runs `keys` commands that
    return names and masked hints. Every `Text` is `Text.PlainText`; anything
    parsed from command output is validated in `Model.js` (with a node test).
    The vault's recovery code is the one thing `keys` shows: only to a person at

@@ -147,8 +147,9 @@ a program running as the user, which can read both.
 `keys` turns off crash dumps for itself. It doesn't wipe memory: Python can't do
 it reliably. Most commands live briefly, but
 `keys run --mask` holds the keys it hides for as long as the command runs, and
-`keys copy` holds one until the clipboard clears. The password is typed in a
-window inside Omarchy's long-running desktop shell.
+`keys copy` holds one until the clipboard clears. In v3.10.0 the password is typed in a
+window inside Omarchy's long-running desktop shell; since then, in a program that
+ends with it ([limit 7](#known-limits)).
 
 ## Known limits
 
@@ -173,10 +174,12 @@ matters more than we think is as useful as finding a new one.
    doctor` and `keys repair` report them, but listing and reading keys go on.
    Unknown extra fields and entries that don't open are ignored, and nothing
    reports them.
-7. **The password stays in the shell's memory †.** After the window closed, we
-   found it whole up to three times, and in part more often, in the memory of
-   Omarchy's shell, which runs all day: a crash dump of it could hold the
-   password. Qt gives us no way to wipe it.
+7. **The password was left in the shell's memory †**, up to v3.10.0: its window was
+   part of Omarchy's shell, which runs all day, and Qt gives no way to wipe what
+   was typed. Since then the window is a program of its own that ends with the
+   answer, without crash dumps. We searched the shell's memory again and found
+   nothing; `tests/test_password_window.py` does so whenever it runs
+   (on Omarchy, not in CI). While the window is open, its own memory holds the password.
 8. **Other traces in memory and on disk.** Python's copies of secrets aren't wiped and
    could be swapped. We expect hibernation to write both halves of the unlocked
    key to disk; we haven't tested it.

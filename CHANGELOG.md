@@ -18,10 +18,19 @@ All notable changes to `keys`. The format follows
 - **`keys log`**: which keys were used, when, and by what. Names only, on this
   computer; `keys log --off` stops it.
 
+### Security
+
+- **The password window is a program of its own now**, and ends once you've typed
+  the password. It was part of Omarchy's shell, which runs all day and kept the
+  password in its memory: a crash report of the shell could have held it.
+
 ### Fixed
 
 - `keys scan` said nothing was found when the keyring locked while it was
   looking. It now says it's locked.
+- A key typed in the place of a command (`keys run -- sk-…`) was repeated on
+  screen.
+- In the panel, a project typed for one new key could also be given to the next.
 
 ## [3.10.0] - 2026-12-24
 

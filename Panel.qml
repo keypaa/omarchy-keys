@@ -181,7 +181,7 @@ Panel {
       return "ok"
     }
     function passwordState(): string {
-      return !root.watched ? "cancelled" : root.watched.shown ? "open" : root.watched.outcome
+      return !root.watched ? "cancelled" : !root.watched.shown ? root.watched.outcome : root.watched.up ? "open" : "opening"
     }
     function passwordTrouble(): string { return root.watched ? root.watched.trouble : "" }
     // This reaches the first bar, whichever monitor you're looking at.
@@ -270,10 +270,9 @@ Panel {
     refresh()  // it may have been opened elsewhere since: then no password
   }
 
-  PasswordWindow {
+  PasswordAsker {
     id: passwordWindow
     keysBin: root.keysBin
-    strings: strings
     onFinished: function(ok, error) {
       var then = root.afterUnlock
       root.afterUnlock = ""

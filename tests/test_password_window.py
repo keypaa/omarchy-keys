@@ -192,6 +192,108 @@ class PasswordWindowTest(integration.Sandbox):
         self.state("unlocked")
         self.assertIn("Unlocked: 2 keys", self.finish(unlock))
 
+    def holds(self, text):
+        """How often the shell's memory has `text`, as Qt or as `keys` writes it."""
+        shell = next(p for p in self.processes() if b"ipc" not in p[1] and self.config.encode() in p[1])[0]
+        found = 0
+        with open("/proc/%d/maps" % shell) as maps, open("/proc/%d/mem" % shell, "rb", 0) as memory:
+            for line in maps:
+                where, access = line.split()[:2]
+                if access.startswith("rw"):
+                    start, end = (int(x, 16) for x in where.split("-"))
+                    try:
+                        memory.seek(start)
+                        data = memory.read(end - start)
+                    except (OSError, OverflowError):
+                        continue
+                    found += data.count(text.encode()) + data.count(text.encode("utf-16-le"))
+        return found
+
+    def processes(self):
+        for pid in filter(str.isdigit, os.listdir("/proc")):
+            try:
+                with open("/proc/%s/cmdline" % pid, "rb") as f:
+                    argv = f.read().split(b"\0")
+            except OSError:
+                continue
+            if os.path.basename(argv[0]) == b"quickshell":
+                yield int(pid), argv
+
+    def test_the_password_leaves_nothing_behind(self):
+        password = "Zebra-quartz-Violin-47-hum"
+        self.two_keys()
+        self.desktop()
+        encrypt = self.start_keys("encrypt", "--yes")
+        self.state("open")
+        window = os.path.join(self.runtime, "keys-window").encode()
+        pid = next(p for p, argv in self.processes() if window in argv)
+        with open("/proc/%d/limits" % pid) as f:
+            self.assertRegex(f.read(), r"Max core file size +0 +0 ")
+        self.type(password, "-k", "Return")
+        self.type(password, "-k", "Return")
+        self.state("unlocked")
+        self.finish(encrypt)
+        for part in (password, password[:13], password[13:]):
+            self.assertEqual(self.holds(part), 0, part)
+        self.assertGreater(self.holds("keypaa.keys"), 0)  # it can be read, so that says something
+        self.wait(lambda: not any(window in argv for _, argv in self.processes()), "the window's end")
+
+    def test_what_is_typed_too_soon_goes_nowhere(self):
+        self.two_keys()
+        self.assertEqual(self.keys("_create", stdin=integration.PASSWORD).stderr, "")
+        self.keys("encrypt", "--yes")
+        self.start("API_5fkeys")
+        self.desktop()
+        self.wait(lambda: self.bar_locked() == "true", "the bar")
+        # A slow window, and a program behind it that writes down what it's given.
+        slow = os.path.join(self.tmp, "bin", "quickshell")
+        real = shutil.which("quickshell")
+        with open(slow, "w") as f:
+            f.write("#!/bin/sh\n[ \"$1\" = --no-color ] && sleep 2\nexec %s \"$@\"\n" % real)
+        os.chmod(slow, 0o755)
+        behind = os.path.join(self.tmp, "behind.qml")
+        with open(behind, "w") as f:
+            f.write("import QtQuick\nimport Quickshell\nShellRoot { FloatingWindow { Item { focus: true\n"
+                    "Keys.onPressed: function(e) { console.log('GOT ' + e.text) } } } }")
+        log = os.path.join(self.tmp, "behind.log")
+        self.background([real, "-p", behind, "--no-color"], log)
+
+        def got():
+            with open(log) as f:
+                return f.read().count("GOT")
+        time.sleep(1.5)
+        self.type("a")
+        self.assertEqual(got(), 1)
+        unlock = self.start_keys("unlock")
+        self.wait(lambda: self.ipc("passwordState") == "opening", "the panel")
+        time.sleep(0.3)
+        self.type("b", "c")
+        self.state("open")
+        self.type(integration.PASSWORD, "-k", "Return")
+        self.assertIn("Unlocked: 2 keys", self.finish(unlock))
+        self.assertEqual(got(), 1)
+
+    def test_no_window_at_all(self):
+        """The terminal can still ask."""
+        self.two_keys()
+        self.keys("_create", stdin=integration.PASSWORD)
+        self.desktop()
+        broken = os.path.join(self.tmp, "bin", "quickshell")
+        with open(broken, "w") as f:
+            f.write("#!/bin/sh\n[ \"$1\" = --no-color ] && exit 1\nexec %s \"$@\"\n" % shutil.which("quickshell"))
+        os.chmod(broken, 0o755)
+        self.ipc("askPassword", "verify")
+        self.state("broken")
+        os.unlink(broken)
+        for _ in range(3):  # one right after the other
+            self.ipc("askPassword", "verify")
+            self.state("open")
+            self.type("-k", "Escape")
+            self.ipc("askPassword", "verify")
+            self.state("open")
+            self.type("-k", "Escape")
+            self.state("cancelled")
+
     def test_cancel_and_the_panels_own_ways_in(self):
         self.two_keys()
         with self.password_window(integration.PASSWORD):
