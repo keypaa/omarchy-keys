@@ -12,7 +12,7 @@ from unittest import mock
 
 from helpers import SECRET, FakeStore, add, run
 
-from keyslib import allow, files, log, model, nudge, remind
+from keyslib import allow, files, gitguard, log, model, nudge, remind, scan
 from keyslib.model import KeyringLocked, KeysError
 
 HF = "hf_" + "aB3dE5gH7jK9mN1pQ2rS4tU6vW8xY0zAbC"
@@ -354,6 +354,23 @@ class HookTest(Clean):
     def test_a_saved_key_in_a_binary(self):
         self.write("db.sqlite", b"\0\1\2" + SECRET.encode() + b"\0")
         self.assertEqual(self.staged().code, 1)
+
+    def test_text_from_windows(self):
+        text = "key = '%s'\r\nhf = '%s'\r\n" % (SECRET, HF)
+        for encoding in ("utf-16", "utf-16-le", "utf-16-be", "utf-32", "utf-8-sig"):
+            with self.subTest(encoding):
+                self.write("a.txt", ("\ufeff" if encoding == "utf-16-be" else "").encode(encoding) + text.encode(encoding))
+                r = self.staged()
+                self.assertEqual(r.code, 1)
+                self.assertIn("line 1  openrouter", r.err)
+                self.assertIn("line 2  an unsaved HuggingFace key", r.err)
+                self.assertNotIn(SECRET[12:-4], r.err)
+                with mock.patch.object(gitguard, "status", return_value=""):
+                    found, _ = scan.scan([os.path.join(self.repo, "a.txt")], {"openrouter": (SECRET, "OpenRouter")})
+                self.assertEqual([f["line"] for f in found], [1, 2])
+        self.git("commit", "-qm", "oops", "--no-verify")
+        self.write("a.txt", (text + "more").encode("utf-16"))  # the key isn't news in another encoding
+        self.assertEqual(self.staged().code, 0)
 
     def test_moved_or_merged_isnt_news(self):
         self.write("a.py", "key = '%s'\n" % SECRET)

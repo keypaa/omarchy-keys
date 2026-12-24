@@ -14,6 +14,7 @@ given, and stops after MAX_FILES files. It reads only; nothing is sent
 anywhere.
 """
 
+import codecs
 import os
 import re
 import stat
@@ -170,6 +171,22 @@ def keyring_files(roots):
     return out
 
 
+BOMS = ((codecs.BOM_UTF32_LE, "utf-32"), (codecs.BOM_UTF32_BE, "utf-32"),  # UTF-16's starts UTF-32's
+        (codecs.BOM_UTF16_LE, "utf-16"), (codecs.BOM_UTF16_BE, "utf-16"))
+
+
+def as_utf8(data):
+    """`data`, in UTF-8 if it's text in UTF-16 or 32, which Windows programs
+    write: it's full of zeros, so it passes for a binary."""
+    encoding = next((name for bom, name in BOMS if data.startswith(bom)), None)
+    if encoding is None:  # without its mark: every other byte is zero, for our letters
+        head = data[:8192]
+        zeros, half = (head[::2].count(0), head[1::2].count(0)), len(head) // 2
+        if half >= MIN_SECRET and min(zeros) == 0 and max(zeros) >= half * 0.9:
+            encoding = "utf-16-be" if zeros[0] else "utf-16-le"
+    return data if encoding is None else data.decode(encoding, "replace").encode("utf-8", "replace")
+
+
 def read_data(path, state=None):
     """The file's bytes, or None for a large, binary or unreadable file. One
     that should have been read is counted in state["unread"]."""
@@ -189,6 +206,7 @@ def read_data(path, state=None):
         if expected:
             state["unread"].append(path)
         return None
+    data = as_utf8(data)
     if b"\0" in data[:8192]:
         return None  # binary
     return data
@@ -234,6 +252,7 @@ def scan_staged(directory, secrets):
             state["unread"].append(path)
             continue
         state["files"] += 1
+        data = as_utf8(data)
         found += [(path, data.count(b"\n", 0, at) + 1, name, provider, key)
                   for at, name, provider, key in _hits(data, secrets, shapes=b"\0" not in data[:8192])]
     if found:
@@ -241,7 +260,7 @@ def scan_staged(directory, secrets):
         before = [old for _, _, old in staged if old]
         if gitguard.merging(directory):
             before += ["MERGE_HEAD:" + path for path in {f[0] for f in found} if "\n" not in path]
-        before = [data for data in gitguard.blobs(directory, before, MAX_STAGED).values() if data]
+        before = [as_utf8(data) for data in gitguard.blobs(directory, before, MAX_STAGED).values() if data]
         found = [f for f in found if not any(f[4].encode() in data for data in before)]
     return [{"path": path, "line": line, "name": name, "provider": provider, "hint": mask(key), "kind": "staged",
              "tracked": False} for path, line, name, provider, key in found], state
