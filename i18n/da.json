@@ -83,5 +83,12 @@
   "passwordShort": "Brug %1 tegn eller flere",
   "passwordEasy": "For let at gætte",
   "passwordGood": "God adgangskode",
-  "lock": "Lås"
+  "lock": "Lås",
+  "noExpiry": "Ingen udløbsdato",
+  "expiryTooltip": "Hvornår den udløber (Ctrl+E)",
+  "expiryHint": "Skriv hvor længe den gælder, eller en dato. Enter gemmer, Esc går tilbage.",
+  "badExpiry": "Ikke en dato eller et tidsrum",
+  "changeFailed": "Kunne ikke ændre %1: %2",
+  "askTooltip": "Spørg mig, før et program bruger den (Ctrl+G)",
+  "asksFirst": "Spørger først"
 }

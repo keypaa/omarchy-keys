@@ -14,7 +14,7 @@ VERSION = "3.10.0"
 # The attributes stored on each keyring item. Order matters only for display.
 # `var` is stored only when it was set explicitly; otherwise it is derived from
 # the provider, so changing the provider changes the suggestion too.
-ATTRS = ("name", "provider", "project", "var", "created", "expires", "hint")
+ATTRS = ("name", "provider", "project", "var", "created", "expires", "hint", "ask")
 
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
@@ -213,13 +213,36 @@ def validate_var(value):
     return value
 
 
-def validate_date(value):
-    if not value:
+def _months_on(day, months):
+    """`day`, that many months later; the 31st becomes the month's last day."""
+    year, month = divmod(day.year * 12 + day.month - 1 + months, 12)
+    for last in (day.day, 30, 29, 28):
+        try:
+            return dt.date(year, month + 1, last)
+        except ValueError:
+            if last <= 28 or not 1 <= year <= 9999:
+                raise
+
+
+def validate_expiry(value, today=None):
+    """'2027-06-30', or how long from today ('90d', '6w', '6m', '1y', a number of
+    days) -> the date; 'never' -> ''. Model.js's expiry() has the same rules."""
+    text = (value or "").strip().lower()
+    if text in ("", "never"):
         return ""
+    today = today or dt.date.today()
     try:
-        return dt.date.fromisoformat(value).isoformat()
-    except ValueError:
-        raise KeysError("invalid date %r: use YYYY-MM-DD" % value)
+        span = re.fullmatch(r"([0-9]{1,4}) ?([dwmy]?)", text)
+        if span:
+            n, unit = int(span[1]), span[2]
+            if unit in ("m", "y"):
+                return _months_on(today, n * (12 if unit == "y" else 1)).isoformat()
+            return (today + dt.timedelta(days=n * (7 if unit == "w" else 1))).isoformat()
+        if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text):
+            return dt.date.fromisoformat(text).isoformat()
+    except (ValueError, OverflowError):
+        pass
+    raise KeysError("invalid expiry %s: use a time like 90d, 6m or 1y, a date like 2027-06-30, or never" % quoted(value))
 
 
 def parse_projects(value, strict=True):
@@ -283,6 +306,7 @@ def entry(attrs, today=None):
     e["project"] = format_projects(e["projects"])
     e["var_explicit"] = bool(e["var"])
     e["var"] = e["var"] or default_var(e["provider"])
+    e["ask"] = bool(e["ask"])
     e["expiry"] = expiry_state(e["expires"], today)
     return e
 

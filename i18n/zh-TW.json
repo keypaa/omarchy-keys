@@ -78,5 +78,12 @@
   "passwordShort": "請使用至少 %1 個字元",
   "passwordEasy": "太容易被猜到",
   "passwordGood": "密碼不錯",
-  "lock": "鎖定"
+  "lock": "鎖定",
+  "noExpiry": "無到期日",
+  "expiryTooltip": "何時到期 (Ctrl+E)",
+  "expiryHint": "輸入有效時間長度或日期。按 Return 儲存，按 Esc 返回。",
+  "badExpiry": "不是日期或時間長度",
+  "changeFailed": "無法變更 %1：%2",
+  "askTooltip": "程式使用前先詢問我 (Ctrl+G)",
+  "asksFirst": "使用前詢問"
 }

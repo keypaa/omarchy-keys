@@ -83,5 +83,12 @@
   "passwordShort": "Gumamit ng %1 character o higit pa",
   "passwordEasy": "Masyadong madaling hulaan",
   "passwordGood": "Magandang password",
-  "lock": "I-lock"
+  "lock": "I-lock",
+  "noExpiry": "Walang petsa ng expiry",
+  "expiryTooltip": "Kailan ito mag-e-expire (Ctrl+E)",
+  "expiryHint": "I-type kung gaano ito katagal na valid, o isang petsa. Sine-save ng Enter, bumabalik ang Esc.",
+  "badExpiry": "Hindi petsa o haba ng panahon",
+  "changeFailed": "Hindi mabago ang %1: %2",
+  "askTooltip": "Tanungin ako bago ito gamitin ng program (Ctrl+G)",
+  "asksFirst": "Nagtatanong muna"
 }

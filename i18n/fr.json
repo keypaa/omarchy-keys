@@ -88,5 +88,12 @@
   "passwordShort": "Utilisez au moins %1 caractères",
   "passwordEasy": "Trop facile à deviner",
   "passwordGood": "Bon mot de passe",
-  "lock": "Verrouiller"
+  "lock": "Verrouiller",
+  "noExpiry": "Pas de date d'expiration",
+  "expiryTooltip": "Quand elle expire (Ctrl+E)",
+  "expiryHint": "Tapez sa durée de validité, ou une date. Entrée enregistre, Échap revient.",
+  "badExpiry": "Ni une date, ni une durée",
+  "changeFailed": "Impossible de modifier %1 : %2",
+  "askTooltip": "Me demander avant qu'un programme l'utilise (Ctrl+G)",
+  "asksFirst": "Demande d'abord"
 }

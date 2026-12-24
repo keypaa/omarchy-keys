@@ -22,8 +22,8 @@ COMMANDS = {"run", "env", "list", "ls", "vars", "projects", "check", "init", "sc
 SECONDS = 30  # the longest Omarchy shows one that closes by itself
 # Set by coding agents in the commands they run, some of them in a pseudo-
 # terminal, which would pass for the user's.
-AGENTS = ("AI_AGENT", "CLAUDECODE", "CODEX_THREAD_ID", "CURSOR_AGENT", "GEMINI_CLI", "OPENCODE",
-          "PI_CODING_AGENT")
+AGENTS = {"CLAUDECODE": "Claude Code", "CODEX_THREAD_ID": "Codex", "CURSOR_AGENT": "Cursor",
+          "GEMINI_CLI": "Gemini CLI", "OPENCODE": "OpenCode", "PI_CODING_AGENT": "Pi", "AI_AGENT": "An agent"}
 # Set by Panel.qml, which shows the lock itself.
 PANEL = "KEYS_PANEL"
 GLYPH = "\U000F033E"  # md-lock
@@ -44,7 +44,8 @@ def _touch(path):
 
 
 def by_agent():
-    return any(os.environ.get(name) for name in AGENTS)
+    """The coding agent running this, or None."""
+    return next((agent for name, agent in AGENTS.items() if os.environ.get(name)), None)
 
 
 def may_prompt():

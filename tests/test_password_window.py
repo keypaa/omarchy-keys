@@ -2,7 +2,9 @@
 sway), with the CLI and a gnome-keyring-daemon of its own. Needs Omarchy's
 shell, sway, wtype and quickshell, so it's skipped in CI."""
 
+import datetime
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -306,6 +308,50 @@ class PasswordWindowTest(integration.Sandbox):
             self.assertRegex(line, r"^(--transient\|)?-g\|.\|[^|]*openrouter[^|]*\|[^|]+\|$")
         self.assertEqual(len(sent.splitlines()), 2, sent)  # saved, copied
         self.assertNotIn(key[12:-4], sent)
+        self.assertNotIn(key[12:-4], self.logged())
+
+    def test_how_long_a_key_is_valid_and_whether_it_asks(self):
+        def saved(name):
+            r = subprocess.run(KEYS + ["list", "--json"], env=self.env, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+            return next((k for k in json.loads(r.stdout) if k["name"] == name), {})
+
+        def test(call):
+            r = subprocess.run(["quickshell", "ipc", "-p", self.config, "call", "test", call], env=self.env,
+                               capture_output=True, text=True)
+            return r.stdout.strip()
+        day = lambda n: (datetime.date.today() + datetime.timedelta(days=n)).isoformat()
+        key = "gsk_" + "aB3dE5gH7jK9mN1pQ2rS4tU6vW8xY0zAbCdEfGh2" * 1 + "4tU6vW8xY0zA"
+        self.two_keys()
+        self.desktop()
+        subprocess.run(["wl-copy"], input=key, text=True, env=self.env, check=True)
+        self.ipc("add")
+        self.wait(lambda: test("stage") == "confirm", "the clipboard")
+        self.shot("add")
+        self.type("-k", "Down", "-k", "Down")  # 30, then 90 days
+        self.shot("add-90")
+        self.type("inkling", "-k", "Return")
+        self.wait(lambda: test("picked") == "groq", "the saved key")
+        self.assertEqual((saved("groq")["expires"], saved("groq")["projects"]), (day(90), ["inkling"]))
+        self.shot("list")
+
+        self.type("-M", "ctrl", "e", "-m", "ctrl")
+        self.shot("expiry")
+        self.type("-k", "Up", "-k", "Up", "-k", "BackSpace", "-k", "BackSpace", "-k", "BackSpace", "5x")
+        self.shot("expiry-bad")
+        self.type("-k", "Return")  # not a date: nothing happens
+        self.assertEqual(saved("groq")["expires"], day(90))
+        self.type("-k", "BackSpace", "d", "-k", "Return")
+        self.wait(lambda: saved("groq")["expires"] == day(5), "the new expiry")
+
+        self.type("-M", "ctrl", "g", "-m", "ctrl")
+        self.wait(lambda: saved("groq")["ask"], "asking first")
+        self.shot("asks")
+        self.type("-M", "ctrl", "g", "-m", "ctrl")
+        self.wait(lambda: not saved("groq")["ask"], "no longer asking")
+        self.type("-M", "ctrl", "e", "-m", "ctrl", "-k", "Escape")
+        self.assertEqual(test("picked"), "groq")  # still open: Esc only left the expiry
+        self.type("-M", "ctrl", "e", "-m", "ctrl", *["-k", "BackSpace"] * 10, "-k", "Return")
+        self.wait(lambda: saved("groq")["expires"] == "", "no expiry")
         self.assertNotIn(key[12:-4], self.logged())
 
     def test_a_monitor_unplugged_and_two_bars(self):

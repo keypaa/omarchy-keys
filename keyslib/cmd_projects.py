@@ -7,6 +7,7 @@ import sys
 from . import dotenv, gitguard, inject, projectfile
 from .model import (KeysError, display_provider, entries, entry, mask, may_be, projects_of, provider_for_known, quoted,
                     validate_name, validate_var)
+from .cmd_keys import allow_and_log
 from .mask import wanted as mask_output
 from .nudge import by_agent, may_prompt
 from .ui import say, warn, yes
@@ -38,7 +39,7 @@ def _warn_crossed(store, bindings):
 
 def cmd_run(store, args):
     bindings, keys_file = resolve(store, args.project, args.key)
-    masked = mask_output(args.mask, by_agent())
+    masked = mask_output(args.mask, bool(by_agent()))
     if args.dry_run:
         if keys_file:
             say("From %s:" % os.path.relpath(keys_file))
@@ -55,6 +56,8 @@ def cmd_run(store, args):
             _warn_crossed(store, bindings)
         inject.warn_expiry(bindings, warn)
         inject.warn_argv(bindings, args.command, warn)
+    if args.command:
+        allow_and_log(store, "run", [b.name for b in bindings], args.command[0])
     return inject.run(store, bindings, args.command, args.quiet, warn, masked)
 
 
@@ -125,6 +128,7 @@ def cmd_env(store, args):
 
     gitguard.ensure_safe(path, add_gitignore=args.add_gitignore, force=args.force, say=say)
     inject.warn_expiry(bindings, warn)
+    allow_and_log(store, "env", [b.name for b in bindings], "keys env")
     values = inject.secrets(store, bindings)
     text = dotenv.read(path) or ""
     dotenv.refuse_unclear(text, variables)

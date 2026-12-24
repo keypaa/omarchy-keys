@@ -88,5 +88,12 @@
   "passwordShort": "Usa %1 caracteres o más",
   "passwordEasy": "Demasiado fácil de adivinar",
   "passwordGood": "Buena contraseña",
-  "lock": "Bloquear"
+  "lock": "Bloquear",
+  "noExpiry": "Sin fecha de vencimiento",
+  "expiryTooltip": "Cuándo vence (Ctrl+E)",
+  "expiryHint": "Escribe cuánto tiempo es válida o una fecha. Enter guarda, Esc regresa.",
+  "badExpiry": "No es una fecha ni una duración",
+  "changeFailed": "No se pudo cambiar %1: %2",
+  "askTooltip": "Preguntarme antes de que un programa la use (Ctrl+G)",
+  "asksFirst": "Pregunta antes"
 }

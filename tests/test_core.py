@@ -34,9 +34,9 @@ class ValidationTest(unittest.TestCase):
                 model.validate_var(bad)
 
     def test_dates_and_expiry(self):
-        self.assertEqual(model.validate_date("2027-01-31"), "2027-01-31")
+        self.assertEqual(model.validate_expiry("2027-01-31"), "2027-01-31")
         with self.assertRaises(model.KeysError):
-            model.validate_date("31/01/2027")
+            model.validate_expiry("31/01/2027")
         today = dt.date(2026, 12, 12)
         self.assertEqual(model.expiry_state("", today), "")
         self.assertEqual(model.expiry_state("2026-12-11", today), "expired")

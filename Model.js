@@ -34,6 +34,7 @@ function parseEntries(text) {
       hint: displayHint(raw.hint),
       expires: /^\d{4}-\d{2}-\d{2}$/.test(field(raw.expires)) ? raw.expires : "",
       expiry: ["", "ok", "soon", "expired"].indexOf(raw.expiry) >= 0 ? raw.expiry : "",
+      ask: raw.ask === true,
       check: parseCheck(raw.check),
       checkable: raw.checkable === true
     })
@@ -67,6 +68,42 @@ function daysLeft(expires, today) {
   var end = Date.UTC(+m[1], +m[2] - 1, +m[3])
   var now = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
   return Math.round((end - now) / 86400000)
+}
+
+// "2027-06-30", or how long from today ("90d", "6w", "6m", "1y", a number of
+// days) -> {date}; "" or "never" -> {date: ""}; anything else -> null.
+// model.py's validate_expiry() has the same rules: tests/expiries.json.
+var SPANS = ["", "30d", "90d", "6m", "1y"]  // what Up and Down go through
+function expiry(text, today) {
+  var t = String(text || "").trim().toLowerCase()
+  if (t === "" || t === "never") return { date: "" }
+  var year = today.getFullYear(), month = today.getMonth(), day = today.getDate()
+  var m = /^([0-9]{1,4}) ?([dwmy]?)$/.exec(t)
+  if (m) {
+    var n = Number(m[1])
+    if (m[2] === "m" || m[2] === "y") {
+      month += n * (m[2] === "y" ? 12 : 1)
+      day = Math.min(day, new Date(Date.UTC(year, month + 1, 0)).getUTCDate())
+    } else day += n * (m[2] === "w" ? 7 : 1)
+  } else {
+    m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(t)
+    if (!m) return null
+    year = Number(m[1]); month = Number(m[2]) - 1; day = Number(m[3])
+  }
+  var date = new Date(Date.UTC(year, month, day))
+  if (isNaN(date.getTime()) || date.getUTCFullYear() > 9999) return null
+  var iso = date.toISOString().slice(0, 10)
+  return m.length === 4 && iso !== t ? null : { date: iso }
+}
+
+// The next of SPANS, for Up and Down. Something else typed counts as the first.
+function nextSpan(text, delta) {
+  var i = Math.max(0, SPANS.indexOf(String(text || "").trim()))
+  return SPANS[(i + delta + SPANS.length) % SPANS.length]
+}
+
+function expiryCommand(bin, name, date) {
+  return [bin, "edit", name].concat(date === "" ? ["--no-expiry"] : ["--expires", date])
 }
 
 // What needs the user's attention on a key, most serious first:
@@ -359,7 +396,7 @@ function cleanProvider(text) {
 
 // The argv for saving. --expect-hint makes `keys` refuse if the clipboard
 // changed since it was sniffed, so what's saved is what the panel showed.
-function addCommand(bin, sniff, input) {
+function addCommand(bin, sniff, input, expires) {
   var argv = [bin, "add", "--from-clipboard", "--expect-hint", sniff.hint]
   if (!sniff.provider) {
     var provider = cleanProvider(input)
@@ -370,6 +407,7 @@ function addCommand(bin, sniff, input) {
     if (tags === null) return null
     if (tags !== "") argv.push("--project", tags)
   }
+  if (expires) argv.push("--expires", expires)
   return argv
 }
 
@@ -394,5 +432,6 @@ if (typeof module !== "undefined") {
                      parseRemindStatus: parseRemindStatus, barMark: barMark,
                      parseInstalled: parseInstalled, strength: strength, isLocked: isLocked,
                      setupProblem: setupProblem, indexOfName: indexOfName,
-                     looksLikeSecret: looksLikeSecret }
+                     looksLikeSecret: looksLikeSecret, expiry: expiry,
+                     nextSpan: nextSpan, expiryCommand: expiryCommand }
 }

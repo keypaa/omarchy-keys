@@ -83,5 +83,12 @@
   "passwordShort": "Tumia herufi %1 au zaidi",
   "passwordEasy": "Ni rahisi mno kukisia",
   "passwordGood": "Nenosiri zuri",
-  "lock": "Funga"
+  "lock": "Funga",
+  "noExpiry": "Hakuna tarehe ya kuisha",
+  "expiryTooltip": "Lini inaisha (Ctrl+E)",
+  "expiryHint": "Andika inatumika kwa muda gani, au tarehe. Enter inahifadhi, Esc inarudi.",
+  "badExpiry": "Si tarehe wala muda",
+  "changeFailed": "Imeshindwa kubadilisha %1: %2",
+  "askTooltip": "Niulize kabla programu haijaitumia (Ctrl+G)",
+  "asksFirst": "Huuliza kwanza"
 }

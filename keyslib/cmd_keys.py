@@ -3,12 +3,14 @@
 import datetime as dt
 import getpass
 import json
+import os
 import sys
 
-from . import atrest, detect
+from . import allow, atrest, detect, log
 from .files import LAUNCHER
-from .model import (KeysError, case_twin, default_var, display_provider, entry, format_projects, mask, no_key, parse_projects,
-                    quoted, validate_date, validate_name, validate_new_name, validate_provider, validate_var)
+from .model import (KeysError, case_twin, default_var, display_provider, entries, entry, format_projects, mask, no_key, parse_projects,
+                    quoted, validate_expiry, validate_name, validate_new_name, validate_provider, validate_var)
+from .nudge import PANEL, may_prompt
 from .ui import say, warn, yes
 
 def read_secret():
@@ -40,7 +42,7 @@ def cmd_add(store, args):
     provider = validate_provider(args.provider) if args.provider else ""
     projects = parse_projects(args.project) if args.project is not None else None
     var = validate_var(args.var) if args.var else ""
-    expires = validate_date(args.expires) if args.expires is not None else ""
+    expires = validate_expiry(args.expires) if args.expires is not None else ""
 
     # The panel (the one caller of --expect-hint) shows this warning itself.
     if not args.expect_hint and not atrest.warn_before_saving():
@@ -78,6 +80,7 @@ def cmd_add(store, args):
         "created": dt.date.today().isoformat(),
         "expires": expires,
         "hint": mask(secret),
+        "ask": "1" if args.ask or old and old.get("ask") else "",
     }
     if existing:
         store.replace(name, attrs, secret)
@@ -89,12 +92,16 @@ def cmd_add(store, args):
     say("%s %s: %s%s, %s, as %s" % ("Replaced" if existing else "Added", name, provider, how, e["hint"], e["var"]))
     if projects:
         say("  Projects: %s" % ", ".join(projects))
+    if expires:
+        say("  Expires on %s" % expires)
+    if attrs["ask"]:
+        say("  Asks you before a program or an agent uses it")
     if not args.name:
         say("  Rename it with: keys edit %s --rename NEW_NAME" % name)
     if old:
         say("  A .env that keys env wrote still has the old key: there, keys env --replace")
     if old and old.get("expires") and not expires:
-        say("  The old key's expiry (%s) was cleared; if this one expires: keys edit %s --expires YYYY-MM-DD"
+        say("  The old key's expiry (%s) was cleared; if this one expires: keys edit %s --expires 90d"
             % (old["expires"], name))
 
     if not args.from_clipboard and sys.stdin.isatty() and sysclip.in_history(secret):
@@ -126,17 +133,17 @@ def ask_provider():
     return validate_provider(answer)
 
 def sorted_entries(store, project=None):
-    entries = [entry(a) for a in store.list()]
+    found = [entry(a) for a in store.list()]
     if project:
-        entries = [e for e in entries if project in e["projects"]]
-    return sorted(entries, key=lambda e: (e["provider"].lower(), e["name"].lower()))
+        found = [e for e in found if project in e["projects"]]
+    return sorted(found, key=lambda e: (e["provider"].lower(), e["name"].lower()))
 
 def public(e, checked):
     """What `list --json` exposes: no internal flags. `checked`: the last
     `keys check` results (status, detail, date), by name."""
     from .check import can_check
     out = {k: e[k] for k in ("name", "provider", "projects", "project", "var",
-                             "created", "expires", "expiry", "hint")}
+                             "created", "expires", "expiry", "hint", "ask")}
     out["checkable"] = can_check(e["provider"])
     result = checked.get(e["name"])
     if isinstance(result, dict) and result.get("status") in ("ok", "invalid", "refused"):
@@ -160,7 +167,8 @@ def cmd_list(store, args):
     rows = [{
         "name": e["name"], "provider": e["provider"], "projects": ", ".join(e["projects"]),
         "var": e["var"], "hint": e["hint"], "expires": e["expires"],
-        "_flag": {"expired": "EXPIRED", "soon": "expires soon"}.get(e["expiry"], ""),
+        "_flag": ", ".join(filter(None, ({"expired": "EXPIRED", "soon": "expires soon"}.get(e["expiry"]),
+                                         "asks first" if e["ask"] else ""))),
     } for e in entries]
     cols = ("name", "provider", "projects", "var", "hint", "expires")
     widths = {c: max(len(c), *(len(r[c]) for r in rows)) for c in cols}
@@ -185,10 +193,20 @@ def cmd_rm(store, args):
     say("Removed %s" % name)
     say("  It still works at its provider until you delete it there. Repos whose .keys names it need another.")
 
+def allow_and_log(store, did, names, program):
+    """Before a key is read for use: ask first if it wants that, and write it down."""
+    try:
+        allow.ask(entries(store), names, program)
+    except KeysError:
+        log.record(did, names, program, refused=True)
+        raise
+    log.record(did, names, program if did == "run" else "")
+
 def cmd_copy(store, args):
     from . import clipboard
     name = validate_name(args.name)
     timeout = max(5, min(args.timeout, 600))
+    allow_and_log(store, "copy", [name], "keys copy")
     secret = store.secret(name)
     clipboard.copy(secret, timeout, LAUNCHER)
     hint = (store.get(name) or {}).get("hint", "")
@@ -236,8 +254,14 @@ def cmd_edit(store, args):
         new["expires"] = ""
         changes.append("no expiry")
     elif args.expires:
-        new["expires"] = validate_date(args.expires)
-        changes.append("expires %s" % new["expires"])
+        new["expires"] = validate_expiry(args.expires)
+        changes.append("expires %s" % new["expires"] if new["expires"] else "no expiry")
+
+    if args.ask is not None:
+        if not args.ask and attrs.get("ask") and not (may_prompt() or os.environ.get(PANEL)):
+            raise KeysError("only the user can stop %s asking first: in a terminal, or in the panel" % name)
+        new["ask"] = "1" if args.ask else ""
+        changes.append("asks you before a program or an agent uses it" if args.ask else "no longer asks first")
 
     if not changes:
         raise KeysError("nothing to change; see keys edit --help")

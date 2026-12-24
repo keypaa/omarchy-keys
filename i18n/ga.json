@@ -98,5 +98,12 @@
   "passwordShort": "Úsáid %1 carachtar nó níos mó",
   "passwordEasy": "Róéasca le buille faoi thuairim",
   "passwordGood": "Pasfhocal maith",
-  "lock": "Glasáil"
+  "lock": "Glasáil",
+  "noExpiry": "Gan dáta éaga",
+  "expiryTooltip": "Cathain a imíonn sé (Ctrl+E)",
+  "expiryHint": "Clóscríobh cá fhad atá sé bailí, nó dáta. Sábhálann Enter é, téann Esc siar.",
+  "badExpiry": "Ní dáta ná tréimhse é",
+  "changeFailed": "Níorbh fhéidir %1 a athrú: %2",
+  "askTooltip": "Fiafraigh díom sula n-úsáideann ríomhchlár é (Ctrl+G)",
+  "asksFirst": "Fiafraíonn ar dtús"
 }

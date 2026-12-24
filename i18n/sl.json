@@ -93,5 +93,12 @@
   "passwordShort": "Uporabite vsaj %1 znakov",
   "passwordEasy": "Prelahko uganiti",
   "passwordGood": "Dobro geslo",
-  "lock": "Zakleni"
+  "lock": "Zakleni",
+  "noExpiry": "Brez datuma poteka",
+  "expiryTooltip": "Kdaj poteče (Ctrl+E)",
+  "expiryHint": "Vpišite, kako dolgo velja, ali datum. Enter shrani, Esc se vrne.",
+  "badExpiry": "Ni datum ali trajanje",
+  "changeFailed": "%1 ni mogoče spremeniti: %2",
+  "askTooltip": "Vprašaj me, preden ga uporabi program (Ctrl+G)",
+  "asksFirst": "Najprej vpraša"
 }

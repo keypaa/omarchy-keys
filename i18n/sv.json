@@ -83,5 +83,12 @@
   "passwordShort": "Använd minst %1 tecken",
   "passwordEasy": "För lätt att gissa",
   "passwordGood": "Bra lösenord",
-  "lock": "Lås"
+  "lock": "Lås",
+  "noExpiry": "Inget utgångsdatum",
+  "expiryTooltip": "När den går ut (Ctrl+E)",
+  "expiryHint": "Skriv hur länge den gäller, eller ett datum. Enter sparar, Esc går tillbaka.",
+  "badExpiry": "Inte ett datum eller en tidslängd",
+  "changeFailed": "Det gick inte att ändra %1: %2",
+  "askTooltip": "Fråga mig innan ett program använder den (Ctrl+G)",
+  "asksFirst": "Frågar först"
 }

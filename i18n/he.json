@@ -88,5 +88,12 @@
   "passwordShort": "יש להשתמש ב-%1 תווים או יותר",
   "passwordEasy": "קל מדי לנחש",
   "passwordGood": "סיסמה טובה",
-  "lock": "נעילה"
+  "lock": "נעילה",
+  "noExpiry": "ללא תאריך תפוגה",
+  "expiryTooltip": "מתי הוא פג (Ctrl+E)",
+  "expiryHint": "הקלידו לכמה זמן הוא תקף, או תאריך. Enter שומר, Esc חוזר.",
+  "badExpiry": "לא תאריך ולא משך זמן",
+  "changeFailed": "לא ניתן לשנות את %1: %2",
+  "askTooltip": "לשאול אותי לפני שתוכנית משתמשת בו (Ctrl+G)",
+  "asksFirst": "שואל קודם"
 }

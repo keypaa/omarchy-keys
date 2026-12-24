@@ -88,5 +88,12 @@
   "passwordShort": "Naudokite bent %1 simbolių",
   "passwordEasy": "Per lengva atspėti",
   "passwordGood": "Geras slaptažodis",
-  "lock": "Užrakinti"
+  "lock": "Užrakinti",
+  "noExpiry": "Be galiojimo datos",
+  "expiryTooltip": "Kada baigia galioti (Ctrl+E)",
+  "expiryHint": "Įrašykite, kiek laiko galioja, arba datą. Enter išsaugo, Esc grįžta.",
+  "badExpiry": "Ne data ir ne trukmė",
+  "changeFailed": "Nepavyko pakeisti %1: %2",
+  "askTooltip": "Klausti manęs prieš programai jį naudojant (Ctrl+G)",
+  "asksFirst": "Pirma klausia"
 }

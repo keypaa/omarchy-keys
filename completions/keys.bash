@@ -13,7 +13,7 @@ _keys() {
   local cur prev words cword
   _init_completion -n = || return
 
-  local commands="add list ls copy cp edit run env init import scan encrypt unlock lock password repair vars projects check remind skill doctor rm remove"
+  local commands="add list ls copy cp edit run env init import scan hook log encrypt unlock lock password repair vars projects check remind skill doctor rm remove"
 
   # The first word after `keys`.
   local i cmd="" cmd_index=0
@@ -59,12 +59,12 @@ _keys() {
       COMPREPLY=($(compgen -W "on off" -- "$cur"))
       return ;;
     --expires)
-      COMPREPLY=($(compgen -W "$(date -d '+1 year' +%F) $(date -d '+90 days' +%F)" -- "$cur"))
+      COMPREPLY=($(compgen -W "30d 90d 6m 1y never" -- "$cur"))
       return ;;
     --key)
       COMPREPLY=($(compgen -W "$(_keys_words names)" -- "$cur"))
       return ;;
-    --var | --rename | --timeout)
+    --var | --rename | --timeout | -n | --number)
       return ;;
   esac
 
@@ -73,7 +73,7 @@ _keys() {
   for ((i = cmd_index + 1; i < cword; i++)); do
     case ${words[i]} in
       --provider | --project | --add-project | --remove-project | --var | --rename | \
-        --expires | --timeout | --key | --harness | -o | --output) ((i++)) ;;
+        --expires | --timeout | --key | --harness | -o | --output | -n | --number) ((i++)) ;;
       -*) ;;
       *) ((positional++)) ;;
     esac
@@ -81,15 +81,16 @@ _keys() {
 
   local flags=""
   case $cmd in
-    add) flags="--from-clipboard --provider --project --var --expires --force" ;;
+    add) flags="--from-clipboard --provider --project --var --expires --ask --force" ;;
     list | ls) flags="--json --project" ;;
     copy | cp) flags="--timeout" ;;
-    edit) flags="--rename --provider --project --add-project --remove-project --var --expires --no-expiry" ;;
+    edit) flags="--rename --provider --project --add-project --remove-project --var --expires --no-expiry --ask --no-ask" ;;
     run) flags="--key --mask --no-mask --dry-run --quiet --" ;;
     env) flags="--key --output --remove --add-gitignore --force --replace --dry-run" ;;
     init) flags="--key --output --force" ;;
     import) flags="--project --yes --move --dry-run" ;;
-    scan) flags="--no-history --json" ;;
+    scan) flags="--no-history --staged --json" ;;
+    log) flags="--number --json --clear --off --on" ;;
     encrypt) flags="--yes --dry-run --vault --keep --gnome" ;;
     lock) flags="--with-screen --after" ;;
     password) flags="--forgot --start-over" ;;
@@ -107,11 +108,11 @@ _keys() {
 
   if ((positional == 0)); then
     case $cmd in
-      copy | cp | edit | rm | remove | check)
+      copy | cp | edit | rm | remove | check | log)
         COMPREPLY=($(compgen -W "$(_keys_words names)" -- "$cur")) ;;
       run | env | init | vars)
         COMPREPLY=($(compgen -W "$(_keys_words projects)" -- "$cur")) ;;
-      skill)
+      skill | hook)
         COMPREPLY=($(compgen -W "install status uninstall" -- "$cur")) ;;
       remind)
         COMPREPLY=($(compgen -W "on off status now" -- "$cur")) ;;

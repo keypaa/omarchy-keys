@@ -83,5 +83,12 @@
   "passwordShort": "En az %1 karakter kullanın",
   "passwordEasy": "Tahmin etmesi çok kolay",
   "passwordGood": "İyi parola",
-  "lock": "Kilitle"
+  "lock": "Kilitle",
+  "noExpiry": "Son kullanma tarihi yok",
+  "expiryTooltip": "Ne zaman sona erer (Ctrl+E)",
+  "expiryHint": "Ne kadar geçerli olduğunu ya da bir tarih yazın. Enter kaydeder, Esc geri döner.",
+  "badExpiry": "Tarih ya da süre değil",
+  "changeFailed": "%1 değiştirilemedi: %2",
+  "askTooltip": "Bir program kullanmadan önce bana sor (Ctrl+G)",
+  "asksFirst": "Önce sorar"
 }

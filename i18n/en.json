@@ -83,5 +83,12 @@
   "passwordShort": "Use %1 characters or more",
   "passwordEasy": "Too easy to guess",
   "passwordGood": "Good password",
-  "lock": "Lock"
+  "lock": "Lock",
+  "noExpiry": "No expiry date",
+  "expiryTooltip": "When it expires (Ctrl+E)",
+  "expiryHint": "Type how long it's valid, or a date. Enter saves it, Esc goes back.",
+  "badExpiry": "Not a date or a length of time",
+  "changeFailed": "Couldn't change %1: %2",
+  "askTooltip": "Ask me before a program uses it (Ctrl+G)",
+  "asksFirst": "Asks first"
 }

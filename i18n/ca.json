@@ -88,5 +88,12 @@
   "passwordShort": "Feu servir %1 caràcters o més",
   "passwordEasy": "Massa fàcil d'endevinar",
   "passwordGood": "Bona contrasenya",
-  "lock": "Bloqueja"
+  "lock": "Bloqueja",
+  "noExpiry": "Sense data de caducitat",
+  "expiryTooltip": "Quan caduca (Ctrl+E)",
+  "expiryHint": "Escriu quant de temps és vàlida o una data. Enter ho desa, Esc torna enrere.",
+  "badExpiry": "No és cap data ni durada",
+  "changeFailed": "No s'ha pogut canviar %1: %2",
+  "askTooltip": "Pregunta'm abans que un programa la faci servir (Ctrl+G)",
+  "asksFirst": "Pregunta abans"
 }

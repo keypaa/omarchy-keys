@@ -83,5 +83,12 @@
   "passwordShort": "Kamida %1 ta belgi kiriting",
   "passwordEasy": "Topish juda oson",
   "passwordGood": "Yaxshi parol",
-  "lock": "Qulflash"
+  "lock": "Qulflash",
+  "noExpiry": "Tugash sanasi yo‘q",
+  "expiryTooltip": "Qachon tugaydi (Ctrl+E)",
+  "expiryHint": "Qancha vaqt amal qilishini yoki sanani yozing. Enter saqlaydi, Esc orqaga qaytaradi.",
+  "badExpiry": "Sana ham, muddat ham emas",
+  "changeFailed": "%1 o‘zgartirilmadi: %2",
+  "askTooltip": "Dastur ishlatishidan oldin mendan so‘ra (Ctrl+G)",
+  "asksFirst": "Avval so‘raydi"
 }

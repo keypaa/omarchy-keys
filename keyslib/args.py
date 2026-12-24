@@ -12,7 +12,7 @@ EPILOG = """examples:
   keys add openrouter --provider OpenRouter --project inkling,detector
   keys list --project inkling
   keys copy openrouter
-  keys edit openrouter --add-project sightline --expires 2027-06-30
+  keys edit openrouter --add-project sightline --expires 90d
   keys rm openrouter
 
   keys run inkling -- python train.py     run with the project's keys set
@@ -22,8 +22,11 @@ EPILOG = """examples:
   keys run -- python train.py             ...use it from anywhere in the repo
   keys import --move                      move the keys in ./.env into the keyring
   keys scan ~/Work                        find keys left in plain text there
+  keys hook install                       stop commits with a key in them, in this repo
 
   keys check                              ask each provider whether its key still works
+  keys log                                which keys were used, when, and by what
+  keys edit openrouter --ask              ask me before an agent uses this one
   keys remind off                         no expiry notifications or bar mark
 
   keys encrypt                            move your keys into an encrypted keyring
@@ -58,7 +61,8 @@ def parser():
     a.add_argument("--expect-hint", help=argparse.SUPPRESS)
     a.add_argument("--project", help="comma-separated projects that use the key (with --force: replaces the old key's)")
     a.add_argument("--var", help="environment variable name (default: from the provider)")
-    a.add_argument("--expires", metavar="YYYY-MM-DD")
+    a.add_argument("--expires", metavar="WHEN", help="how long it's valid (90d, 6m, 1y) or until when (2027-06-30)")
+    a.add_argument("--ask", action="store_true", help="ask you, with a notification, before a program or an agent uses it")
     a.add_argument("--force", action="store_true", help="replace an existing key, keeping its provider, projects and variable")
 
     ls = sub.add_parser("list", aliases=["ls"], help="list keys, masked")
@@ -79,8 +83,10 @@ def parser():
     e.add_argument("--remove-project", action="append", metavar="PROJECT")
     e.add_argument("--var", help="environment variable name, or 'auto' to follow the provider")
     x = e.add_mutually_exclusive_group()
-    x.add_argument("--expires", metavar="YYYY-MM-DD")
+    x.add_argument("--expires", metavar="WHEN", help="90d, 6m, 1y, or a date like 2027-06-30: you're reminded before")
     x.add_argument("--no-expiry", action="store_true")
+    e.add_argument("--ask", action=argparse.BooleanOptionalAction,
+                   help="ask you, with a notification, before a program or an agent uses it")
 
     rn = sub.add_parser("run", help="run a command with a project's keys in its environment",
                         usage="keys run [PROJECT] [--key NAME[=VAR]]... [--mask] [--dry-run] [-q] -- COMMAND [ARGS...]")
@@ -125,7 +131,20 @@ def parser():
     sc.add_argument("paths", nargs="*", metavar="PATH",
                     help="files or folders (default: this folder, and your shell history)")
     sc.add_argument("--no-history", action="store_true", help="leave out the shell history")
+    sc.add_argument("--staged", action="store_true", help="only what git would commit now (what keys hook runs)")
     sc.add_argument("--json", action="store_true")
+
+    hk = sub.add_parser("hook", help="stop commits with a key in them, in this git repo")
+    hk.add_argument("action", choices=["install", "status", "uninstall"])
+
+    lg = sub.add_parser("log", help="which keys were used, when, and by what (no secrets)")
+    lg.add_argument("name", nargs="?", help="only this key")
+    lg.add_argument("-n", "--number", type=int, default=20, help="how many, the latest last (default 20; 0: all)")
+    lg.add_argument("--json", action="store_true")
+    w = lg.add_mutually_exclusive_group()
+    w.add_argument("--clear", action="store_true", help="forget what was written down")
+    w.add_argument("--off", action="store_true", help="stop writing it down")
+    w.add_argument("--on", action="store_true", help="start again")
 
     vs = sub.add_parser("vars", help="which variables are available here (no secrets)")
     vs.add_argument("project", nargs="?", help="default: the nearest .keys, else every key")

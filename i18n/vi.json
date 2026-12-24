@@ -78,5 +78,12 @@
   "passwordShort": "Dùng %1 ký tự trở lên",
   "passwordEasy": "Quá dễ đoán",
   "passwordGood": "Mật khẩu tốt",
-  "lock": "Khóa"
+  "lock": "Khóa",
+  "noExpiry": "Không có ngày hết hạn",
+  "expiryTooltip": "Khi nào hết hạn (Ctrl+E)",
+  "expiryHint": "Nhập thời hạn hiệu lực hoặc một ngày. Enter lưu, Esc quay lại.",
+  "badExpiry": "Không phải ngày hay khoảng thời gian",
+  "changeFailed": "Không đổi được %1: %2",
+  "askTooltip": "Hỏi tôi trước khi chương trình dùng khóa (Ctrl+G)",
+  "asksFirst": "Hỏi trước"
 }

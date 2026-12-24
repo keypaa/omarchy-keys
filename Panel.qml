@@ -73,6 +73,14 @@ Panel {
     if (c.soon) parts.push(strings.tn("metaSoon", c.soon).arg(Commons.I18n.formatNumber(c.soon)))
     return parts.join(" · ")
   }
+  // How long the key being added is valid, as typed or chosen; "" for no end.
+  property string addSpan: ""
+  // Ctrl+E: the key whose expiry is being typed on the search line, or null.
+  property var expiring: null
+  property string expiryInput: ""
+  readonly property var newExpiry: Model.expiry(expiring ? expiryInput : addSpan, today)
+  // Something is being typed other than a search.
+  readonly property bool entering: adding || expiring !== null
   // Whether reminders are on (`keys remind status --json`): true, false, or
   // null when never set up. Off hides the bar mark too.
   property var reminders: null
@@ -110,7 +118,7 @@ Panel {
   readonly property bool screenLocked: !!bar && bar.sessionLocked === true
   onScreenLockedChanged: if (screenLocked) screenProc.running = true
   readonly property string installScript: Model.localPath(Qt.resolvedUrl("install.sh"))
-  readonly property string heroMeta: adding ? strings.t("addTitle")
+  readonly property string heroMeta: adding ? strings.t("addTitle") : expiring ? expiring.name
     : attentionText !== "" ? attentionText : phrases[phraseIndex % phrases.length]
 
   // `bar` is injected by the shell after creation, so guard against null.
@@ -140,6 +148,7 @@ Panel {
     query = ""
     selectedIndex = 0
     notice = ""
+    expiring = null
     // A save still running when the panel was closed carries on, and shows.
     if (!addProc.running) {
       errorText = ""
@@ -285,7 +294,7 @@ Panel {
   }
 
   function lockNow() {
-    if (lockable && !locked && !adding && !lockProc.running) lockProc.running = true
+    if (lockable && !locked && !entering && !lockProc.running) lockProc.running = true
   }
 
   // Said in the panel; or, once it's closed, where it will be seen.
@@ -322,6 +331,8 @@ Panel {
   function startAdd() {
     if (adding) return
     if (locked) { unlock("add"); return }
+    expiring = null
+    addSpan = ""
     errorText = ""
     notice = ""
     addStage = "checking"
@@ -339,7 +350,7 @@ Panel {
 
   function saveAdd() {
     if (addStage !== "confirm" || addProc.running) return
-    var argv = Model.addCommand(keysBin, sniffed, addInput)
+    var argv = Model.addCommand(keysBin, sniffed, addInput, newExpiry.date)
     if (argv === null) {
       errorText = sniffed.provider ? strings.t("badProjects") : strings.t("needProvider")
       return
@@ -348,6 +359,49 @@ Panel {
     addStage = "saving"
     addProc.command = argv
     addProc.running = true
+  }
+
+  function startExpiry() {
+    if (!selected || entering || locked) return
+    var entry = selected
+    errorText = ""
+    notice = ""
+    today = new Date()
+    expiring = entry
+    clearSearch()
+    typeSpan(entry.expires)
+  }
+
+  function cancelExpiry() {
+    expiring = null
+    errorText = ""
+    clearSearch()
+  }
+
+  // On the line, so that it can be typed over.
+  function typeSpan(text) {
+    if (panel.loadedContent) panel.loadedContent.fill(text)
+  }
+
+  function saveExpiry() {
+    if (!expiring || editProc.running) return
+    if (newExpiry === null) { errorText = strings.t("badExpiry"); return }
+    if (newExpiry.date === expiring.expires) { cancelExpiry(); return }
+    change(expiring, Model.expiryCommand(keysBin, expiring.name, newExpiry.date))
+  }
+
+  // Whether a program has to ask before using the key.
+  function toggleAsk() {
+    if (selected && !entering && !locked)
+      change(selected, [keysBin, "edit", selected.name, selected.ask ? "--no-ask" : "--ask"])
+  }
+
+  function change(entry, argv) {
+    if (editProc.running) return
+    errorText = ""
+    editProc.entry = entry
+    editProc.command = argv
+    editProc.running = true
   }
 
   // Ask the key's provider whether it still works. Only on Ctrl+T, never
@@ -553,6 +607,23 @@ Panel {
     }
   }
 
+  // `keys edit`: only what's written beside the key, never the key.
+  Guarded {
+    id: editProc
+    environment: ({ KEYS_PANEL: "1" })
+    property var entry: null
+    onDone: function(code, out, err) {
+      if (code !== 0) {
+        if (Model.isLocked(err)) { root.askAgain(); return }
+        root.tell(strings.t("changeFailed").arg(entry.name).arg(said(err, code)))
+        return
+      }
+      root.pendingSelect = entry.name
+      if (root.expiring) root.cancelExpiry()
+      root.refresh()
+    }
+  }
+
   Guarded {
     id: copyProc
     environment: ({ KEYS_PANEL: "1" })
@@ -607,6 +678,7 @@ Panel {
         search.text = ""
         search.forceActiveFocus()
       }
+      function fill(text) { search.text = text }
 
       // The search line forwards every key here first (Keys.forwardTo in
       // FilterInput). What this accepts is a command; the rest is typed.
@@ -626,6 +698,17 @@ Panel {
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.saveAdd()
             else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
               root.switchPanel(event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1)
+            else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up)
+              root.addSpan = Model.nextSpan(root.addSpan, event.key === Qt.Key_Down ? 1 : -1)
+            else return
+            event.accepted = true
+            return
+          }
+          if (root.expiring) {
+            if (event.key === Qt.Key_Escape) root.cancelExpiry()
+            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.saveExpiry()
+            else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up)
+              root.typeSpan(Model.nextSpan(root.expiryInput, event.key === Qt.Key_Down ? 1 : -1))
             else return
             event.accepted = true
             return
@@ -646,6 +729,10 @@ Panel {
             else root.copySelected()
           } else if (ctrl && event.key === Qt.Key_T) {
             root.checkSelected()
+          } else if (ctrl && event.key === Qt.Key_E) {
+            root.startExpiry()
+          } else if (ctrl && event.key === Qt.Key_G) {
+            root.toggleAsk()
           } else if (ctrl && event.key === Qt.Key_L) {
             root.lockNow()
           } else if (ctrl && event.key === Qt.Key_S) {
@@ -662,7 +749,7 @@ Panel {
       // The phrase under the title fades out, changes, fades back in.
       Timer {
         interval: 2800
-        running: root.opened && !root.adding && root.attentionText === ""
+        running: root.opened && !root.entering && root.attentionText === ""
         repeat: true
         onTriggered: phraseSwap.restart()
       }
@@ -706,7 +793,7 @@ Panel {
             Row {
               spacing: Style.spacing.sm
               HeroButton {
-                visible: root.lockable && !root.locked && !root.adding
+                visible: root.lockable && !root.locked && !root.entering
                 fontFamily: root.fontFamily
                 glyph: "\u{F033E}"
                 tooltip: strings.t("lock") + " (Ctrl+L)"
@@ -714,9 +801,9 @@ Panel {
               }
               HeroButton {
                 fontFamily: root.fontFamily
-                glyph: root.adding ? "\u{F0156}" : "\u{F0415}"
-                tooltip: root.adding ? strings.t("addCancel") : strings.t("addTooltip")
-                onClicked: root.adding ? root.cancelAdd() : root.startAdd()
+                glyph: root.entering ? "\u{F0156}" : "\u{F0415}"
+                tooltip: root.entering ? strings.t("addCancel") : strings.t("addTooltip")
+                onClicked: root.adding ? root.cancelAdd() : root.expiring ? root.cancelExpiry() : root.startAdd()
               }
             }
           }
@@ -741,7 +828,7 @@ Panel {
             anchors.leftMargin: Style.space(8)
             width: Math.round(Style.font.heading * 1.3)
             horizontalAlignment: Text.AlignHCenter
-            text: root.adding ? "\u{F0CB6}" : "\u{F0349}"
+            text: root.expiring ? root.calendar : root.adding ? "\u{F0CB6}" : "\u{F0349}"
             color: root.dim
             font.pixelSize: Style.font.heading
           }
@@ -766,7 +853,9 @@ Panel {
                 root.notice = strings.t("pastedKey")
                 return
               }
-              if (root.adding) root.addInput = text; else root.query = text
+              if (root.expiring) root.expiryInput = text
+              else if (root.adding) root.addInput = text
+              else root.query = text
             }
             // FilterInput hides the caret (the panel owns Left/Right, so it
             // always sits at the end). A thin blinking bar shows that typing
@@ -802,7 +891,8 @@ Panel {
             verticalAlignment: Text.AlignVCenter
             visible: search.text === "" && !search.preeditText
             // "Search 3 keys…": the count lives here rather than in a pill.
-            text: !root.adding ? (root.loaded && root.entries.length > 0
+            text: root.expiring ? "90d, 6m, 1y, 2027-06-30"
+              : !root.adding ? (root.loaded && root.entries.length > 0
                 ? strings.tn("searchCount", root.entries.length).arg(Commons.I18n.formatNumber(root.entries.length))
                 : strings.t("search"))
               : root.sniffed && !root.sniffed.provider ? strings.t("addProvider") : strings.t("addProjects")
@@ -816,7 +906,7 @@ Panel {
         // Not set up yet (added with `omarchy plugin add`): one row to finish.
         KeyRow {
           width: parent.width
-          visible: root.installed === false && !root.adding
+          visible: root.installed === false && !root.entering
           name: strings.t("setupTitle")
           hint: "Ctrl+S"
           glyph: "\u{F05B7}"
@@ -843,7 +933,7 @@ Panel {
           id: list
           width: parent.width
           height: Math.min(count, root.visibleRows) * (root.rowHeight + spacing)
-          visible: count > 0 && !root.adding && !root.locked
+          visible: count > 0 && !root.entering && !root.locked
           clip: true
           spacing: Style.space(2)
           model: root.matches
@@ -868,13 +958,20 @@ Panel {
             status: checking ? strings.t("checking").arg(modelData.provider) : root.alertText(alert, modelData)
             statusColor: checking ? root.foreground : root.alertColor(alert.kind)
             // The status already names the provider when it refused the key.
-            details: Model.subtitle(modelData, alert.kind === "invalid" || alert.kind === "refused")
+            details: [Model.subtitle(modelData, alert.kind === "invalid" || alert.kind === "refused"),
+              modelData.ask ? strings.t("asksFirst") : "",
+              alert.kind === "" && modelData.expires ? root.expiryText(modelData.expires) : ""]
+              .filter(function(part) { return part !== "" }).join(" · ")
             canTest: modelData.checkable && (hasCursor || hovered) && !checking
+            canEdit: hasCursor || hovered
+            asks: modelData.ask
             testTip: strings.t("testTooltip").arg(modelData.provider)
 
             onPointed: root.selectedIndex = row.index
             onActivated: { root.selectedIndex = row.index; root.copySelected() }
             onTested: { root.selectedIndex = row.index; root.checkSelected() }
+            onExpiryAsked: { root.selectedIndex = row.index; root.startExpiry() }
+            onAskToggled: { root.selectedIndex = row.index; root.toggleAsk() }
           }
         }
 
@@ -893,10 +990,27 @@ Panel {
           onActivated: root.saveAdd()
         }
 
+        // How long the key is valid: chosen with Up and Down, or a click; for a
+        // saved key, also typed. It says what will be saved.
+        KeyRow {
+          width: parent.width
+          visible: root.expiring !== null || (root.adding && root.sniffed !== null)
+          hasCursor: root.expiring !== null
+          name: root.newExpiry === null ? strings.t("badExpiry") : root.expiryText(root.newExpiry.date)
+          hint: "↑ ↓"
+          glyph: root.calendar
+          glyphColor: root.newExpiry !== null && root.newExpiry.date !== "" ? root.foreground : root.dim
+          details: root.newExpiry === null ? "" : root.newExpiry.date
+          onActivated: {
+            if (root.expiring) root.typeSpan(Model.nextSpan(root.expiryInput, 1))
+            else root.addSpan = Model.nextSpan(root.addSpan, 1)
+          }
+        }
+
         // Empty, loading, no-match and error states.
         PlainText {
           width: parent.width
-          visible: root.errorText !== "" || root.notice !== "" || (!root.adding && !root.locked && list.count === 0)
+          visible: root.errorText !== "" || root.notice !== "" || (!root.entering && !root.locked && list.count === 0)
           horizontalAlignment: Text.AlignHCenter
           wrapMode: Text.Wrap
           topPadding: Style.spacing.md
@@ -904,14 +1018,14 @@ Panel {
           font.pixelSize: Style.font.bodySmall
           text: root.errorText !== "" ? root.errorText
             : root.notice !== "" ? root.notice
-            : root.adding ? ""
+            : root.entering ? ""
             : !root.loaded ? strings.t("loading")
             : root.entries.length === 0 ? strings.t("empty")
             : strings.t("noMatches")
         }
         PlainText {
           width: parent.width
-          visible: root.loaded && root.entries.length === 0 && root.errorText === "" && !root.adding && !root.locked
+          visible: root.loaded && root.entries.length === 0 && root.errorText === "" && !root.entering && !root.locked
           horizontalAlignment: Text.AlignHCenter
           color: root.foreground
           font.pixelSize: Style.font.bodySmall
@@ -931,14 +1045,22 @@ Panel {
         // While saving: what Enter does, and what happens to the clipboard.
         PlainText {
           width: parent.width
-          visible: root.adding
-          text: strings.t("addHint")
+          visible: root.entering
+          text: root.expiring ? strings.t("expiryHint") : strings.t("addHint")
           color: root.dim
           font.pixelSize: Style.font.caption
           wrapMode: Text.Wrap
         }
       }
     }
+  }
+
+  readonly property string calendar: "\u{F00F0}"  // md-calendar-clock
+
+  function expiryText(date) {
+    var days = Model.daysLeft(date, today)
+    return days === null ? strings.t("noExpiry") : days < 0 ? strings.t("expired") : days === 0 ? strings.t("expiresToday")
+      : strings.tn("expiresIn", days).arg(Commons.I18n.formatNumber(days))
   }
 
   function alertColor(kind) {
@@ -971,10 +1093,14 @@ Panel {
     property string details: ""
     property bool canTest: false
     property string testTip: ""
+    property bool canEdit: false
+    property bool asks: false
     readonly property bool hovered: mouse.containsMouse
     signal pointed()
     signal activated()
     signal tested()
+    signal expiryAsked()
+    signal askToggled()
 
     height: root.rowHeight
     foreground: root.foreground
@@ -1006,7 +1132,7 @@ Panel {
     Column {
       anchors.left: glyphText.right
       anchors.leftMargin: Style.space(10)
-      anchors.right: testButton.visible ? testButton.left : parent.right
+      anchors.right: buttons.visible ? buttons.left : parent.right
       anchors.rightMargin: Style.space(10)
       anchors.verticalCenter: parent.verticalCenter
       spacing: Style.space(1)
@@ -1055,19 +1181,37 @@ Panel {
       }
     }
 
-    PanelActionButton {
-      id: testButton
+    Row {
+      id: buttons
       anchors.right: parent.right
       anchors.rightMargin: Style.space(6)
       anchors.verticalCenter: parent.verticalCenter
-      visible: keyRow.canTest
-      iconText: "\u{F04D9}"
-      tooltipText: keyRow.testTip
-      foreground: root.foreground
-      hoverColor: root.foreground
-      fontFamily: root.fontFamily
-      onClicked: keyRow.tested()
+      visible: keyRow.canTest || keyRow.canEdit
+      RowButton {
+        visible: keyRow.canTest
+        iconText: "\u{F04D9}"
+        tooltipText: keyRow.testTip
+        onClicked: keyRow.tested()
+      }
+      RowButton {
+        visible: keyRow.canEdit
+        iconText: root.calendar
+        tooltipText: strings.t("expiryTooltip")
+        onClicked: keyRow.expiryAsked()
+      }
+      RowButton {
+        visible: keyRow.canEdit
+        iconText: keyRow.asks ? "\u{F0498}" : "\u{F0499}"  // md-shield, filled when on
+        tooltipText: keyRow.asks ? strings.t("asksFirst") + " (Ctrl+G)" : strings.t("askTooltip")
+        onClicked: keyRow.askToggled()
+      }
     }
+  }
+
+  component RowButton: PanelActionButton {
+    foreground: root.foreground
+    hoverColor: root.foreground
+    fontFamily: root.fontFamily
   }
 
   // Every text in this plugin is plain text: never rich text, so nothing

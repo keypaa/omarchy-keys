@@ -14,6 +14,11 @@ def tilde(path):
     return "~" + path[len(home):] if path == home or path.startswith(home + os.sep) else path
 
 
+def printable(text):
+    """For the screen: a file's name can hold anything, escape codes too."""
+    return "".join(c if c.isprintable() else c.encode("unicode_escape", "surrogatepass").decode() for c in text)
+
+
 def count(n, what="key"):
     """"1 key", "2 keys"."""
     return "%d %s%s" % (n, what, "" if n == 1 else "s")

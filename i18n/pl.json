@@ -93,5 +93,12 @@
   "passwordShort": "Użyj co najmniej %1 znaków",
   "passwordEasy": "Zbyt łatwe do odgadnięcia",
   "passwordGood": "Dobre hasło",
-  "lock": "Zablokuj"
+  "lock": "Zablokuj",
+  "noExpiry": "Bez daty wygaśnięcia",
+  "expiryTooltip": "Kiedy wygasa (Ctrl+E)",
+  "expiryHint": "Wpisz, jak długo jest ważny, albo datę. Enter zapisuje, Esc wraca.",
+  "badExpiry": "To nie data ani okres",
+  "changeFailed": "Nie można zmienić %1: %2",
+  "askTooltip": "Zapytaj mnie, zanim użyje go program (Ctrl+G)",
+  "asksFirst": "Najpierw pyta"
 }

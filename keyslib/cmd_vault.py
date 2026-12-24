@@ -17,7 +17,7 @@ import os
 import re
 import sys
 
-from . import atrest, files, newpassword, nudge, omarchy, session, vault, window
+from . import allow, atrest, files, newpassword, nudge, omarchy, session, vault, window
 from .cmd_encrypt import check_encrypted, go_ahead, one_move
 from .model import KeyringLocked, KeysError, entry
 from .stores import uses_vault
@@ -338,6 +338,7 @@ def cmd_lock(store, args):
             else "Your keys stay unlocked when your screen locks.")
         return 0
     store.lock()
+    allow.forget()
     nudge.unlocked()  # tells the panel to look again
     say("Locked.")
     return 0
@@ -347,6 +348,7 @@ def screen_locked(store_factory):
     """From the panel, when the screen locks."""
     if lock_with_screen():
         store_factory().lock()
+        allow.forget()
         nudge.unlocked()
     return 0
 

@@ -78,5 +78,12 @@
   "passwordShort": "%1文字以上にしてください",
   "passwordEasy": "推測されやすいパスワードです",
   "passwordGood": "良いパスワードです",
-  "lock": "ロック"
+  "lock": "ロック",
+  "noExpiry": "有効期限なし",
+  "expiryTooltip": "有効期限 (Ctrl+E)",
+  "expiryHint": "有効な期間か日付を入力します。Enter で保存、Esc で戻ります。",
+  "badExpiry": "日付でも期間でもありません",
+  "changeFailed": "%1 を変更できませんでした: %2",
+  "askTooltip": "プログラムが使う前に確認する (Ctrl+G)",
+  "asksFirst": "使う前に確認"
 }

@@ -83,5 +83,12 @@
   "passwordShort": "Käytä vähintään %1 merkkiä",
   "passwordEasy": "Liian helppo arvata",
   "passwordGood": "Hyvä salasana",
-  "lock": "Lukitse"
+  "lock": "Lukitse",
+  "noExpiry": "Ei vanhenemispäivää",
+  "expiryTooltip": "Milloin se vanhenee (Ctrl+E)",
+  "expiryHint": "Kirjoita voimassaoloaika tai päivämäärä. Return tallentaa, Esc palaa.",
+  "badExpiry": "Ei päivämäärä eikä aika",
+  "changeFailed": "Kohteen %1 muuttaminen epäonnistui: %2",
+  "askTooltip": "Kysy minulta ennen kuin ohjelma käyttää sitä (Ctrl+G)",
+  "asksFirst": "Kysyy ensin"
 }

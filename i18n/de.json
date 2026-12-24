@@ -83,5 +83,12 @@
   "passwordShort": "Mindestens %1 Zeichen verwenden",
   "passwordEasy": "Zu leicht zu erraten",
   "passwordGood": "Gutes Passwort",
-  "lock": "Sperren"
+  "lock": "Sperren",
+  "noExpiry": "Kein Ablaufdatum",
+  "expiryTooltip": "Wann er abläuft (Ctrl+E)",
+  "expiryHint": "Gib ein, wie lange er gilt, oder ein Datum. Enter speichert, Esc geht zurück.",
+  "badExpiry": "Weder Datum noch Zeitraum",
+  "changeFailed": "%1 konnte nicht geändert werden: %2",
+  "askTooltip": "Mich fragen, bevor ein Programm ihn benutzt (Ctrl+G)",
+  "asksFirst": "Fragt zuerst"
 }

@@ -88,5 +88,12 @@
   "passwordShort": "Folosiți cel puțin %1 caractere",
   "passwordEasy": "Prea ușor de ghicit",
   "passwordGood": "Parolă bună",
-  "lock": "Blochează"
+  "lock": "Blochează",
+  "noExpiry": "Fără dată de expirare",
+  "expiryTooltip": "Când expiră (Ctrl+E)",
+  "expiryHint": "Scrie cât timp e valabilă sau o dată. Enter salvează, Esc revine.",
+  "badExpiry": "Nu e o dată sau o durată",
+  "changeFailed": "Nu s-a putut modifica %1: %2",
+  "askTooltip": "Întreabă-mă înainte ca un program să o folosească (Ctrl+G)",
+  "asksFirst": "Întreabă întâi"
 }

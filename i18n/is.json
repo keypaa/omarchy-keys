@@ -83,5 +83,12 @@
   "passwordShort": "Notaðu að minnsta kosti %1 stafi",
   "passwordEasy": "Of auðvelt að giska á",
   "passwordGood": "Gott lykilorð",
-  "lock": "Læsa"
+  "lock": "Læsa",
+  "noExpiry": "Enginn gildistími",
+  "expiryTooltip": "Hvenær hann rennur út (Ctrl+E)",
+  "expiryHint": "Sláðu inn hve lengi hann gildir, eða dagsetningu. Enter vistar, Esc fer til baka.",
+  "badExpiry": "Hvorki dagsetning né tímalengd",
+  "changeFailed": "Ekki tókst að breyta %1: %2",
+  "askTooltip": "Spyrja mig áður en forrit notar hann (Ctrl+G)",
+  "asksFirst": "Spyr fyrst"
 }

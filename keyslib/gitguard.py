@@ -24,6 +24,63 @@ def git_top(directory):
     return os.path.realpath(top.stdout.strip()) if top is not None and top.returncode == 0 else None
 
 
+def hooks_folder(top):
+    """Where git looks for this repo's hooks, and whether a setting moved it."""
+    moved = _git(top, "config", "--type=path", "--get", "core.hooksPath")
+    found = _git(top, "rev-parse", "--git-path", "hooks")
+    if found is None or found.returncode != 0:
+        raise KeysError("git didn't say where this repo's hooks are")
+    return (os.path.normpath(os.path.join(top, found.stdout.rstrip("\n"))),
+            moved.returncode == 0 and bool(moved.stdout.strip()))
+
+
+def staged(directory):
+    """What a commit would hold that the last one doesn't:
+    [(path, blob, the blob it replaces or None)], or None outside a repo."""
+    out = _git(directory, "diff", "--cached", "--raw", "-z", "--no-renames", "--no-abbrev", "--no-ext-diff",
+               "--ignore-submodules")
+    if out is None or out.returncode != 0:
+        return None
+    parts, found = out.stdout.split("\0"), []
+    for about, path in zip(parts[::2], parts[1::2]):
+        _, mode, old, new, status = about.split(" ")
+        if status != "D" and mode != "160000":
+            found.append((path, new, None if status == "A" else old))
+    return found
+
+
+def blobs(directory, names, limit):
+    """name -> its content, for git objects; None past `limit` bytes."""
+    import subprocess
+    names, out = sorted(set(names)), {}
+    if not names:
+        return out
+    with subprocess.Popen([*GIT, "-C", directory, "cat-file", "--batch"], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                          env={**os.environ, "LC_ALL": "C", "GIT_NO_LAZY_FETCH": "1"}) as git:
+        for name in names:
+            git.stdin.write(name.encode() + b"\n")
+            git.stdin.flush()
+            about = git.stdout.readline().split()
+            if len(about) != 3:  # missing: a partial clone, say
+                out[name] = None
+                continue
+            left = int(about[2])
+            keep = left <= limit
+            data = []
+            while left:
+                part = git.stdout.read(min(left, 1 << 20))
+                if not part:
+                    raise KeysError("git stopped before the end of a staged file")
+                left -= len(part)
+                if keep:
+                    data.append(part)
+            git.stdout.read(1)  # the newline after it
+            out[name] = b"".join(data) if keep else None
+        git.stdin.close()
+    return out
+
+
 def repo_root():
     """The top of this git repository, or the current folder outside one."""
     return git_top(os.getcwd()) or os.getcwd()

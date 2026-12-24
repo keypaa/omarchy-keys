@@ -88,5 +88,12 @@
   "passwordShort": "Upotrijebite najmanje %1 znakova",
   "passwordEasy": "Prelako za pogoditi",
   "passwordGood": "Dobra lozinka",
-  "lock": "Zaključaj"
+  "lock": "Zaključaj",
+  "noExpiry": "Bez datuma isteka",
+  "expiryTooltip": "Kada istječe (Ctrl+E)",
+  "expiryHint": "Upiši koliko dugo vrijedi ili datum. Enter sprema, Esc vraća natrag.",
+  "badExpiry": "Nije datum ni trajanje",
+  "changeFailed": "Nije moguće promijeniti %1: %2",
+  "askTooltip": "Pitaj me prije nego što ga program upotrijebi (Ctrl+G)",
+  "asksFirst": "Prvo pita"
 }

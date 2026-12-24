@@ -83,5 +83,12 @@
   "passwordShort": "Legalább %1 karaktert használjon",
   "passwordEasy": "Túl könnyű kitalálni",
   "passwordGood": "Jó jelszó",
-  "lock": "Zárolás"
+  "lock": "Zárolás",
+  "noExpiry": "Nincs lejárati dátum",
+  "expiryTooltip": "Mikor jár le (Ctrl+E)",
+  "expiryHint": "Írd be, meddig érvényes, vagy egy dátumot. Az Enter menti, az Esc visszalép.",
+  "badExpiry": "Nem dátum és nem időtartam",
+  "changeFailed": "A(z) %1 módosítása nem sikerült: %2",
+  "askTooltip": "Kérdezzen meg, mielőtt egy program használja (Ctrl+G)",
+  "asksFirst": "Előbb kérdez"
 }

@@ -83,5 +83,12 @@
   "passwordShort": "Kasuta vähemalt %1 märki",
   "passwordEasy": "Liiga kergesti äraarvatav",
   "passwordGood": "Hea parool",
-  "lock": "Lukusta"
+  "lock": "Lukusta",
+  "noExpiry": "Aegumiskuupäeva pole",
+  "expiryTooltip": "Millal see aegub (Ctrl+E)",
+  "expiryHint": "Kirjuta, kui kaua see kehtib, või kuupäev. Enter salvestab, Esc läheb tagasi.",
+  "badExpiry": "Pole kuupäev ega kestus",
+  "changeFailed": "Ei õnnestunud muuta %1: %2",
+  "askTooltip": "Küsi minult, enne kui programm seda kasutab (Ctrl+G)",
+  "asksFirst": "Küsib enne"
 }

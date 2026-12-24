@@ -78,5 +78,12 @@
   "passwordShort": "%1자 이상 사용하세요",
   "passwordEasy": "추측하기 너무 쉽습니다",
   "passwordGood": "좋은 비밀번호입니다",
-  "lock": "잠금"
+  "lock": "잠금",
+  "noExpiry": "만료일 없음",
+  "expiryTooltip": "만료 시점 (Ctrl+E)",
+  "expiryHint": "유효 기간이나 날짜를 입력하세요. Enter는 저장, Esc는 뒤로 갑니다.",
+  "badExpiry": "날짜나 기간이 아닙니다",
+  "changeFailed": "%1을(를) 변경할 수 없습니다: %2",
+  "askTooltip": "프로그램이 사용하기 전에 나에게 묻기 (Ctrl+G)",
+  "asksFirst": "먼저 묻기"
 }

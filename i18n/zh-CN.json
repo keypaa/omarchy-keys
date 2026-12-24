@@ -78,5 +78,12 @@
   "passwordShort": "请使用至少 %1 个字符",
   "passwordEasy": "太容易被猜到",
   "passwordGood": "密码不错",
-  "lock": "锁定"
+  "lock": "锁定",
+  "noExpiry": "无到期日",
+  "expiryTooltip": "何时到期 (Ctrl+E)",
+  "expiryHint": "输入有效时长或日期。按 Enter 保存，按 Esc 返回。",
+  "badExpiry": "不是日期或时长",
+  "changeFailed": "无法更改 %1：%2",
+  "askTooltip": "程序使用前先询问我 (Ctrl+G)",
+  "asksFirst": "使用前询问"
 }

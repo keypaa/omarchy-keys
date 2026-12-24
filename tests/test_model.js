@@ -244,4 +244,21 @@ test("a key pasted as a provider goes nowhere", () => {
   assert.ok(M.addCommand("keys", sniff, "Together AI"))
 })
 
+test("how long a key is valid", () => {
+  const cases = JSON.parse(fs.readFileSync(path.join(__dirname, "expiries.json"), "utf8"))
+  const today = new Date(2026, 11, 24)
+  for (const [text, date] of Object.entries(cases.ok)) assert.deepStrictEqual(M.expiry(text, today), { date }, text)
+  for (const text of cases.bad) assert.strictEqual(M.expiry(text, today), null, text)
+  assert.strictEqual(M.expiry("1m", new Date(2027, 0, 31)).date, "2027-02-28")
+  assert.strictEqual(M.expiry("1y", new Date(2028, 1, 29)).date, "2029-02-28")
+  let span = ""
+  const seen = [0, 1, 2, 3, 4].map(() => (span = M.nextSpan(span, 1)))
+  assert.deepStrictEqual(seen, ["30d", "90d", "6m", "1y", ""])
+  assert.strictEqual(M.nextSpan("", -1), "1y")
+  assert.deepStrictEqual(M.expiryCommand("keys", "a", ""), ["keys", "edit", "a", "--no-expiry"])
+  const sniff = { hint: "sk-\u2026a3f2", provider: "OpenRouter" }
+  assert.deepStrictEqual(M.addCommand("keys", sniff, "", "2027-03-24").slice(-2), ["--expires", "2027-03-24"])
+  assert.ok(!M.addCommand("keys", sniff, "", "").includes("--expires"))
+})
+
 console.log(`${passed} passed`)

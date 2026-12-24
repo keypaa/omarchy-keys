@@ -103,5 +103,12 @@
   "passwordShort": "استخدم %1 حرفًا أو أكثر",
   "passwordEasy": "سهلة التخمين",
   "passwordGood": "كلمة مرور جيدة",
-  "lock": "قفل"
+  "lock": "قفل",
+  "noExpiry": "بلا تاريخ انتهاء",
+  "expiryTooltip": "موعد انتهائه (Ctrl+E)",
+  "expiryHint": "اكتب مدة صلاحيته أو تاريخًا. يحفظ Enter، ويعود Esc.",
+  "badExpiry": "ليس تاريخًا ولا مدة",
+  "changeFailed": "تعذّر تغيير %1: %2",
+  "askTooltip": "اسألني قبل أن يستخدمه برنامج (Ctrl+G)",
+  "asksFirst": "يسأل أولًا"
 }

@@ -83,5 +83,12 @@
   "passwordShort": "از %1 نویسه یا بیشتر استفاده کنید",
   "passwordEasy": "حدس زدنش خیلی آسان است",
   "passwordGood": "گذرواژهٔ خوب",
-  "lock": "قفل"
+  "lock": "قفل",
+  "noExpiry": "بدون تاریخ انقضا",
+  "expiryTooltip": "زمان انقضا (Ctrl+E)",
+  "expiryHint": "مدت اعتبار یا یک تاریخ بنویسید. Enter ذخیره می‌کند و Esc برمی‌گردد.",
+  "badExpiry": "نه تاریخ است و نه مدت",
+  "changeFailed": "تغییر %1 ممکن نشد: %2",
+  "askTooltip": "پیش از استفادهٔ یک برنامه از من بپرس (Ctrl+G)",
+  "asksFirst": "اول می‌پرسد"
 }

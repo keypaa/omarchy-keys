@@ -1,6 +1,6 @@
 """The `keys` command line: dispatch, and the hidden helpers the panel,
 install.sh and shell completion call (_sniff, _hold, _complete, _installed,
-_atrest, _unlock, _create, _new, _screen).
+_atrest, _unlock, _create, _new, _screen), or a notification (_allow).
 
 The commands themselves live in the cmd_ modules, their options in args.py.
 """
@@ -22,7 +22,7 @@ COMMANDS = {
     "add": "cmd_keys", "list": "cmd_keys", "copy": "cmd_keys", "edit": "cmd_keys", "rm": "cmd_keys",
     "run": "cmd_projects", "env": "cmd_projects", "vars": "cmd_projects", "projects": "cmd_projects",
     "init": "cmd_projects",
-    "import": "cmd_import", "scan": "cmd_scan", "check": "cmd_health", "remind": "cmd_health",
+    "import": "cmd_import", "scan": "cmd_scan", "hook": "cmd_guard", "log": "cmd_guard", "check": "cmd_health", "remind": "cmd_health",
     "encrypt": "cmd_encrypt", "unlock": "cmd_encrypt",
     "lock": "cmd_vault", "password": "cmd_vault", "repair": "cmd_vault",
     "skill": "cmd_tools", "doctor": "cmd_tools",
@@ -129,6 +129,10 @@ def main(argv=None, store=None):
         except (KeysError, UnicodeDecodeError) as e:
             warn(str(e) if isinstance(e, KeysError) else "that password isn't valid text")
             return 1
+    if argv[:1] == ["_allow"]:
+        # A button of the notification allow.py sends.
+        from .allow import answer
+        return 0 if len(argv) == 4 and answer(*argv[1:]) else 1
     argv, command = split_command(argv)
     from .args import parser
     p = parser()
@@ -141,7 +145,7 @@ def main(argv=None, store=None):
     try:
         # The doctor opens the keyring itself: it must run, and say why, when
         # the keyring is what's broken.
-        if store is None and name not in ("doctor", "password", "repair") and not (
+        if store is None and name not in ("doctor", "password", "repair", "hook", "log") and not (
                 name == "encrypt" and (args.vault or args.gnome or uses_vault())):
             store = open_store()
             store.on_unlock = nudge.just_unlocked

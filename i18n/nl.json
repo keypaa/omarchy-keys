@@ -83,5 +83,12 @@
   "passwordShort": "Gebruik %1 tekens of meer",
   "passwordEasy": "Te makkelijk te raden",
   "passwordGood": "Goed wachtwoord",
-  "lock": "Vergrendelen"
+  "lock": "Vergrendelen",
+  "noExpiry": "Geen vervaldatum",
+  "expiryTooltip": "Wanneer hij verloopt (Ctrl+E)",
+  "expiryHint": "Typ hoe lang hij geldig is, of een datum. Enter slaat op, Esc gaat terug.",
+  "badExpiry": "Geen datum of tijdsduur",
+  "changeFailed": "Kan %1 niet wijzigen: %2",
+  "askTooltip": "Vraag het mij voordat een programma hem gebruikt (Ctrl+G)",
+  "asksFirst": "Vraagt eerst"
 }

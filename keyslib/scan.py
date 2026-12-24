@@ -19,11 +19,12 @@ import re
 import stat
 
 from . import atrest, gitguard
-from .model import mask
+from .model import KeysError, mask
 
 MAX_FILE = 1024 * 1024
 MAX_KEYRING = 32 * 1024 * 1024  # a keyring holding a few certificates passes 1 MB
 MAX_HISTORY = 64 * 1024 * 1024
+MAX_STAGED = 32 * 1024 * 1024
 MIN_SECRET = 8  # a shorter saved key would turn up everywhere
 MAX_FILES = 100000
 SKIP_DIRS = {
@@ -193,10 +194,8 @@ def read_data(path, state=None):
     return data
 
 
-def scan_text(text, secrets):
-    """-> [(line, name or None, provider, hint)] for `text` (str or bytes).
-    `secrets`: name -> (secret, provider)."""
-    data = text.encode("utf-8", "surrogateescape") if isinstance(text, str) else text
+def _hits(data, secrets, shapes=True):
+    """-> [(offset, name or None, provider, the key)] in `data` (bytes)."""
     found, spans = [], []
     for name, (secret, provider) in secrets.items():
         if len(secret) < MIN_SECRET:
@@ -204,15 +203,43 @@ def scan_text(text, secrets):
         needle = secret.encode("utf-8")
         start = data.find(needle)
         while start != -1:
-            found.append((data.count(b"\n", 0, start) + 1, name, provider, mask(secret)))
+            found.append((start, name, provider, secret))
             spans.append((start, start + len(needle)))
             start = data.find(needle, start + len(needle))
-    for start, token, provider in unsaved_tokens(data):
-        if any(a <= start < b for a, b in spans):
-            continue
-        if looks_real(token):
-            found.append((data.count(b"\n", 0, start) + 1, None, provider, mask(token)))
+    for start, token, provider in unsaved_tokens(data) if shapes else ():
+        if not any(a <= start < b for a, b in spans) and looks_real(token):
+            found.append((start, None, provider, token))
     return sorted(found, key=lambda f: f[0])
+
+
+def scan_text(text, secrets):
+    """-> [(line, name or None, provider, hint)] for `text` (str or bytes).
+    `secrets`: name -> (secret, provider)."""
+    data = text.encode("utf-8", "surrogateescape") if isinstance(text, str) else text
+    return [(data.count(b"\n", 0, at) + 1, name, provider, mask(key)) for at, name, provider, key in _hits(data, secrets)]
+
+
+def scan_staged(directory, secrets):
+    """The keys a commit would add, as scan()'s findings and state. One that the
+    last commit's version of the file has too isn't news."""
+    staged = gitguard.staged(directory)
+    if staged is None:
+        raise KeysError("not in a git repository, or git can't say what's staged")
+    new = gitguard.blobs(directory, [b for _, b, _ in staged], MAX_STAGED)
+    findings, state = [], {"files": 0, "looked": len(staged), "stopped": False, "unread": []}
+    for path, blob, old in staged:
+        data = new[blob]
+        if data is None:
+            state["unread"].append(path)
+            continue
+        state["files"] += 1
+        hits = _hits(data, secrets, shapes=b"\0" not in data[:8192])
+        if hits and old:
+            before = gitguard.blobs(directory, [old], MAX_STAGED)[old] or b""
+            hits = [h for h in hits if h[3].encode() not in before]
+        findings += [{"path": path, "line": data.count(b"\n", 0, at) + 1, "name": name, "provider": provider,
+                      "hint": mask(key), "kind": "staged", "tracked": False} for at, name, provider, key in hits]
+    return findings, state
 
 
 def kind_of(path, text):

@@ -96,13 +96,18 @@ def message(e, s, days):
     return title, body + "\nTurn reminders off: keys remind off"
 
 
-def notify(title, body, run=None, glyph=GLYPH, seconds=0, command=()):
+def notify(title, body, run=None, glyph=GLYPH, seconds=0, command=(), actions=()):
     """Send a desktop notification; False when there's no way to. On Omarchy,
-    it stays for `seconds` (0: as usual) and clicking it runs `command`."""
+    it stays for `seconds` (0: as usual), clicking it runs `command`, and
+    `actions` are its buttons: [(label, command)]."""
     if shutil.which("omarchy-notification-send"):
         argv = ["omarchy-notification-send", "-g", glyph] + (["-t", str(seconds * 1000)] if seconds else []) + [title, body]
         if command:
             argv += ["--exec", *command]
+        for label, words in actions:
+            argv += ["--action", label, *words]
+    elif actions:
+        return False  # notify-send would have to wait for the answer
     elif shutil.which("notify-send"):
         argv = ["notify-send", "--app-name=keys", title, body]
     else:

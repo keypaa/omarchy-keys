@@ -78,5 +78,12 @@
   "passwordShort": "Gunakan %1 karakter atau lebih",
   "passwordEasy": "Terlalu mudah ditebak",
   "passwordGood": "Kata sandi bagus",
-  "lock": "Kunci"
+  "lock": "Kunci",
+  "noExpiry": "Tanpa tanggal kedaluwarsa",
+  "expiryTooltip": "Kapan kedaluwarsa (Ctrl+E)",
+  "expiryHint": "Ketik berapa lama berlaku, atau tanggal. Enter menyimpan, Esc kembali.",
+  "badExpiry": "Bukan tanggal atau lama waktu",
+  "changeFailed": "Tidak dapat mengubah %1: %2",
+  "askTooltip": "Tanya saya sebelum program memakainya (Ctrl+G)",
+  "asksFirst": "Bertanya dulu"
 }

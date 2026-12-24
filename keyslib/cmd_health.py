@@ -3,7 +3,7 @@
 import json
 import sys
 
-from . import check as checks, remind
+from . import check as checks, log, remind
 from .cmd_keys import sorted_entries
 from .files import LAUNCHER
 from .model import KeyringLocked, KeysError, may_be, quoted, validate_name
@@ -39,6 +39,7 @@ def cmd_check(store, args, connect=None):
             result = {"status": checks.UNSUPPORTED,
                       "detail": "no key check for %s" % (e["provider"] or "this provider")}
         else:
+            log.record("check", [e["name"]])
             secret = store.secret(e["name"])
             result = checks.check(e["provider"], secret, connect=connect)
             now = store.get(e["name"])

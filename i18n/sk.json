@@ -88,5 +88,12 @@
   "passwordShort": "Použite aspoň %1 znakov",
   "passwordEasy": "Príliš ľahké uhádnuť",
   "passwordGood": "Dobré heslo",
-  "lock": "Zamknúť"
+  "lock": "Zamknúť",
+  "noExpiry": "Bez dátumu vypršania",
+  "expiryTooltip": "Kedy vyprší (Ctrl+E)",
+  "expiryHint": "Napíšte, ako dlho platí, alebo dátum. Enter uloží, Esc sa vráti.",
+  "badExpiry": "Nie je to dátum ani obdobie",
+  "changeFailed": "%1 nie je možné zmeniť: %2",
+  "askTooltip": "Opýtať sa ma, kým ho použije program (Ctrl+G)",
+  "asksFirst": "Najprv sa opýta"
 }
