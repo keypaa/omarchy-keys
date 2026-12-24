@@ -8,6 +8,16 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.insert(0, ROOT)
 
+# Started with one of these closed, a file opened next would take its place,
+# and be written to as if it were the terminal.
+for fd in (0, 1, 2):
+    try:
+        os.fstat(fd)
+    except OSError:
+        os.open(os.devnull, os.O_RDWR)
+sys.stdout = sys.stdout or os.fdopen(1, "w")
+sys.stderr = sys.stderr or os.fdopen(2, "w")
+
 from keyslib import memory  # noqa: E402
 
 memory.private()  # before anything secret is read

@@ -126,6 +126,7 @@ class LeakTest(unittest.TestCase):
         k("edit", "openrouter", "--rename", "or-main"), k("edit", "or-main", "--rename", "openrouter")
         k("init"), k("init", "--key", "openrouter=JUDGE_API_KEY")
         k("run", "--dry-run", "--", "python", "train.py")
+        k("run", "--dry-run", "--mask", "--", "true")  # what it hides: test_mask.py
         k("run", "--", "python", "train.py")
         k("run", "--dry-run", "--key", "openrouter", "--", "true")
         k("run", "--key", "openrouter=OTHER_API_KEY", "--", "true")

@@ -257,7 +257,7 @@ class Sandbox(unittest.TestCase):
             self.assertNotIn(secret[9:-4], r.stdout + r.stderr, argv)
         return r
 
-    def talk(self, argv, *answers, code=0):
+    def talk(self, argv, *answers, code=0, again=False):
         """Run keys in a terminal of its own and answer it: (what to wait for,
         what to type, or a function of the text so far). -> all it showed"""
         pid, fd = pty.fork()
@@ -287,6 +287,8 @@ class Sandbox(unittest.TestCase):
             if time.monotonic() >= deadline:
                 os.kill(pid, 9)
             status = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+        if status and not code and "If you did choose a password, run this again" in shown and not again:
+            return self.talk(argv, *answers, again=True)  # as in keys(), above
         self.assertEqual((status, [w for w, _ in waiting]), (code, []), shown)
         for secret in (FAKE, FAKE_2):
             self.assertNotIn(secret[9:-4], shown)

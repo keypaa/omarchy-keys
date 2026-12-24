@@ -32,6 +32,7 @@ does for users is in [README.md](README.md).
 | `keyslib/window.py` | Opens the password window from the CLI and waits for it |
 | `keyslib/remind.py` | Expiry reminders and their systemd user timer |
 | `keyslib/clipboard.py`, `sysclip.py`, `omarchy.py` | Clipboard holder, clipboard reads, Omarchy history cleanup over the shell's IPC socket |
+| `keyslib/mask.py` | `run --mask`: the relay between a command and its output, its terminal and its signals |
 | `keyslib/inject.py`, `dotenv.py`, `projectfile.py`, `gitguard.py` | `run` environment, `.env` reading and merging, `.keys` parsing, git checks |
 | `keyslib/detect.py` | Provider from a key's prefix, suggested names |
 | `keyslib/skill.py`, `doctor.py` | Skill install, `keys doctor` |
@@ -39,6 +40,7 @@ does for users is in [README.md](README.md).
 | `Panel.qml`, `Model.js`, `i18n/`, `manifest.json` | The Omarchy bar plugin; `Model.js` is its testable logic |
 | `skill/keys/SKILL.md` | The agent skill shipped to users |
 | `completions/keys.bash`, `install.sh` | Bash completion, setup and teardown |
+| `tests/test_mask.py` | Real commands, on pipes and on terminals, whose keys must not come through |
 | `tests/test_hostile_git.py`, `test_loss.py`, `test_misplaced.py` | A cloned repo that runs code, lost keys, keys pasted in the wrong place |
 | `tests/` | `python3 -m unittest discover -s tests`, `node tests/test_model.js` |
 

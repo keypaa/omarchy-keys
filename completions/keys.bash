@@ -85,7 +85,7 @@ _keys() {
     list | ls) flags="--json --project" ;;
     copy | cp) flags="--timeout" ;;
     edit) flags="--rename --provider --project --add-project --remove-project --var --expires --no-expiry" ;;
-    run) flags="--key --dry-run --quiet --" ;;
+    run) flags="--key --mask --no-mask --dry-run --quiet --" ;;
     env) flags="--key --output --remove --add-gitignore --force --replace --dry-run" ;;
     init) flags="--key --output --force" ;;
     import) flags="--project --yes --move --dry-run" ;;

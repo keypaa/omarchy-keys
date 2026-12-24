@@ -38,8 +38,11 @@ passwords. `keys doctor` says which kind the user has.
    followed by `wl-paste`, or code that prints or logs `os.environ`. To check
    a variable is set, test its presence or length, never its content:
    `keys run -- sh -c 'test -n "$HF_TOKEN" && echo set'`.
-   **`keys run` does not hide what the command prints**: verbose or debug
-   flags (`curl -v`, `--log-level debug`, `set -x`) can print the key. If a
+   **Use `keys run --mask`**: a key the command prints then shows as
+   `[openrouter sk-…a3f2]`. It only catches the exact value on stdout and
+   stderr, not one that is encoded, cut up or written to a file, so still avoid
+   what prints keys (`curl -v`, `--log-level debug`, `set -x`). Never pass
+   `--no-mask`. If a
    value does reach you, don't repeat it; tell the user which key to replace.
 2. **Never ask for a key in the chat**, and never hard-code one in a file. If
    a key is missing, the user saves it themselves (see "A key is missing").
@@ -66,10 +69,10 @@ Outside a repo, or for a quick check, don't create a `.keys` file: name the
 key for this command only.
 
 ```bash
-keys run --key firecrawl -- sh -c 'printf "Authorization: Bearer %s\n" "$FIRECRAWL_API_KEY" \
+keys run --mask --key firecrawl -- sh -c 'printf "Authorization: Bearer %s\n" "$FIRECRAWL_API_KEY" \
   | curl -s -H @- -H "Content-Type: application/json" \
       -d "{\"url\": \"https://example.com\"}" https://api.firecrawl.dev/v2/scrape'
-keys run --key openrouter=JUDGE_API_KEY -- python judge.py   # another variable
+keys run --mask --key openrouter=JUDGE_API_KEY -- python judge.py   # another variable
 keys run --dry-run --key firecrawl -- true                   # what it would set; reads no secret
 ```
 
@@ -109,9 +112,9 @@ rebinds a variable silently.
 **4. Run anything that needs the keys through `keys run`:**
 
 ```bash
-keys run -- python train.py
-keys run -- pytest -q
-keys run -- npm run dev
+keys run --mask -- python train.py
+keys run --mask -- pytest -q
+keys run --mask -- npm run dev
 keys run --dry-run -- python train.py       # which variables it would set; reads no secret
 ```
 
@@ -220,7 +223,7 @@ which only the user can do). Ask the user, and let them run it.
 | `keys projects [--json]` | Projects, their keys and variables | No |
 | `keys list [--json] [--project P]` | Every key, masked | No |
 | `keys init [PROJECT] [--key NAME[=VAR]]…` | Write or extend `.keys` | No |
-| `keys run [PROJECT] [--key NAME[=VAR]]… [--dry-run] -- CMD…` | Run CMD with the keys set | Yes, into CMD only |
+| `keys run --mask [PROJECT] [--key NAME[=VAR]]… [--dry-run] -- CMD…` | Run CMD with the keys set, hidden in what it prints | Yes, into CMD only |
 | `keys env [PROJECT] [--add-gitignore]` | Write `.env` (0600). Ask the user first; if it stops at a value they haven't saved, tell them, don't pass `--replace` | Yes, into the file |
 | `keys check [NAME] [--json]` | Ask the key's own provider whether it works (network; only when in doubt) | Yes, sent only to that provider |
 | `keys doctor [--json]` | Check the user's setup; each problem with its fix | Never shown; a vault's are opened to check them |

@@ -4,6 +4,20 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **`keys run --mask`** hides the keys a command prints: `[openrouter sk-…a3f2]`
+  instead of the key. `KEYS_MASK=agent` does it whenever a coding agent runs
+  `keys`, `KEYS_MASK=1` always. Against accidents: a key that is encoded or
+  written to a file isn't hidden.
+
+### Fixed
+
+- `keys run -- yes | head` printed an error instead of stopping quietly.
+- `keys` crashed when started with its output closed (`>&-`).
+
 ## [3.9.0] - 2026-12-24
 
 **Update if you use `keys scan`, `keys env` or `keys import --move`**: a repo

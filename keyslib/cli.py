@@ -107,10 +107,13 @@ def parser():
     x.add_argument("--no-expiry", action="store_true")
 
     rn = sub.add_parser("run", help="run a command with a project's keys in its environment",
-                        usage="keys run [PROJECT] [--key NAME[=VAR]]... [--dry-run] [-q] -- COMMAND [ARGS...]")
+                        usage="keys run [PROJECT] [--key NAME[=VAR]]... [--mask] [--dry-run] [-q] -- COMMAND [ARGS...]")
     rn.add_argument("project", nargs="?", help="default: the nearest .keys file")
     rn.add_argument("--key", action="append", metavar="NAME[=VAR]",
                     help="this key, for this command only; no .keys needed (repeatable)")
+    rn.add_argument("--mask", action=argparse.BooleanOptionalAction,
+                    help="hide the keys in what the command prints: against accidents, not a wall "
+                         "(KEYS_MASK=1, or KEYS_MASK=agent for agents only, makes it the default)")
     rn.add_argument("--dry-run", action="store_true", help="show which keys would be set, read none")
     rn.add_argument("-q", "--quiet", action="store_true", help="say nothing on stderr")
 

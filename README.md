@@ -141,7 +141,7 @@ vault, run `keys encrypt --gnome` first**: no other app opens one.
 | `keys copy NAME [--timeout S]` | To the clipboard, cleared after 30 s (5–600) | Yes, to the clipboard |
 | `keys edit NAME [--rename N] [--provider P] [--project P,Q] [--add-project P] [--remove-project P] [--var V\|auto] [--expires DATE\|--no-expiry]` | Change metadata; the secret isn't touched | No |
 | `keys rm NAME [-y]` | Remove a key | No |
-| `keys run [PROJECT] [--key NAME[=VAR]]… [--dry-run] [-q] -- CMD…` | Run CMD with keys in its environment | Yes, into CMD only |
+| `keys run [PROJECT] [--key NAME[=VAR]]… [--mask] [--dry-run] [-q] -- CMD…` | Run CMD with keys in its environment; `--mask` hides them in what it prints | Yes, into CMD only |
 | `keys env [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--remove] [--add-gitignore] [--force] [--replace] [--dry-run]` | Merge keys into a `.env` (`0600`) | Yes, into the file |
 | `keys init [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--force]` | Write or extend the repo's `.keys` | No |
 | `keys scan [PATH…] [--no-history] [--json]` | Find keys left in plain text on disk; exits 1 if any | Yes, compared in memory |
@@ -274,7 +274,7 @@ keys run --key openrouter=JUDGE_API_KEY -- python judge.py
 once, from any folder. It works with `keys env` too.
 
 The project's keys are set in the command's environment, and `keys` replaces
-itself with the command (exec): no process stays behind holding secrets, and
+itself with the command (exec), unless you ask for `--mask`: no process stays behind holding secrets, and
 the exit status is the command's own. A variable you already have set is
 replaced, and `keys` says so.
 
@@ -287,6 +287,38 @@ the arguments of curl, wget and the like. For curl, send the header on stdin.
 keys run --key firecrawl -- sh -c \
   'printf "Authorization: Bearer %s\n" "$FIRECRAWL_API_KEY" | curl -s -H @- https://api.firecrawl.dev/v2/...'
 ```
+
+### Hide the keys it prints
+
+```console
+$ keys run --mask --key openrouter -- printenv OPENROUTER_API_KEY
+[openrouter sk-…a3f2]
+```
+
+With `--mask`, a key in what the command prints becomes its name, so a debug
+flag or an error message doesn't put it on your screen, in a log or in an
+agent's chat. To have it always, set `KEYS_MASK` where your programs get their
+environment (`export KEYS_MASK=agent` in `~/.bashrc`, say):
+
+| `KEYS_MASK` | Masks |
+|---|---|
+| `agent` | when a coding agent `keys` recognises runs it (Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Pi) |
+| `1` | always; `--no-mask` for once without |
+
+The command behaves as usual: colours, prompts, full-screen programs, Ctrl+C,
+Ctrl+Z, pipes and its exit code. `keys` stays running beside it to read its
+output, with the keys in its memory. Three things differ:
+
+- A program the command leaves running in the background loses its output once
+  the command ends, and may stop.
+- With its output in a pipe or a file, the command's errors aren't on a
+  terminal either: some programs drop their colours or progress bar.
+- What you type ahead for the shell while the command runs is lost.
+
+**It prevents accidents; it isn't a wall.** It finds the exact key, in what goes
+through stdout and stderr. A key that was encoded, cut in pieces, written to a
+file or sent over the network isn't hidden, nor is one under 8 characters. An
+agent can leave `--mask` out, too.
 
 ## Write a .env
 
@@ -526,13 +558,13 @@ meant to be committed; re-run the command to update the copy.
 Working on this repo itself? [AGENTS.md](AGENTS.md) is the map: layout,
 tests, and the rules a change must keep.
 
-The skill asks an agent not to look; it isn't a wall. `keys run` hands the
-command the real key and doesn't filter what it prints, so
-`keys run -- printenv OPENROUTER_API_KEY`, a verbose HTTP client or a crash
-dump puts the full key in the agent's context, and from there with the agent's
-provider. If that happens, replace the key. A mode that masks keys in the
-output is [designed, not built](ROADMAP.md#next-masked-output). Nor can the
-skill stop an agent that means to read your keys (see below).
+The skill asks an agent not to look, and to use `keys run --mask`; it isn't a
+wall. Without `--mask`, `keys run -- printenv OPENROUTER_API_KEY`, a verbose
+HTTP client or a crash dump puts the full key in the agent's context, and from
+there with the agent's provider. If that happens, replace the key. With
+`KEYS_MASK=agent`, [masking](#hide-the-keys-it-prints) doesn't depend on the
+agent remembering it. Nothing here stops an agent that means to read your keys
+(see below).
 
 ## Providers
 
@@ -760,8 +792,8 @@ password.
 - **In a child's environment** (`keys run`), the secrets are visible to that
   process and its children, and to your own user through
   `/proc/PID/environ`, as with any environment variable. What the command
-  prints isn't filtered: if it prints a key, the key is on your screen, in
-  your log or in your agent's context.
+  prints is only filtered with `--mask`: otherwise, a key it prints is on your
+  screen, in your log or in your agent's context.
 - **In a crash dump**: Linux saves a crashed program's memory to disk. `keys`
   and the `wl-copy` it starts are left out of that, and your other programs
   can't read `keys`' memory. Two things aren't covered: a program started with

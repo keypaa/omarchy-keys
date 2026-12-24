@@ -3,8 +3,10 @@
 import os
 import re
 import shlex
+import signal
 import sys
 
+from . import mask
 from .model import KeysError, entry, quoted, reserved_var
 
 
@@ -139,24 +141,35 @@ def secrets(store, bindings):
     return {b.var: store.secret(b.name) for b in bindings}
 
 
-def run(store, bindings, command, quiet, warn):
+def run(store, bindings, command, quiet, warn, masked=False):
     """Replace this process with `command`, the keys in its environment.
 
     exec means no `keys` process stays behind holding the secrets, and the
     command gets this terminal, its signals and its exit status as if it had
-    been run directly.
+    been run directly. Masked, `keys` has to stay, to read what it prints.
     """
     if not command:
         raise KeysError("no command to run; usage: keys run [PROJECT] -- COMMAND [ARGS...]")
     env = dict(os.environ)
     replaced = sorted(b.var for b in bindings if b.var in env)
-    env.update(secrets(store, bindings))
+    values = secrets(store, bindings)
+    env.update(values)
+    if masked:
+        labels, short = mask.labels(bindings, values)
+        if short:
+            warn("%s is too short to be masked: what the command prints of it will show" % ", ".join(short))
+        masked = bool(labels)
     if not quiet:
         note = " (replacing %s from your environment)" % ", ".join(replaced) if replaced else ""
-        warn("%s -> %s%s" % (", ".join("%s (%s)" % (b.var, b.name) for b in bindings), os.path.basename(command[0]), note))
+        warn("%s -> %s%s" % (", ".join("%s (%s)" % (b.var, b.name) for b in bindings), os.path.basename(command[0]),
+                              (", masked" if masked else "") + note))
     sys.stdout.flush()
     sys.stderr.flush()
     try:
+        if masked:
+            return mask.run(command, env, labels)
+        for s in (signal.SIGPIPE, signal.SIGXFSZ):  # Python ignores them, and the command would too
+            signal.signal(s, signal.SIG_DFL)
         os.execvpe(command[0], command, env)
     except FileNotFoundError:
         raise KeysError("command not found: %s" % command[0])

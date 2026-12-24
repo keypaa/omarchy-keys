@@ -6,7 +6,8 @@ import sys
 
 from . import dotenv, gitguard, inject, projectfile
 from .model import KeysError, display_provider, entry, mask, may_be, quoted, validate_name, validate_var
-from .nudge import may_prompt
+from .mask import wanted as mask_output
+from .nudge import by_agent, may_prompt
 from .ui import say, warn
 
 
@@ -37,6 +38,7 @@ def _warn_crossed(store, bindings):
 
 def cmd_run(store, args):
     bindings, keys_file = resolve(store, args.project, args.key)
+    masked = mask_output(args.mask, by_agent())
     if args.dry_run:
         if keys_file:
             say("From %s:" % os.path.relpath(keys_file))
@@ -44,6 +46,8 @@ def cmd_run(store, args):
         for line in inject.describe(bindings):
             say(line)
         say("-> %s" % " ".join(args.command) if args.command else "(no command given)")
+        if masked:
+            say("Keys in its output would be masked")
         inject.warn_argv(bindings, args.command, warn)
         return
     if not args.quiet:
@@ -51,7 +55,8 @@ def cmd_run(store, args):
             _warn_crossed(store, bindings)
         inject.warn_expiry(bindings, warn)
         inject.warn_argv(bindings, args.command, warn)
-    inject.run(store, bindings, args.command, args.quiet, warn)
+    return inject.run(store, bindings, args.command, args.quiet, warn, masked)
+
 
 def _is_saved(store, value):
     """Whether some key has this value. Only those with its hint are read."""
