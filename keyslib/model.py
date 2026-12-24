@@ -9,7 +9,7 @@ import re
 
 from . import detect
 
-VERSION = "3.9.0"
+VERSION = "3.10.0"
 
 # The attributes stored on each keyring item. Order matters only for display.
 # `var` is stored only when it was set explicitly; otherwise it is derived from

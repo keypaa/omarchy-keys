@@ -6,6 +6,11 @@ All notable changes to `keys`. The format follows
 
 ## [Unreleased]
 
+## [3.10.0] - 2026-12-24
+
+**Update if you run `keys` in repos that aren't yours**: one could run its code
+inside `keys`. See Security.
+
 ### Added
 
 - **`keys run --mask`** hides the keys a command prints: `[openrouter sk-…a3f2]`
@@ -641,6 +646,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[3.10.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.10.0
 [3.9.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.9.0
 [3.8.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.8.0
 [3.7.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.7.0

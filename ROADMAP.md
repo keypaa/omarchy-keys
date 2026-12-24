@@ -215,17 +215,17 @@ for unlocking and for choosing one.
 - **A review of the whole app**: hostile repos, lost keys, leaks, the panel,
   and what to do when a password is forgotten.
 
+### v3.10.0: masked output (shipped)
+
+- `keys run --mask` hides the keys a command prints, for one command, for
+  coding agents (`KEYS_MASK=agent`) or always.
+- `keys` runs only the system's Python, so a repo can't put its code inside;
+  and it starts in two thirds of the time.
+
 ## Next: the vault, reviewed
 
 Someone other than its author reads the format before it's the default for
 anyone. Until then it stays a choice, marked as new.
-
-## Next: masked output
-
-Built, not released: `keys run --mask`, or `KEYS_MASK=agent`, hides the keys a
-command prints. [How to use it, and what it won't
-do](README.md#hide-the-keys-it-prints); how it works is at the top of
-`keyslib/mask.py`.
 
 ## Later
 
