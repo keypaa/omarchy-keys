@@ -1,8 +1,9 @@
 # Plan: a keyring of our own
 
-Status: steps 1 to 3 are done, and step 4 is built but not released: `keys
-encrypt --vault` makes one, and GNOME Keyring stays the default. For the keys
-in `keys` only; other apps' passwords stay in GNOME Keyring.
+Status: steps 1 to 4 are done: `keys encrypt --vault` makes one, and GNOME
+Keyring stays the default. Next is an outside review:
+[a brief for the reviewer](vault-review.md). For the keys in `keys` only; other
+apps' passwords stay in GNOME Keyring.
 
 ## Why leave GNOME Keyring
 
@@ -23,7 +24,7 @@ ships as a choice before it becomes the default.
 | Part | Holds | Readable without the password |
 |---|---|---|
 | Header | format version, Argon2id settings and salt, one slot per way to unlock | Yes, nothing private |
-| Index | names, providers, projects, expiry dates, masked hints | No |
+| Index | names, providers, projects, expiry dates, masked hints | No, but its length to the next 64 bytes |
 | Secrets | each key's value, sealed on its own | No, but how many, and each one's length to the next 64 bytes |
 
 - A random **data key** seals the index and the secrets. Each **slot** holds

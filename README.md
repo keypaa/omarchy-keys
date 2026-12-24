@@ -737,7 +737,8 @@ keys encrypt --gnome             # changed your mind: back to GNOME Keyring
 
 It uses [libsodium](https://doc.libsodium.org/): Argon2id for the password,
 XChaCha20-Poly1305 for the rest. The design, and what it doesn't protect from:
-[docs/vault-plan.md](docs/vault-plan.md).
+[docs/vault-plan.md](docs/vault-plan.md). Know cryptography? Please
+[review it](docs/vault-review.md).
 
 ### Back up, restore, change computers
 

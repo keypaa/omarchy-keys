@@ -225,7 +225,8 @@ for unlocking and for choosing one.
 ## Next: the vault, reviewed
 
 Someone other than its author reads the format before it's the default for
-anyone. Until then it stays a choice, marked as new.
+anyone. Until then it stays a choice, marked as new. What they need to know:
+[docs/vault-review.md](docs/vault-review.md).
 
 ## Later
 

@@ -12,9 +12,9 @@ The file is JSON, its binary fields in base64:
     secrets     each value sealed by itself, under a random id
 
 A random data key seals the index and the secrets. Readable without it: that
-this is a vault, the Argon2id settings, how many keys there are, and each
-value's length up to the next 64 bytes; and, from two copies, which values
-changed. The index names each secret's nonce, so a value can't be exchanged
+this is a vault, the Argon2id settings, how many keys there are, and the
+length of each value and of the index up to the next 64 bytes; and, from two
+copies, which values changed. The index names each secret's nonce, so a value can't be exchanged
 for another key's, or for an older one of its own. An older copy of the whole
 file can still take its place: nothing in a file can tell.
 
