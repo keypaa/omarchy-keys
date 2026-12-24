@@ -142,5 +142,8 @@ class VaultStore:
         self._use(lambda v: v.remove(name))
         return True
 
+    def backup(self, folder, name):
+        return self._with(lambda v: v.backup(folder, name))
+
     def damage(self):
         return self._with(lambda v: v.damage())

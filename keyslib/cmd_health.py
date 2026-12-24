@@ -3,7 +3,7 @@
 import json
 import sys
 
-from . import check as checks, log, remind
+from . import check as checks, cmd_backup, log, remind
 from .cmd_keys import sorted_entries
 from .files import LAUNCHER
 from .model import KeyringLocked, KeysError, may_be, quoted, validate_name
@@ -95,6 +95,8 @@ def cmd_remind(store, args):
         print(json.dumps({"reminders": on, "timer": bool(on) and remind.timer_active()}))
         return 0
     if action == "now":
+        if remind.setting() is not False and cmd_backup.remind(remind.notify) and not args.quiet:
+            say("Reminded: back up the vault")
         try:
             sent = remind.run_now(sorted_entries(store))
         except KeyringLocked as e:

@@ -87,7 +87,8 @@ other program running as you**: the same limit as GNOME Keyring's.
 - Going back (`keys encrypt --gnome`) works the same way: written, read back and
   compared in GNOME Keyring while the vault is still in use. The last step renames
   the vault to `vault.old-1`; it refuses if anything changed meanwhile.
-- For backups, copy the file: it's encrypted already.
+- `keys backup` copies the file elsewhere. It's encrypted already, so the copy is
+  the same bytes; damaged and older vaults are refused, and the copy is read back.
 - An unknown format version is refused, never guessed at.
 
 ## Decided

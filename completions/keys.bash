@@ -13,7 +13,7 @@ _keys() {
   local cur prev words cword
   _init_completion -n = || return
 
-  local commands="add list ls copy cp edit run env init import scan hook log encrypt unlock lock password repair vars projects check remind skill doctor rm remove"
+  local commands="add list ls copy cp edit run env init import scan hook log encrypt unlock lock password repair backup vars projects check remind skill doctor rm remove"
 
   # The first word after `keys`.
   local i cmd="" cmd_index=0
@@ -116,6 +116,9 @@ _keys() {
         COMPREPLY=($(compgen -W "install status uninstall" -- "$cur")) ;;
       remind)
         COMPREPLY=($(compgen -W "on off status now" -- "$cur")) ;;
+      backup)
+        compopt -o filenames 2>/dev/null
+        COMPREPLY=($(compgen -d -- "$cur")) ;;
       import | scan)
         compopt -o filenames 2>/dev/null
         COMPREPLY=($(compgen -f -- "$cur")) ;;

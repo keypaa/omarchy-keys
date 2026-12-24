@@ -34,9 +34,7 @@ anyone. Until then it stays a choice, marked as new.
 ## Next: v3.12
 
 - Done: an older copy of the vault is noticed, damage is told at once, and
-  UTF-16 files are searched.
-- `keys backup`: an encrypted copy of the vault somewhere else, checked to open,
-  and a reminder when it gets old.
+  UTF-16 files are searched; `keys backup`, with a reminder when it gets old.
 
 ## Later
 

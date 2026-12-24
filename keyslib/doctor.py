@@ -15,7 +15,7 @@ import os
 import re
 import shutil
 
-from . import atrest, omarchy, projectfile, remind, skill, sysclip, vault
+from . import atrest, cmd_backup, omarchy, projectfile, remind, skill, sysclip, vault
 from .files import LAUNCHER, REPO, data_home, home
 from .gitguard import repo_root
 from .model import KeyringError, KeyringLocked, KeysError, VERSION, entry
@@ -95,6 +95,19 @@ def check_keyring(store_factory):
         elif e["expiry"] == "soon":
             yield Finding(s, WARN, "%s expires on %s" % (e["name"], e["expires"]),
                           "Make a new key at the provider before then.")
+
+
+def check_backup():
+    if not uses_vault():
+        return
+    s, done = "Keyring", cmd_backup.last()
+    if not done:
+        yield Finding(s, WARN, "your vault has no backup: a lost disk would take your keys with it",
+                      "On a USB stick or another disk: keys backup FOLDER")
+    elif cmd_backup.outdated():
+        yield Finding(s, WARN, "your keys changed since the last backup, from %s" % done["day"], "Make a new one: keys backup")
+    else:
+        yield Finding(s, OK, "backed up on %s, in %s" % (done["day"], _tilde(done["folder"])))
 
 
 def check_encryption():
@@ -310,7 +323,7 @@ def check_project(store_factory):
 
 def run_checks(store_factory):
     findings = []
-    for check in (lambda: check_keyring(store_factory), check_encryption, check_clipboard, check_install, check_panel,
+    for check in (lambda: check_keyring(store_factory), check_encryption, check_backup, check_clipboard, check_install, check_panel,
                   lambda: check_agents(repo_root()), check_reminders, lambda: check_project(store_factory)):
         findings.extend(check())
     return findings

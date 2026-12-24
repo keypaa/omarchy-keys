@@ -17,7 +17,7 @@ import os
 import re
 import sys
 
-from . import allow, atrest, files, newpassword, nudge, omarchy, session, vault, window
+from . import allow, atrest, cmd_backup, files, newpassword, nudge, omarchy, session, vault, window
 from .cmd_encrypt import check_encrypted, go_ahead, one_move
 from .model import KeyringLocked, KeysError, entry
 from .stores import uses_vault
@@ -386,6 +386,8 @@ def _new_password(path, v, drop=(), found=None):
         raise
     _keep_open(path, v)
     say("Done. The new password and recovery code work from now on, the old ones don't.")
+    if cmd_backup.last():
+        warn("your backups still open with the old ones. For a new one: keys backup")
     kept = vault.damaged_copies(path)
     if kept:
         warn("the old password still opens the damaged copies kept beside the vault. Delete them once you don't "

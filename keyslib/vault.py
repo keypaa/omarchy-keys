@@ -119,6 +119,11 @@ def _last_used(path):
     return note.get("id"), note["saves"]
 
 
+def last_used():
+    """(id, saves) of the vault in use when it was last read or saved."""
+    return _last_used(os.path.realpath(default_path()))
+
+
 def _note(path, vault_id, saves):
     if _ours(path) and _last_used(path) != (vault_id, saves):
         with contextlib.suppress(OSError, ValueError):  # it's only a precaution
@@ -649,6 +654,49 @@ class Vault:
     def remove(self, name):
         with self._change(name) as (doc, items):
             items.remove(self._find(items, name))
+
+    def backup(self, folder, name):
+        """A copy in `folder`, called `name`.vault, or -2, -3... rather than over
+        another vault. -> (its path, id, saves, the names of copies there with
+        another key)"""
+        with _locked(self.path):
+            self._open(strict=True)
+            data = _read(self.path)
+        doc = _parse(data)
+        _verify(doc, self.key)
+        saves, n = _saves(_index(doc, self.key)), 1
+        while True:
+            target = os.path.join(folder, "%s%s.vault" % (name, "" if n == 1 else "-%d" % n))
+            if not os.path.lexists(target) or self._replaceable(target, saves):
+                break
+            n += 1
+        try:
+            temporary = _place(target, data)
+            try:
+                os.replace(temporary, target)
+            except OSError:
+                _drop(temporary)
+                raise
+            with contextlib.suppress(OSError):  # some USB filesystems can't
+                _sync_folder(folder)
+            others = [f for f in sorted(os.listdir(folder)) if f.startswith("keys-backup-") and f.endswith(".vault")
+                      and self._another(os.path.join(folder, f))]
+        except OSError as e:
+            raise VaultError("couldn't write the copy: %s" % e.strerror) from None
+        return target, doc["id"], saves, others
+
+    def _replaceable(self, path, saves):
+        """An earlier copy of this very vault, with nothing newer in it."""
+        try:
+            return not os.path.islink(path) and _saves(_index(_parse(_read(path)), self.key)) <= saves
+        except VaultError:
+            return False
+
+    def _another(self, path):
+        try:
+            return _parse(_read(path))["id"] != _id(self.key)
+        except VaultError:
+            return False
 
     def set_password(self, password, code, drop=(), found=None, ops=OPS, mem=MEM):
         """A new password and recovery code, a new data key, and everything

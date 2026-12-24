@@ -1,6 +1,7 @@
 """keys with a vault: the key in the kernel, every command, and the move out
 of a real GNOME Keyring. Fake keys, folders of the tests' own."""
 
+import datetime as dt
 import io
 import json
 import os
@@ -19,7 +20,7 @@ from helpers import SECRET, run
 import test_keyring_integration as integration
 from test_vault import SODIUM
 
-from keyslib import cli, cmd_vault, model, newpassword, nudge, session, vault, vaultstore, window
+from keyslib import cli, cmd_backup, cmd_vault, doctor, model, newpassword, nudge, remind, session, vault, vaultstore, window
 from keyslib.vaultstore import VaultStore
 
 FAKE, FAKE_2, PASSWORD = integration.FAKE, integration.FAKE_2, integration.PASSWORD
@@ -230,6 +231,89 @@ class VaultStoreTest(unittest.TestCase):
         while saving.poll() is None:
             self.store.list()
         self.assertEqual((saving.returncode, self.store.secret("k")), (0, "39"))
+
+    def test_backup(self):
+        stick = os.path.join(self.tmp, "stick")
+        self.store.store({"name": "main"}, SECRET)
+
+        def keys(*argv, code=0):
+            r = run(self.store, *argv)
+            self.assertEqual(r.code, code, r.err)
+            for piece in (SECRET[12:20], PASSWORD, CODE[:11]):
+                self.assertNotIn(piece, r.out + r.err)
+            return r.out + r.err
+
+        def advice():
+            return " ".join(f.message for f in doctor.check_backup())
+        self.assertIn("no backup", advice())
+        self.assertIn("say where", keys("backup", code=1))
+        self.assertIn("connected", keys("backup", stick, code=1))
+        self.assertFalse(os.path.exists(stick))  # not made on this disk
+        self.assertIn("is a file", keys("backup", self.path, code=1))
+        os.mkdir(stick)
+        out = keys("backup", stick)
+        self.assertIn("1 key,", out)
+        self.assertIn("same disk", out)
+        self.assertIn("backed up on", advice())
+        first, = os.listdir(stick)
+        copy = os.path.join(stick, first)
+        self.assertEqual(os.stat(copy).st_mode & 0o777, 0o600)
+        with open(copy, "rb") as f:
+            self.assertNotIn(SECRET.encode(), f.read())
+        self.assertEqual(vault.Vault(copy, vault.unlock(copy, PASSWORD)).secret("main"), SECRET)
+
+        # The same day, in the same place: over it, as nothing in it is newer.
+        self.store.store({"name": "more"}, SECRET)
+        self.assertIn("2 keys", keys("backup"))
+        self.assertEqual(os.listdir(stick), [first])
+        # Never over another vault, a file that isn't one, or a link.
+        vault.Vault(self.path, self.key).set_password("a new thread", vault.new_code(), ops=1, mem=8192)
+        self.assertTrue(self.store.open_with("a new thread"))
+        out = keys("backup")
+        self.assertIn("a copy is there with another password", out)
+        self.assertEqual(len(os.listdir(stick)), 2)
+        self.assertEqual(len(vault.Vault(copy, vault.unlock(copy, PASSWORD)).list()), 2)
+
+        # Nothing that's damaged or older, and what was there stays.
+        with open(self.path, "rb") as f:
+            good = f.read()
+        before = sorted(os.listdir(stick))
+        doc = json.loads(good)
+        doc["secrets"].popitem()
+        self.put_back(json.dumps(doc).encode())
+        self.assertIn("damaged", keys("backup", code=1))
+        self.put_back(good)
+        with mock.patch("os.fsync", side_effect=OSError(28, "No space left on device")):
+            self.assertIn("No space left", keys("backup", code=1))
+        self.assertEqual(sorted(os.listdir(stick)), before)
+        self.store.lock()
+        keys("backup", code=1)
+
+    def test_when_the_backup_is_old(self):
+        self.store.store({"name": "main"}, SECRET)
+        self.assertEqual(run(self.store, "backup", self.tmp).code, 0)
+        sent, day = [], lambda n: dt.date.today() + dt.timedelta(days=n)
+
+        def reminds(n, ok=True):
+            return cmd_backup.remind(lambda *text: sent.append(text) or ok, day(n))
+        self.assertFalse(reminds(90))  # nothing changed since
+        self.store.store({"name": "more"}, SECRET)
+        self.store.lock()  # it doesn't need the password
+        self.assertFalse(reminds(29))
+        self.assertFalse(reminds(30, ok=False))  # not sent: again tomorrow
+        self.assertTrue(reminds(31))
+        self.assertFalse(reminds(32))
+        self.assertTrue(reminds(61))
+        self.assertEqual(len(sent), 3)
+        self.assertNotIn("main", str(sent))
+        with mock.patch.object(cmd_backup, "OLD", 0), mock.patch.object(remind, "notify", return_value=True) as notify:
+            self.assertIn("changed since", " ".join(f.message for f in doctor.check_backup()))
+            r = run(self.store, "remind", "now")
+            self.assertEqual(r.code, 0, r.err)  # locked: that part still ran
+            self.assertIn("back up the vault", r.out)
+            remind.set_setting(False)
+            run(self.store, "remind", "now")
+            self.assertEqual(notify.call_count, 1)
 
     def test_damage_is_told_while_the_rest_works(self):
         self.store.store({"name": "main"}, SECRET)
@@ -606,6 +690,23 @@ class MoveTest(integration.Sandbox):
         self.talk(["repair"], ("Password", PASSWORD), ("Go back", "n"), ("Use this older", "y"))
         self.assert_in_vault()
         self.assertIn("Nothing is wrong", self.talk(["repair"], ("Password", PASSWORD)))
+
+    def test_backup_then_a_new_computer(self):
+        self.two_keys()
+        code = self.move()
+        stick = os.path.join(self.home, "stick")
+        os.mkdir(stick)
+        self.keys("backup", stick)
+        copy = os.path.join(stick, os.listdir(stick)[0])
+        shown = self.talk(["password"], ("Current password", PASSWORD), *self.choose("another new thread"))
+        self.assertIn("backups still open", shown)
+        self.keys("lock")
+        for folder in (".local/share/keys", ".local/state/keys"):  # nothing is left here
+            shutil.rmtree(os.path.join(self.home, folder))
+        self.assertEqual(self.keys("list", "--json").stdout.strip(), "[]")
+        self.talk(["encrypt", "--vault"], ("Go ahead?", "y"), *self.choose("a third new thread"))
+        self.talk(["import", copy], ("password or recovery code", code), ("Add 2 keys?", "y"))
+        self.assert_in_vault()
 
     def test_from_the_encrypted_keyring(self):
         self.two_keys()

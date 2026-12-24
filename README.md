@@ -163,6 +163,7 @@ opens one.
 | `keys lock [--with-screen on\|off] [--after TIME]` | Lock your keys now, whenever your screen locks, or (the vault) after a time without use | No |
 | `keys password [--forgot]` | Change the vault's password and recovery code | Yes, to encrypt them again |
 | `keys password --start-over [gnome]` | Set aside a vault, or the encrypted keyring, that nobody can open any more | No |
+| `keys backup [FOLDER]` | Copy the vault somewhere else, encrypted, and check that the copy opens | Yes, to check them |
 | `keys repair` | Mend a damaged vault, or go back to its last version | Yes, to check them |
 | `keys import [FILE] [--project P,Q] [-y] [--move] [--dry-run]` | Save the keys in a `.env`, or in [another vault](#back-up-restore-change-computers); `--move` also takes them out of the `.env` and names them in `.keys` | Stores them |
 | `keys vars [PROJECT] [--json]` | Variables available here | No |
@@ -709,6 +710,8 @@ just without its credits.
 | Last check results | `~/.local/state/keys/checks.json` | No: names, statuses, dates, the account's name or credit left |
 | Reminders already sent | `~/.local/state/keys/reminded.json` | No |
 | Which vault was used last | `~/.local/state/keys/vault-seen.json` | No: how many times it was saved |
+| Your vault's backups | `keys-backup-DATE.vault`, in the folder you gave | Yes, encrypted |
+| When and where the last backup was made | `~/.local/state/keys/backup.json` | No |
 | Vaults and keyrings set aside | `vault.old-1`, `vault.damaged-1`, `forgotten-1.keyring`…, beside the vault | Yes, encrypted |
 | What's going on: a key being saved, a move, a request to unlock | `keys-saving`, `keys-moving`, `keys-asked` and `keys-unlocked` in `$XDG_RUNTIME_DIR`: empty files, gone at logout | No |
 | What the password window is started from | `$XDG_RUNTIME_DIR/keys-window/`: links to its files and to Omarchy's style | No |
@@ -840,6 +843,28 @@ keys encrypt --gnome             # changed your mind: back to GNOME Keyring
 - **If your password suddenly fails**, don't try an older one: whoever put an old
   copy back may know that password, and could read what you save next. Run `keys
   repair` with your current password.
+
+#### Back it up
+
+The vault and its last version are on the same disk. To have a copy elsewhere:
+
+```bash
+keys backup /run/media/$USER/STICK   # a USB stick, another disk, a synced folder
+keys backup                          # later: the same place again
+```
+
+- **It's checked**: every key in it opens, and what was written is read back. A
+  damaged vault isn't copied.
+- **It's encrypted**, with the password and recovery code of that day. After
+  `keys password`, make a new one, and delete the copies the old password opens.
+- **Nothing there is lost**: each day has its own file, and another vault's file
+  is never replaced. Old copies are yours to delete.
+- **You're reminded** when the last copy is 30 days old and your keys changed
+  since. `keys remind off` stops that too.
+
+To get your keys back, or bring them to a new computer: `keys encrypt --vault`
+there, then `keys import` with the copy's path. It asks for the copy's password
+or recovery code, and only ever adds keys.
 
 It uses [libsodium](https://doc.libsodium.org/): Argon2id for the password,
 XChaCha20-Poly1305 for the rest. [The design](docs/vault.md), and [its known

@@ -24,7 +24,7 @@ COMMANDS = {
     "init": "cmd_projects",
     "import": "cmd_import", "scan": "cmd_scan", "hook": "cmd_guard", "log": "cmd_guard", "check": "cmd_health", "remind": "cmd_health",
     "encrypt": "cmd_encrypt", "unlock": "cmd_encrypt",
-    "lock": "cmd_vault", "password": "cmd_vault", "repair": "cmd_vault",
+    "lock": "cmd_vault", "password": "cmd_vault", "repair": "cmd_vault", "backup": "cmd_backup",
     "skill": "cmd_tools", "doctor": "cmd_tools",
 }
 ALIASES = {"ls": "list", "cp": "copy", "remove": "rm"}

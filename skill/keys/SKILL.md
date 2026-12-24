@@ -237,4 +237,4 @@ which only the user can do). Ask the user, and let them run it.
 | `keys check [NAME] [--json]` | Ask the key's own provider whether it works (network; only when in doubt) | Yes, sent only to that provider |
 | `keys doctor [--json]` | Check the user's setup; each problem with its fix | Never shown; a vault's are opened to check them |
 | `keys scan [PATH…] [--no-history] [--staged] [--json]` | Find keys in plain text; **exit 1 = found**, not failed | Yes, compared in memory; prints masked hints only |
-| `keys add`, `keys import`, `keys encrypt`, `keys unlock`, `keys lock`, `keys password`, `keys repair`, `keys copy`, `keys rm`, `keys edit`, `keys remind`, `keys hook`, `keys log` | The user's commands, for managing keys | Don't run them for the user |
+| `keys add`, `keys import`, `keys encrypt`, `keys unlock`, `keys lock`, `keys password`, `keys repair`, `keys backup`, `keys copy`, `keys rm`, `keys edit`, `keys remind`, `keys hook`, `keys log` | The user's commands, for managing keys | Don't run them for the user |

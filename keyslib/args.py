@@ -32,6 +32,7 @@ EPILOG = """examples:
   keys encrypt                            move your keys into an encrypted keyring
   keys unlock                             open it, once per session
   keys lock                               lock it again now
+  keys backup FOLDER                      an encrypted copy of your vault, on a USB stick say
 
   keys skill install                      teach your coding agents to use keys
 
@@ -186,6 +187,9 @@ def parser():
                     help="nothing opens it any more: set it aside, still encrypted, and begin again")
 
     sub.add_parser("repair", help="mend a damaged vault, or go back to its last version")
+
+    bk = sub.add_parser("backup", help="copy the vault somewhere else, encrypted, and check that the copy opens")
+    bk.add_argument("folder", nargs="?", help="where, a USB stick for example (default: the same as last time)")
 
     dr = sub.add_parser("doctor", help="check that everything keys relies on is in place")
     dr.add_argument("--json", action="store_true")

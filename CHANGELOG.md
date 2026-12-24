@@ -6,6 +6,12 @@ All notable changes to `keys`. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **`keys backup FOLDER`**: an encrypted copy of your vault on a USB stick or
+  another disk, checked to open, and a reminder when it gets old. `keys import`
+  brings the keys back, on a new computer too.
+
 ### Security
 
 - **An older copy of the vault, put back in its place, is noticed**: `keys`

@@ -25,6 +25,7 @@ instead. What `keys` does for users is in [README.md](README.md).
 | `keyslib/store.py` | GNOME Keyring through libsecret |
 | `keyslib/atrest.py` | Is the keyring encrypted on disk? From the keyring files' headers, never their values |
 | `keyslib/cmd_vault.py` | `encrypt --vault` and `--gnome`, `lock`, `password`, `repair` |
+| `keyslib/cmd_backup.py` | `backup`, and its reminder |
 | `keyslib/stores.py` | Which store is used: the vault once there is one, else GNOME Keyring |
 | `keyslib/vault.py`, `sodium.py` | Our own encrypted file and the libsodium calls it needs ([design](docs/vault.md)) |
 | `keyslib/vaultstore.py`, `session.py` | The vault with `KeyringStore`'s methods; its key while unlocked, in the kernel |
