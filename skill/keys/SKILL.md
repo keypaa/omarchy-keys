@@ -63,6 +63,14 @@ doctor` says which kind the user has.
    `printf 'Authorization: Bearer %s\n' "$FIRECRAWL_API_KEY" | curl -H @- …`.
    In code, read the variable and pass it to the HTTP client directly.
 
+7. **Some keys ask the user first.** `keys run` then waits up to a minute for them
+   to click Allow. If it says they refused or didn't answer, don't retry and don't look
+   for the key elsewhere: tell them what you need it for. Never change this
+   setting (`keys edit --no-ask`).
+8. **Never commit past the key check.** If `git commit` stops with "this commit
+   would add … in plain text", take the key out of the file and read it from the
+   environment. Never use `--no-verify`: if it isn't a real key, the user decides.
+
 ## Use one key once
 
 Outside a repo, or for a quick check, don't create a `.keys` file: name the
@@ -210,6 +218,8 @@ which only the user can do). Ask the user, and let them run it.
 | `no .keys file here or in a parent folder` | In a repo, run step 2. Otherwise, or for one command: `keys run --key NAME -- …`. |
 | `X is read by the system or an interpreter` | If you chose X, pick a name like `MYSERVICE_API_KEY`. If the repo's `.keys` names it, don't work around it: tell the user, since that file may be trying to leak a key. |
 | `.keys is a symlink` | Don't delete or replace it on your own: tell the user, and let them decide. |
+| `asks the user first, and …` | They refused, or weren't there. Don't retry: say what you need the key for, and wait for them. |
+| `this commit would add … in plain text` | See rule 8. |
 | `git would commit .env` | Don't pass `--force`. Prefer `keys run`; if a `.env` is really needed, `--add-gitignore`. |
 | `keys scan` exits 1 | It found keys; see [Keys left in plain text](#keys-left-in-plain-text). Not an error unless stderr has a `keys: …` line. |
 | The repo has a `.env` with keys in it | Don't open it. Suggest the user run `keys import --move` there: it moves the keys into the keyring and names them in `.keys`, so `keys run` sets them. |
@@ -226,5 +236,5 @@ which only the user can do). Ask the user, and let them run it.
 | `keys env [PROJECT] [--add-gitignore]` | Write `.env` (0600). Ask the user first; if it stops at a value they haven't saved, tell them, don't pass `--replace` | Yes, into the file |
 | `keys check [NAME] [--json]` | Ask the key's own provider whether it works (network; only when in doubt) | Yes, sent only to that provider |
 | `keys doctor [--json]` | Check the user's setup; each problem with its fix | Never shown; a vault's are opened to check them |
-| `keys scan [PATH…] [--no-history] [--json]` | Find keys in plain text; **exit 1 = found**, not failed | Yes, compared in memory; prints masked hints only |
-| `keys add`, `keys import`, `keys encrypt`, `keys unlock`, `keys lock`, `keys password`, `keys repair`, `keys copy`, `keys rm`, `keys edit`, `keys remind` | The user's commands, for managing keys | Don't run them for the user |
+| `keys scan [PATH…] [--no-history] [--staged] [--json]` | Find keys in plain text; **exit 1 = found**, not failed | Yes, compared in memory; prints masked hints only |
+| `keys add`, `keys import`, `keys encrypt`, `keys unlock`, `keys lock`, `keys password`, `keys repair`, `keys copy`, `keys rm`, `keys edit`, `keys remind`, `keys hook`, `keys log` | The user's commands, for managing keys | Don't run them for the user |

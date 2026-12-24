@@ -6,6 +6,23 @@ All notable changes to `keys`. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Say how long a key is valid, in the panel**: while adding it (↑ ↓), or later
+  with Ctrl+E or the calendar on its row. Reminders need that date, and only
+  the terminal could set it. `--expires` also takes `90d`, `6w`, `6m` and `1y`.
+- **`keys hook install`**: in a git repo, a commit that would add a key stops.
+  `keys scan --staged` is the check it runs.
+- **Keys that ask first** (`keys edit NAME --ask`, or the shield in the panel): a
+  program or an agent can use one only after you click Allow, for 10 minutes.
+- **`keys log`**: which keys were used, when, and by what. Names only, on this
+  computer; `keys log --off` stops it.
+
+### Fixed
+
+- `keys scan` said nothing was found when the keyring locked while it was
+  looking. It now says it's locked.
+
 ## [3.10.0] - 2026-12-24
 
 **Update if you run `keys` in repos that aren't yours**: one could run its code

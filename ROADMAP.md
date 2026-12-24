@@ -31,7 +31,17 @@ anyone. Until then it stays a choice, marked as new.
 [What's left to do](docs/vault.md#before-it-becomes-the-default), and
 [the brief for the reviewer](docs/vault-review.md).
 
+## Next: a password window that forgets
+
+The password is typed in a window of Omarchy's shell, which runs all day, and
+parts of it stay in that program's memory after the window closes. A window in a
+program of its own, which ends with it, would leave nothing.
+
 ## Later
+
+- Notice that an older copy of the vault was put back, and export to KeePass's
+  format.
+- `keys rotate NAME`: replace a key at its provider, then everywhere it's used.
 
 - Switch to a `forget(text)` IPC method on Omarchy's clipboard manager once
   it exists, so keys stops depending on setFilter / removeDisplayIndex.

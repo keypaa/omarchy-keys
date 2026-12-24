@@ -10,12 +10,14 @@ instead. What `keys` does for users is in [README.md](README.md).
 |---|---|
 | `bin/keys` | Launcher: the system's Python, isolated (`-I`); resolves the checkout, imports `keyslib.cli` |
 | `keyslib/args.py` | The commands' arguments and help |
-| `keyslib/cli.py` | Dispatch, hidden helpers (`_sniff`, `_hold`, `_complete`, `_installed`, `_atrest`, `_unlock`, `_create`, `_new`, `_screen`) |
+| `keyslib/cli.py` | Dispatch, hidden helpers (`_sniff`, `_hold`, `_complete`, `_installed`, `_atrest`, `_unlock`, `_create`, `_new`, `_screen`, `_allow`) |
 | `keyslib/cmd_keys.py` | `add`, `list`, `copy`, `edit`, `rm`, and the panel's sniff |
 | `keyslib/cmd_projects.py` | `run`, `env`, `init`, `vars`, `projects` |
 | `keyslib/cmd_health.py` | `check`, `remind` |
 | `keyslib/cmd_import.py` | `import` |
 | `keyslib/cmd_scan.py`, `scan.py` | `scan`: the report, and the walk and matching |
+| `keyslib/cmd_guard.py` | `hook` (the git pre-commit hook), `log` |
+| `keyslib/allow.py`, `log.py` | Keys that ask first; what used your keys |
 | `keyslib/cmd_encrypt.py` | `encrypt`, `unlock` |
 | `keyslib/cmd_tools.py` | `skill`, `doctor` |
 | `keyslib/model.py` | Pure logic: validation, masking, providers and their variables, `VERSION` |
@@ -47,6 +49,7 @@ instead. What `keys` does for users is in [README.md](README.md).
 | `tests/test_hostile_git.py`, `test_loss.py`, `test_misplaced.py` | A cloned repo that runs code, lost keys, keys pasted in the wrong place |
 | `tests/test_startup.py` | What a common command may load, and that a repo's code never runs in `keys` |
 | `docs/` | The vault: its design, a brief for a reviewer, the research; the README's screenshot |
+| `tests/expiries.json` | What an expiry can be typed as: holds `model.py` and `Model.js` together |
 | `tests/` | `python3 -m unittest discover -s tests`, `node tests/test_model.js` |
 
 ## Test
@@ -118,6 +121,10 @@ after editing QML or `Model.js`, run `omarchy restart shell`.
    doesn't need it. The Python in `bin/keys` stays the system's, and
    isolated from `PYTHONPATH`, which a repo can set (`git` and `wl-copy` are still
    found through `PATH`). `tests/test_startup.py` checks both.
+
+10. **A command that hands a key to a program** calls `allow_and_log`
+    (`cmd_keys.py`) before reading it: some keys ask the user first, and `keys log`
+    says what used them. The log never gets a command's arguments.
 
 ## When you change something, update
 

@@ -5,6 +5,7 @@ import os
 import sys
 
 from . import dotenv, gitguard, inject, projectfile
+from .detect import looks_like_secret
 from .model import (KeysError, display_provider, entries, entry, mask, may_be, projects_of, provider_for_known, quoted,
                     validate_name, validate_var)
 from .cmd_keys import allow_and_log
@@ -46,7 +47,7 @@ def cmd_run(store, args):
             _warn_crossed(store, bindings)
         for line in inject.describe(bindings):
             say(line)
-        say("-> %s" % " ".join(args.command) if args.command else "(no command given)")
+        say("-> %s" % " ".join("(not shown: it looks like a key)" if looks_like_secret(a) else a for a in args.command) if args.command else "(no command given)")
         if masked:
             say("Keys in its output would be masked")
         inject.warn_argv(bindings, args.command, warn)

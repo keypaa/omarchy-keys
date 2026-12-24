@@ -69,6 +69,7 @@ class AskTest(Clean):
         super().setUp()
         run(self.store, "edit", "openrouter", "--ask")
         self.sent, self.clock = [], 1000.0
+        self.enterContext(mock.patch.object(allow, "WAIT", 60))
         self.reply = None
 
     def send(self, title, body, **options):
@@ -159,7 +160,8 @@ class AskTest(Clean):
         self.assertEqual(self.sent, [])
 
     def test_nothing_is_read_when_refused(self):
-        with mock.patch.object(remind, "notify", return_value=False), mock.patch("os.execvpe") as execvpe:
+        nobody = (lambda *a, **k: False, *allow.ask.__defaults__[1:])
+        with mock.patch.object(allow.ask, "__defaults__", nobody), mock.patch("os.execvpe") as execvpe:
             for argv in (["run", "inkling", "--", "true"], ["env", "inkling"], ["copy", "openrouter"]):
                 r = run(self.store, *argv)
                 self.assertEqual(r.code, 1, argv)

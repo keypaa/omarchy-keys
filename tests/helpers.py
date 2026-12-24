@@ -23,7 +23,7 @@ for _name in ("AI_AGENT", "CLAUDECODE", "CODEX_THREAD_ID", "CURSOR_AGENT", "GEMI
     os.environ.pop(_name, None)  # the tests may be run by one
 sys.path.insert(0, str(ROOT))
 
-from keyslib import cli, model, nudge  # noqa: E402
+from keyslib import allow, cli, model, nudge  # noqa: E402
 
 # Never a notification on the real desktop: what would be sent lands here.
 NOTIFIED = []
@@ -35,6 +35,8 @@ def _notified(title, body, **options):
 
 
 nudge.ask.__defaults__ = (_notified,)
+allow.ask.__defaults__ = (_notified, *allow.ask.__defaults__[1:])
+allow.WAIT = 0.3  # nobody will click
 
 SECRET = "sk-or-v1-0123456789abcdefa3f2"
 

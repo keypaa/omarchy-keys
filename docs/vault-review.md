@@ -165,18 +165,23 @@ matters more than we think is as useful as finding a new one.
    much detail is kept (names, projects), to the next 64 bytes.
 4. **Some details exist outside the vault.** `keys check` and the expiry reminders
    keep key names, dates and what the provider answered (the account's name, the
-   credit left) in clear text in `~/.local/state/keys`.
+   credit left) in clear text in `~/.local/state/keys`. After v3.10.0, `keys log`
+   also writes down there which key was used, when, by what and in which folder.
 5. **Locking doesn't change the data key.** Whoever took it once can read every
    version of the vault until the password is changed.
 6. **Changed slots are noticed late †.** They stop the next save, and `keys
    doctor` and `keys repair` report them, but listing and reading keys go on.
    Unknown extra fields and entries that don't open are ignored, and nothing
    reports them.
-7. **Traces in memory and on disk.** Python's copies of secrets aren't wiped and
+7. **The password stays in the shell's memory †.** After the window closed, we
+   found it whole up to three times, and in part more often, in the memory of
+   Omarchy's shell, which runs all day: a crash dump of it could hold the
+   password. Qt gives us no way to wipe it.
+8. **Other traces in memory and on disk.** Python's copies of secrets aren't wiped and
    could be swapped. We expect hibernation to write both halves of the unlocked
    key to disk; we haven't tested it.
-8. **The password rules know obvious patterns**, not lists of leaked passwords.
-9. **A user set to linger never has a last session**, so their runtime folder
+9. **The password rules know obvious patterns**, not lists of leaked passwords.
+10. **A user set to linger never has a last session**, so their runtime folder
    stays. Only the time without use, the screen lock if it's on, or `keys lock`
    locks the vault then.
 

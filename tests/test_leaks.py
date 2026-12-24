@@ -130,6 +130,17 @@ class LeakTest(unittest.TestCase):
         k("run", "--", "python", "train.py")
         k("run", "--dry-run", "--key", "openrouter", "--", "true")
         k("run", "--key", "openrouter=OTHER_API_KEY", "--", "true")
+        k("edit", "hf-main", "--ask"), k("run", "--", "python"), k("copy", "hf-main"), k("edit", "hf-main", "--no-ask")
+        with mock.patch.dict(os.environ, {"KEYS_PANEL": "1"}):
+            k("edit", "hf-main", "--no-ask", "--expires", "90d")
+        k("run", "--", "python", CANARY), k("run", "--", CANARY)
+        del self.execs[-2:]  # it was typed there
+        k("log"), k("log", "openrouter", "--json"), k("hook", "status"), k("hook", "install"), k("hook", "uninstall")
+        with open("staged.txt", "w") as f:
+            f.write("a = '%s'\nb = '%s'\n" % (CANARY, CANARY_HF))
+        subprocess.run(["git", "add", "staged.txt"], check=True)
+        assert k("scan", "--staged").code == 1 and k("scan", "--staged", "--json").code == 1
+        subprocess.run(["git", "rm", "-qf", "staged.txt"], check=True)
         k("env", "--dry-run"), k("env"), k("env", "--remove"), k("env", "inkling")
         k("skill", "install"), k("skill", "status"), k("skill", "uninstall"), k("lock", "--after", "2h"), k("doctor"), k("doctor", "--json")
         k("_complete", "names"), k("_complete", "projects"), k("--version")
@@ -143,7 +154,7 @@ class LeakTest(unittest.TestCase):
         with open(checks.state_path()) as f:
             self.assert_no_leak("checks.json", f.read())
         for command in ("add", "list", "copy", "edit", "run", "env", "init", "import", "scan", "vars", "check", "remind",
-                        "skill", "doctor", "rm"):
+                        "skill", "doctor", "rm", "log", "hook"):
             k(command, "--help")
         with mock.patch.object(clipboard, "copy") as copy:
             k("copy", "openrouter")

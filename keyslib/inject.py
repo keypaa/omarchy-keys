@@ -5,6 +5,7 @@ import re
 import signal
 import sys
 
+from .detect import looks_like_secret
 from .model import KeysError, entries, projects_of, quoted, reserved_var
 
 
@@ -145,6 +146,12 @@ def secrets(store, bindings):
     return {b.var: store.secret(b.name) for b in bindings}
 
 
+def program_name(command, whole=False):
+    """What's run, to say it, unless a key was typed in its place."""
+    name = os.path.basename(command[0])
+    return "(not shown: it looks like a key)" if looks_like_secret(name) else command[0] if whole else name
+
+
 def run(store, bindings, command, quiet, warn, masked=False):
     """Replace this process with `command`, the keys in its environment.
 
@@ -166,7 +173,7 @@ def run(store, bindings, command, quiet, warn, masked=False):
         masked = bool(labels)
     if not quiet:
         note = " (replacing %s from your environment)" % ", ".join(replaced) if replaced else ""
-        warn("%s -> %s%s" % (", ".join("%s (%s)" % (b.var, b.name) for b in bindings), os.path.basename(command[0]),
+        warn("%s -> %s%s" % (", ".join("%s (%s)" % (b.var, b.name) for b in bindings), program_name(command),
                               (", masked" if masked else "") + note))
     sys.stdout.flush()
     sys.stderr.flush()
@@ -177,6 +184,6 @@ def run(store, bindings, command, quiet, warn, masked=False):
             signal.signal(s, signal.SIG_DFL)
         os.execvpe(command[0], command, env)
     except FileNotFoundError:
-        raise KeysError("command not found: %s" % command[0])
+        raise KeysError("command not found: %s" % program_name(command, whole=True))
     except PermissionError:
-        raise KeysError("permission denied: %s" % command[0])
+        raise KeysError("permission denied: %s" % program_name(command, whole=True))

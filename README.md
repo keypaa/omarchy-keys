@@ -32,7 +32,10 @@ recognising the provider. From then on it is:
 - **checked** with its own provider when you ask (`keys check`), with the
   credit left where the provider says;
 - **imported** from the `.env` files they started in (`keys import --move`),
-  and **found** wherever else they were left in plain text (`keys scan`);
+  and **found** wherever else they were left in plain text (`keys scan`), or
+  stopped on their way into a commit (`keys hook install`);
+- **watched**: `keys log` says what used them, and a key can [ask you
+  first](#ask-before-an-agent-uses-a-key);
 - **remembered**: a notification a week before a key expires, and a mark on the
   bar icon once one has expired or stopped working (`keys remind off` if you'd
   rather not).
@@ -142,15 +145,17 @@ opens one.
 
 | Command | Does | Reads a secret? |
 |---|---|---|
-| `keys add [NAME] [-c] [--provider P] [--project P,Q] [--var V] [--expires DATE] [--force]` | Save a key from a hidden prompt, stdin or the clipboard (`-c`); `--force` replaces one, keeping its details | Stores one |
+| `keys add [NAME] [-c] [--provider P] [--project P,Q] [--var V] [--expires WHEN] [--ask] [--force]` | Save a key from a hidden prompt, stdin or the clipboard (`-c`); `--force` replaces one, keeping its details | Stores one |
 | `keys list [--project P] [--json]` | Every key, masked | No |
 | `keys copy NAME [--timeout S]` | To the clipboard, cleared after 30 s (5–600) | Yes, to the clipboard |
-| `keys edit NAME [--rename N] [--provider P] [--project P,Q] [--add-project P] [--remove-project P] [--var V\|auto] [--expires DATE\|--no-expiry]` | Change metadata; the secret isn't touched | No |
+| `keys edit NAME [--rename N] [--provider P] [--project P,Q] [--add-project P] [--remove-project P] [--var V\|auto] [--expires WHEN\|--no-expiry] [--ask\|--no-ask]` | Change metadata; the secret isn't touched | No |
 | `keys rm NAME [-y]` | Remove a key | No |
 | `keys run [PROJECT] [--key NAME[=VAR]]… [--mask] [--dry-run] [-q] -- CMD…` | Run CMD with keys in its environment; `--mask` hides them in what it prints | Yes, into CMD only |
 | `keys env [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--remove] [--add-gitignore] [--force] [--replace] [--dry-run]` | Merge keys into a `.env` (`0600`) | Yes, into the file |
 | `keys init [PROJECT] [--key NAME[=VAR]]… [-o PATH] [--force]` | Write or extend the repo's `.keys` | No |
-| `keys scan [PATH…] [--no-history] [--json]` | Find keys left in plain text on disk; exits 1 if any | Yes, compared in memory |
+| `keys scan [PATH…] [--no-history] [--staged] [--json]` | Find keys left in plain text on disk, or in what git would commit; exits 1 if any | Yes, compared in memory |
+| `keys hook install\|status\|uninstall` | Stop commits with a key in them, in this repo | When you commit, compared in memory |
+| `keys log [NAME] [-n N] [--json] [--clear] [--off\|--on]` | Which keys were used, when, and by what | No |
 | `keys encrypt [-y] [--dry-run]` | Move your keys into an encrypted keyring of their own | Yes, from one keyring to the other |
 | `keys encrypt --vault [--keep] [-y] [--dry-run]` | Move them into one encrypted file instead, without GNOME Keyring ([new](#a-vault-instead-of-gnome-keyring)) | Yes, from the keyring to the file |
 | `keys encrypt --gnome [-y] [--dry-run]` | Bring them back from the vault into GNOME Keyring; the vault is kept, unused | Yes, from the file to the keyring |
@@ -190,7 +195,7 @@ left alone. Otherwise:
 
 ```bash
 keys add                        # paste at the hidden prompt
-keys add openrouter --provider OpenRouter --project inkling --expires 2027-06-30
+keys add openrouter --provider OpenRouter --project inkling --expires 90d
 keys list                       # masked; --project X to filter, --json for scripts
 keys copy openrouter            # clipboard, cleared after 30s (--timeout N)
 keys edit openrouter --add-project detector
@@ -205,7 +210,9 @@ keys rm openrouter
 - a **variable name**, suggested from the provider (`OPENROUTER_API_KEY`,
   `HF_TOKEN`, `ANTHROPIC_API_KEY`, …; `--var` to choose your own);
 - an optional **expiry date**, which `list`, `run` and `env` warn about, and
-  which [reminders](#expiry-reminders) notify you of.
+  which [reminders](#expiry-reminders) notify you of: `--expires` takes a time
+  from today (`90d`, `6w`, `6m`, `1y`) or a date (`2027-06-30`);
+- whether it [asks you first](#ask-before-an-agent-uses-a-key) (`--ask`).
 
 `keys edit` changes any of these, or renames the key, without touching the
 secret.
@@ -231,15 +238,17 @@ name, provider, project or variable.
 | Page Up / Page Down | Move a page |
 | Enter, or click | Copy it; the clipboard clears after 30 s |
 | Ctrl+T | Test it with its provider ([`keys check`](#check-a-key-with-its-provider)) |
-| Ctrl+V, or + | Add the key you just copied |
+| Ctrl+V, or + | Add the key you just copied; ↑ ↓ choose how long it's valid |
+| Ctrl+E, or the calendar | Say when it expires: a time (`90d`, `6m`, `1y`), a date, or nothing |
+| Ctrl+G, or the shield | [Ask you](#ask-before-an-agent-uses-a-key) before a program uses it, or stop asking |
 | Ctrl+L, or the lock | Lock your keys, if they have a password of their own |
 | Ctrl+S | Finish the setup, when the panel offers it |
 | Tab / Shift+Tab | Move to the neighbouring panel in the bar |
-| Esc | Clear the search, then close (cancels an add) |
+| Esc | Clear the search, then close (cancels an add or an expiry) |
 
 Each row shows the name and masked hint, and under them the provider,
-projects and what the provider said at the last check (a ✓ with the credit
-left or the account). The key glyph is lit for keys that passed a check and
+projects, what the provider said at the last check (a ✓ with the credit
+left or the account), whether it asks first, and when it expires. The key glyph is lit for keys that passed a check and
 dimmed for the rest.
 
 Keys that need attention come first, with a key-and-alert glyph and a line
@@ -433,6 +442,29 @@ build output and browser profiles, binaries and files over 1 MB, follows no
 symlink out of the paths you gave, and stops after 100,000 files. A large
 tree takes a while (about 15 s for 80,000 files); a project, under a second.
 
+### Before they're committed
+
+```bash
+keys hook install     # in a git repo: status and uninstall do what they say
+```
+
+From then on, a commit that adds a key stops, and says where it is:
+
+```
+keys: this commit would add 1 key in plain text:
+keys:   src/config.py line 12  openrouter  sk-…a3f2
+```
+
+It looks at what's staged, not at the whole folder, for your saved keys and for
+unsaved ones in a known provider's format. While your keys are locked, only for
+the formats, and it says so. A key the file already had in the last commit
+doesn't stop you: it's in the history, so replace it with its provider.
+
+The hook is a file in `.git/hooks`, on this computer only: a new clone needs its
+own. If the repo has a `pre-commit` hook already, or keeps its hooks elsewhere
+(husky, `core.hooksPath`), `keys` changes nothing and gives you the line to add.
+When it's wrong, `git commit --no-verify` commits anyway.
+
 ## What can I use here?
 
 ```bash
@@ -536,8 +568,10 @@ Reminders need no network: a systemd user timer runs `keys remind now` once
 a day (and two minutes after login), reads only the stored expiry dates, and
 sends a notification a week before a key expires, on the day, and once it
 has, each only once. Giving the key a new date starts over. They only
-concern keys with an expiry date: `keys edit NAME --expires YYYY-MM-DD`.
-`install.sh` turns them on:
+concern keys with an expiry date. Most providers show one when they make the key:
+give it to `keys` as you add it, or later, with Ctrl+E in the panel or
+`keys edit NAME --expires 90d`. For GitHub tokens, `keys check` finds it out.
+`install.sh` turns reminders on:
 
 ```bash
 keys remind off      # stop the timer, the notifications and the bar mark
@@ -578,6 +612,47 @@ there with the agent's provider. If that happens, replace the key. With
 `KEYS_MASK=agent`, [masking](#hide-the-keys-it-prints) doesn't depend on the
 agent remembering it. Nothing here stops an agent that means to read your keys
 (see below).
+
+### Ask before an agent uses a key
+
+```bash
+keys edit openrouter --ask       # --no-ask to stop; or the shield in the panel
+```
+
+When a program wants that key (`keys run`, `env` or `copy`), Omarchy shows you
+who and what for, with **Allow** and **Refuse**:
+
+```
+Claude Code wants to use openrouter
+To run: python
+Allow it for 10 minutes?
+```
+
+It waits a minute. Without an answer, the command stops and no key was read; the
+same question isn't asked again for two minutes. Allowed, the key can be used for
+10 minutes, by any program, or until you lock your keys. You aren't asked for what you
+do yourself in a terminal or in the panel, nor for `keys check` and `keys scan`,
+which don't hand the key to a program.
+
+Like `--mask`, it's against accidents. A program running as you that sets out to
+get round it can, and a `.env` you allowed keeps its keys after the 10 minutes.
+
+### See what used your keys
+
+```bash
+keys log                  # the latest 20; keys log openrouter for one key
+```
+
+```
+today 14:02  openrouter           Claude Code ran python  in ~/Work/inkling
+today 14:10  hf-main, openrouter  you ran npm             in ~/Work/detector
+```
+
+Each line has the key's name, the program's name, who ran it, and the folder.
+Never a value, nor the command's arguments, which could hold one. It stays on
+this computer, and keeps some thousands of uses. `keys log --off` stops it, and
+`keys log --clear` forgets it. It records what goes through `keys`: not a program
+that reads a `.env`, or the keyring itself.
 
 ## Providers
 
@@ -635,7 +710,10 @@ just without its credits.
 | What's going on: a key being saved, a move, a request to unlock | `keys-saving`, `keys-moving`, `keys-asked` and `keys-unlocked` in `$XDG_RUNTIME_DIR`: empty files, gone at logout | No |
 | A new password on its way from the window | `$XDG_RUNTIME_DIR/keys-new-password`, a socket, only while you're asked for one | In passing |
 | Locks, so two commands don't write at once | `vault.lock`, `reminded.json.lock`…, empty files beside what they protect | No |
-| Reminders on or off, when to lock | `~/.config/keys/config.json` | No |
+| What used your keys | `~/.local/state/keys/log.jsonl`, `0600` | No: names, programs, folders, times |
+| Questions about keys that ask first | `$XDG_RUNTIME_DIR/keys-ask/`, gone at logout | No: key names |
+| The commit hook | `.git/hooks/pre-commit`, in repos where you installed it | No |
+| Reminders on or off, the log on or off, when to lock | `~/.config/keys/config.json` | No |
 | Your yes to saving in an unencrypted keyring | `~/.local/state/keys/plaintext-accepted` | No |
 | Reminder timer | `~/.config/systemd/user/keys-remind.{service,timer}` | No |
 | A repo's key names | `.keys` at the repo root, committed | No |
