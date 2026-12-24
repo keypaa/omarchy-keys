@@ -194,17 +194,14 @@ test("bar mark: refused or expired keys, unless reminders are off", () => {
 })
 
 test("setup: installed flag and install.sh's first problem, plain text", () => {
-  assert.strictEqual(M.parseInstalled('{"installed": false}'), false)
-  assert.strictEqual(M.parseInstalled('{"installed": true}'), true)
-  assert.strictEqual(M.parseInstalled('{"installed": "no"}'), null)
-  assert.strictEqual(M.parseInstalled("oops"), null)
-  assert.strictEqual(M.parsePlaintext('{"installed": true, "plaintext": true}'), true)
-  assert.strictEqual(M.parsePlaintext('{"installed": true, "plaintext": "yes"}'), false)
-  assert.strictEqual(M.parsePlaintext('{"installed": true}'), false)
-  assert.strictEqual(M.parsePlaintext("null"), false)
-  assert.strictEqual(M.parseFlag('{"vault": true}', "vault"), true)
-  for (const bad of ['{"vault": 1}', "{}", "null", "oops", ""]) assert.strictEqual(M.parseFlag(bad, "vault"), false)
-  assert.strictEqual(M.parsePlaintext("oops"), false)
+  const flags = (text) => M.parseInstalled(text)
+  const nothing = { installed: null, plaintext: false, lockable: false, vault: false, locksIn: 0 }
+  assert.strictEqual(flags('{"installed": false}').installed, false)
+  assert.strictEqual(flags('{"installed": true}').installed, true)
+  assert.strictEqual(flags('{"plaintext": true}').plaintext, true)
+  assert.strictEqual(flags('{"lockable": true, "vault": true}').vault, true)
+  for (const bad of ['{"installed": "no", "plaintext": "yes", "lockable": 1, "vault": 1}', "{}", "null", "7", "oops", ""])
+    assert.deepStrictEqual(flags(bad), nothing)
   assert.strictEqual(M.isLocked("keys: the keyring is locked. Run `keys unlock`"), true)
   assert.strictEqual(M.isLocked("keys: no key named 'the keyring is locked'"), false)
   assert.strictEqual(M.isLocked(null), false)
@@ -227,9 +224,9 @@ test("a new password's strength, as keyslib/strength.py sees it", () => {
 })
 
 test("when the vault locks by itself", () => {
-  assert.strictEqual(M.parseLocksIn('{"locksIn": 12.2}'), 13)
+  assert.strictEqual(M.parseInstalled('{"locksIn": 12.2}').locksIn, 13)
   for (const bad of ['{"locksIn": null}', '{"locksIn": "9"}', '{"locksIn": -1}', '{"locksIn": 1e99}', "{}", "null", "oops"])
-    assert.strictEqual(M.parseLocksIn(bad), 0)
+    assert.strictEqual(M.parseInstalled(bad).locksIn, 0)
 })
 
 

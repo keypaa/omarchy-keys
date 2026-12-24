@@ -245,12 +245,15 @@ class Sandbox(unittest.TestCase):
 
     # -- keys
 
+    slips = 0
+
     def keys(self, *argv, stdin="", code=0):
         for _ in range(2):
             r = subprocess.run([sys.executable, str(ROOT / "bin" / "keys"), *argv], env=self.env, cwd=self.home,
                                input=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=30)
             if code or "If you did choose a password, run this again" not in r.stderr:
                 break  # GNOME Keyring's own slip, about once in 250: do as it says
+            self.slips += 1
         self.assertEqual(r.returncode, code, (argv, r.stdout.replace(FAKE, "<key>"), r.stderr.replace(FAKE, "<key>")))
         self.assertNotIn("Traceback", r.stderr)
         for secret in (FAKE, FAKE_2):
@@ -423,7 +426,7 @@ class IntegrationTest(Sandbox):
         self.assert_untouched()
         with self.password_window(PASSWORD) as asked:
             out = self.keys("encrypt", "--yes").stdout
-        self.assertEqual(len(asked), 1)
+        self.assertEqual(len(asked), 1 + self.slips)
         self.assertIn("Removed the unencrypted originals", out)
         self.assert_moved()
         self.assertIn("already in their own encrypted keyring", self.keys("encrypt").stdout)
@@ -492,7 +495,7 @@ class IntegrationTest(Sandbox):
     def test_encrypt_stops_when_two_copies_differ(self):
         self.two_keys()
         with self.password_window(PASSWORD):
-            self.python("s = KeyringStore(prompt=False); assert s.create_encrypted()\n"
+            self.python("s = KeyringStore(prompt=False); assert s.create_encrypted() or s.create_encrypted()\n"
                         "from keyslib import store\n"
                         "s.store({'name': 'main', 'provider': 'OpenRouter'}, 'not-the-same-value', store.ENCRYPTED)")
         r = self.keys("encrypt", "--yes", code=1)

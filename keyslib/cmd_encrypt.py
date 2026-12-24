@@ -18,15 +18,10 @@ import fcntl
 import os
 import sys
 
-from . import atrest, newpassword, nudge, remind, strength
-from .cmd_keys import LAUNCHER
+from . import atrest, newpassword, nudge, strength
 from .model import KeysError, entry
 from .stores import open_store, uses_vault
-from .ui import say, tilde, warn
-
-
-def _count(n):
-    return "%d key%s" % (n, "" if n == 1 else "s")
+from .ui import count, say, tilde, warn, yes
 
 
 def check_encrypted(store, just_made, again="keys encrypt"):
@@ -68,6 +63,17 @@ def one_move():
         os.close(fd)
 
 
+def go_ahead(args):
+    if args.yes:
+        return True
+    if not sys.stdin.isatty():
+        raise KeysError("not a terminal: run this in one")
+    if yes("Go ahead?"):
+        return True
+    say("Nothing changed.")
+    return False
+
+
 def cmd_encrypt(store, args):
     if nudge.by_agent() and not args.dry_run:
         raise KeysError("this moves all your keys and asks for a password: run it yourself, in a terminal")
@@ -104,7 +110,7 @@ def _encrypt(store, args):
 
     names = sorted((i.get_attributes().get("name") for i in old), key=str.lower)
     if names:
-        say("%s to move into an encrypted keyring of their own, “API keys”:" % _count(len(names)))
+        say("%s to move into an encrypted keyring of their own, “API keys”:" % count(len(names)))
         width = max(len(n) for n in names)
         for n in names:
             say("  %s  %s  %s" % (n.ljust(width), entries[n]["hint"], entries[n]["provider"]))
@@ -119,28 +125,23 @@ def _encrypt(store, args):
     if args.dry_run:
         say("Dry run: nothing changed.")
         return 0
-    if not args.yes:
-        if not sys.stdin.isatty():
-            raise KeysError("not a terminal: run keys encrypt in one")
-        if input("Go ahead? [y/N] ").strip().lower() not in ("y", "yes"):
-            say("Nothing changed.")
-            return 0
+    if not go_ahead(args):
+        return 0
 
-    if not exists:
-        if not store.create_encrypted():
-            say("Cancelled; nothing changed.")
-            return 1
+    if not exists and not store.create_encrypted():
+        say("Cancelled; nothing changed.")
+        return 1
     store.unlock()
     check_encrypted(store, just_made=not exists)
 
     for item in old:
         store.copy_in(item)
     if old:
-        say("Copied and checked %s." % _count(len(old)))
+        say("Copied and checked %s." % count(len(old)))
     for item in old:
         store.remove_original(item)
 
-    left = [path for path, count in atrest.plain_files() if count]
+    left = [path for path, held in atrest.plain_files() if held]
     if left:
         warn("%s still holds keys in plain text; run keys encrypt again" % tilde(left[0]))
         return 1
@@ -178,8 +179,7 @@ def with_typed_password(store, mode):
         store.create_with(password)
     elif not store.open_with(password):
         return 2
-    nudge.unlocked()
-    remind.catch_up(LAUNCHER)
+    nudge.just_unlocked()
     return 0
 
 
@@ -188,5 +188,5 @@ def cmd_unlock(store, args):
         store.list()  # locked: an error, and a notification for the user to click
     else:
         store.unlock()
-    say("Unlocked: %s." % _count(len(store.list())))
+    say("Unlocked: %s." % count(len(store.list())))
     return 0

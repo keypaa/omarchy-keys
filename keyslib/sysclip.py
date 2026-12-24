@@ -65,14 +65,17 @@ def scrub(secret):
     return removed, "cleared"
 
 
-def in_history(secret, path=HISTORY):
-    """Whether Omarchy's clipboard history holds `secret`."""
+def load_history(path=HISTORY):
+    """Omarchy's clipboard history, or None when it can't be read."""
     try:
         with open(path, encoding="utf-8") as f:
-            entries = json.load(f)
-    except (OSError, ValueError):
-        return False
-    if not isinstance(entries, list):
-        return False
+            data = json.load(f)
+    except (OSError, ValueError, RecursionError):
+        return None
+    return data if isinstance(data, list) else None
+
+
+def in_history(secret, path=HISTORY):
+    """Whether Omarchy's clipboard history holds `secret`."""
     return any(isinstance(e, dict) and isinstance(e.get("text"), str) and e["text"].strip() == secret
-               for e in entries)
+               for e in load_history(path) or ())

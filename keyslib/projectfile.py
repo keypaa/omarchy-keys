@@ -21,7 +21,7 @@ import stat
 from .gitguard import git_top
 from .detect import looks_like_secret
 from .inject import Binding
-from .model import KeysError, entry, reserved_var
+from .model import KeysError, entries, reserved_var
 
 FILENAME = ".keys"
 LINE_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(\S*)\s*$")
@@ -52,11 +52,12 @@ def find(start=None):
     checkout never applies inside it, and skips folders other users can write.
     """
     directory = os.path.realpath(start or os.getcwd())
-    top = git_top(directory)
+    top = None
     while True:
         candidate = os.path.join(directory, FILENAME)
         if os.path.lexists(candidate) and not _shared(directory):
             return candidate
+        top = top or git_top(directory) or os.sep
         parent = os.path.dirname(directory)
         if directory == top or parent == directory:
             return None
@@ -126,14 +127,14 @@ def load(path):
 
 def bindings(store, path):
     """Resolve a .keys file against the keyring; missing keys are one error."""
-    by_name = {e["name"]: e for e in (entry(a) for a in store.list())}
+    by_name = entries(store)
     result, missing = [], []
     for var, name in load(path):
         e = by_name.get(name)
         if e is None:
             missing.append((var, name))
             continue
-        result.append(Binding(var, name, e["hint"], e["expiry"], e["expires"]))
+        result.append(Binding.of(e, var))
     if missing:
         lines = ["%s needs key %s: keys add -c %s, or put its new name here if it was renamed (keys list)"
                  % (v, n, n) for v, n in missing]

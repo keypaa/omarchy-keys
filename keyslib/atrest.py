@@ -13,8 +13,8 @@ schema, are looked at. Nothing here returns, prints or keeps anything else.
 import os
 import sys
 
-from . import vault
-from .ui import say, tilde, warn
+from . import files, vault
+from .ui import say, tilde, warn, yes
 
 PLAIN_HEADER = b"[keyring]"
 ENCRYPTED_HEADER = b"GnomeKeyring\n\r\0\n"
@@ -25,8 +25,7 @@ FIX = "Omarchy sets it up this way. To encrypt your keys: keys encrypt (%s)" % H
 
 
 def keyring_dir():
-    data = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
-    return os.path.join(data, "keyrings")
+    return os.path.join(files.data_home(), "keyrings")
 
 
 def file_format(path):
@@ -109,8 +108,7 @@ def warning():
 # ---- before saving a key --------------------------------------------------------
 
 def _accepted_path():
-    state = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
-    return os.path.join(state, "keys", "plaintext-accepted")
+    return os.path.join(files.state_home(), "keys", "plaintext-accepted")
 
 
 def warn_before_saving():
@@ -124,10 +122,10 @@ def warn_before_saving():
     if not (sys.stdin.isatty() and sys.stderr.isatty()):
         return True
     try:
-        answer = input("Save keys there anyway? [y/N] ")
+        accepted = yes("Save keys there anyway?")
     except EOFError:
-        answer = ""
-    if answer.strip().lower() not in ("y", "yes"):
+        accepted = False
+    if not accepted:
         say("Nothing saved.")
         return False
     try:

@@ -5,7 +5,6 @@ XChaCha20-Poly1305 seals bytes so they can't be read or changed without it.
 """
 
 import ctypes
-import ctypes.util
 import os
 
 from .model import KeysError
@@ -24,7 +23,9 @@ def lib():
     if _lib is None:
         # By name first: find_library starts ldconfig, and maybe a compiler.
         for name in ("libsodium.so.26", "libsodium.so.23", None):
-            name = name or ctypes.util.find_library("sodium")
+            if name is None:
+                from ctypes.util import find_library
+                name = find_library("sodium")
             try:
                 found = ctypes.CDLL(name) if name else None
             except OSError:

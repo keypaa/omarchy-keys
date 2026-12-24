@@ -5,10 +5,11 @@ import os
 import sys
 
 from . import dotenv, gitguard, inject, projectfile
-from .model import KeysError, display_provider, entry, mask, may_be, quoted, validate_name, validate_var
+from .model import (KeysError, display_provider, entries, entry, mask, may_be, projects_of, provider_for_known, quoted,
+                    validate_name, validate_var)
 from .mask import wanted as mask_output
 from .nudge import by_agent, may_prompt
-from .ui import say, warn
+from .ui import say, warn, yes
 
 
 def resolve(store, project, keys=None):
@@ -27,7 +28,6 @@ def resolve(store, project, keys=None):
 def _warn_crossed(store, bindings):
     """A .keys file may be someone else's: say so when it puts one provider's
     key where programs look for another's."""
-    from .cmd_import import provider_for_known
     providers = {a["name"]: display_provider(a.get("provider", "")) for a in store.list()}
     for b in bindings:
         meant = provider_for_known(b.var)
@@ -75,16 +75,16 @@ def _may_lose(store, text, variables, args, doing):
     if not may_prompt():
         raise KeysError("%s in the file isn't a key you've saved, so nothing was changed. To save it first: "
                         "keys import. If it's an old one: add --replace" % what)
-    if input("%s isn't a key you've saved. %s anyway? [y/N] " % (what, doing)).strip().lower() in ("y", "yes"):
+    if yes("%s isn't a key you've saved. %s anyway?" % (what, doing)):
         return True
     say("Nothing changed.")
     return False
 
 
 def cmd_env(store, args):
-    if args.remove and not args.project and not args.key and projectfile.find():
+    keys_file = projectfile.find() if args.remove and not args.project and not args.key else None
+    if keys_file:
         # Only the variables count: the keys may be renamed or gone.
-        keys_file = projectfile.find()
         bindings = [inject.Binding(v, n) for v, n in projectfile.load(keys_file)]
     else:
         bindings, keys_file = resolve(store, args.project, args.key)
@@ -142,22 +142,22 @@ def cmd_env(store, args):
 
 def cmd_vars(store, args):
     """Which variables are available here, and from which keys. Reads no secret."""
-    entries = {e["name"]: e for e in (entry(a) for a in store.list())}
+    every = entries(store)
     keys_file = None
     if args.project:
         source = "project %s" % args.project
-        rows = [(b.var, entries[b.name]) for b in inject.from_project(store, args.project)]
+        rows = [(b.var, every[b.name]) for b in inject.from_project(store, args.project)]
         missing = []
     else:
         keys_file = projectfile.find()
         if keys_file:
             source = os.path.relpath(keys_file)
             pairs = projectfile.load(keys_file)
-            rows = [(v, entries[n]) for v, n in pairs if n in entries]
-            missing = [(v, n) for v, n in pairs if n not in entries]
+            rows = [(v, every[n]) for v, n in pairs if n in every]
+            missing = [(v, n) for v, n in pairs if n not in every]
         else:
             source = "all keys (no .keys file here or above)"
-            rows = sorted(((e["var"], e) for e in entries.values()), key=lambda r: (r[0], r[1]["name"]))
+            rows = sorted(((e["var"], e) for e in every.values()), key=lambda r: (r[0], r[1]["name"]))
             missing = []
 
     if args.json:
@@ -186,9 +186,8 @@ def cmd_vars(store, args):
         say("Wire a repo to some of them with: keys init --key NAME [--key NAME=VAR ...]")
 
 def cmd_projects(store, args):
-    entries = [entry(a) for a in store.list()]
     projects = {}
-    for e in entries:
+    for e in map(entry, store.list()):
         for p in e["projects"]:
             projects.setdefault(p, []).append(e)
     names = sorted(projects, key=str.lower)
@@ -204,10 +203,6 @@ def cmd_projects(store, args):
     for p in names:
         say("%s  %s" % (p.ljust(width), ", ".join("%s (%s)" % (e["name"], e["var"])
                                                    for e in sorted(projects[p], key=lambda e: e["var"]))))
-
-def repo_root():
-    top = gitguard._git(os.getcwd(), "rev-parse", "--show-toplevel")
-    return top.stdout.strip() if top is not None and top.returncode == 0 else os.getcwd()
 
 def add_to_keys_file(path, pairs, hint="edit it, or bind another variable"):
     """Add VAR=name pairs to a .keys file (created if missing). Appends what's
@@ -262,34 +257,28 @@ def write_keys_file(path, text):
             pass
         raise
 
-def key_bindings(store, specs, entries=None):
+def key_bindings(store, specs):
     """`--key NAME[=VAR]` options -> bindings. Reads no secret."""
-    if entries is None:
-        entries = {e["name"]: e for e in (entry(a) for a in store.list())}
+    every = entries(store) if specs else {}
     bindings = []
     for spec in specs or []:
         name, _, var = spec.partition("=")
         validate_name(name)
-        if name not in entries:
+        if name not in every:
             raise KeysError("no key named %s (see keys list)" % quoted(name))
-        e = entries[name]
-        var = validate_var(var) if var else e["var"]
-        bindings.append(inject.Binding(var, name, e["hint"], e["expiry"], e["expires"]))
+        bindings.append(inject.Binding.of(every[name], validate_var(var) if var else None))
     return bindings
 
 def init_bindings(store, args, root):
     """The bindings `keys init` writes: a project, --key options, or a guess."""
-    entries = {e["name"]: e for e in (entry(a) for a in store.list())}
-    bindings = []
-    if args.project:
-        bindings += inject.from_project(store, args.project)
-    bindings += key_bindings(store, args.key, entries)
+    bindings = inject.from_project(store, args.project) if args.project else []
+    bindings += key_bindings(store, args.key)
     if bindings:
         return bindings, None
 
     # Neither: a project named like the repo is almost certainly the one.
     folder = os.path.basename(root)
-    known = sorted({p for e in entries.values() for p in e["projects"]}, key=str.lower)
+    known = projects_of(entries(store).values())
     match = next((p for p in known if p.lower() == folder.lower()), None)
     if match:
         return inject.from_project(store, match), match
@@ -299,8 +288,8 @@ def init_bindings(store, args, root):
                     % (", ".join(known) or "none yet"))
 
 def cmd_init(store, args):
-    root = repo_root()
-    in_repo = projectfile.git_top(os.getcwd()) is not None
+    in_repo = gitguard.git_top(os.getcwd()) is not None
+    root = gitguard.repo_root()
     path = args.output or os.path.join(root, projectfile.FILENAME)
     shown = os.path.relpath(path)
     bindings, guessed = init_bindings(store, args, root)

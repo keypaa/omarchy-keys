@@ -13,9 +13,8 @@ import fcntl
 import hmac
 import os
 
-from . import vault
+from . import vault, window
 from .model import ATTRS, KeyringError, KeyringLocked, KeysError, item_label, no_key
-from . import window
 from .nudge import may_prompt
 from .ui import warn
 
@@ -108,7 +107,7 @@ class KeyringStore:
         S = Secret.SchemaAttributeType.STRING
         self.schema = Secret.Schema.new(SCHEMA_NAME, Secret.SchemaFlags.NONE, {k: S for k in ATTRS})
 
-    def _clean(self, attrs):
+    def clean(self, attrs):
         # libsecret matches attributes exactly, so never store empty strings
         # (an empty `var` means "derived from the provider").
         return {k: v for k, v in attrs.items() if k in ATTRS and v}
@@ -261,7 +260,7 @@ class KeyringStore:
 
     # -- items
 
-    def _items(self, name=None):
+    def items(self, name=None):
         """The keyring items for one key, or all; the encrypted keyring's first.
         No LOAD_SECRETS flag: only attributes come back, nothing is decrypted."""
         with keyring_errors():
@@ -275,10 +274,10 @@ class KeyringStore:
         # what the old one still holds would pass for the whole list.
         if self.has_encrypted():
             self._open()
-        items = self._items()
+        items = self.items()
         if not items:
             self._open()
-            items = self._items()
+            items = self.items()
         found = {}
         for item in items:
             attrs = dict(item.get_attributes())
@@ -295,12 +294,12 @@ class KeyringStore:
         """`item`, with its keyring open and fetched afresh."""
         path, name = item.get_object_path(), item.get_attributes().get("name")
         self._open(path.rsplit("/", 1)[0])
-        for fresh in self._items(name):
+        for fresh in self.items(name):
             if fresh.get_object_path() == path:
                 return fresh
         raise KeysError("%s changed in the keyring meanwhile; try again" % name)
 
-    def _secret_of(self, item):
+    def secret_of(self, item):
         item = self._ready(item)
         with keyring_errors():
             item.load_secret_sync(None)
@@ -313,13 +312,13 @@ class KeyringStore:
     def secret(self, name):
         if self.has_encrypted():
             self._open()
-            items = self._items(name)
+            items = self.items(name)
             if not items:
                 raise no_key(name)
-            return self._secret_of(items[0])
-        items = self._items(name)
+            return self.secret_of(items[0])
+        items = self.items(name)
         if items:
-            return self._secret_of(items[0])
+            return self.secret_of(items[0])
         with keyring_errors():
             value = self.Secret.password_lookup_sync(self.schema, {"name": name}, None)
         if value is None:
@@ -330,11 +329,11 @@ class KeyringStore:
 
     def store(self, attrs, secret, collection=None):
         """A new key. Not over one that another program just saved."""
-        attrs = self._clean(attrs)
+        attrs = self.clean(attrs)
         with _one_writer():
             self._still_used()
             self._open()
-            if collection is None and self._items(attrs["name"]):
+            if collection is None and self.items(attrs["name"]):
                 raise KeysError("there is already a key named %r; nothing was changed" % attrs["name"])
             self._store(attrs, secret, collection)
 
@@ -349,18 +348,18 @@ class KeyringStore:
     def replace(self, name, attrs, secret):
         """Store the new secret, and only then delete the old item: if storing
         fails (a locked keyring, a dismissed prompt), the old key survives."""
-        attrs = self._clean(attrs)
+        attrs = self.clean(attrs)
         with _one_writer():
             self._still_used()
             self._store(attrs, secret)
             kept = self._copy_of(attrs, secret, ENCRYPTED if self.has_encrypted() else None)
             if kept is None:
                 raise KeysError("the keyring didn't give %s back as it was saved; the old one is still there" % name)
-            for item in self._items(name):
+            for item in self.items(name):
                 if item.get_object_path() != kept.get_object_path():
-                    self._delete(item)
+                    self.delete(item)
 
-    def _delete(self, item):
+    def delete(self, item):
         item = self._ready(item)
         with keyring_errors():
             item.delete_sync(None)
@@ -369,14 +368,14 @@ class KeyringStore:
         """Replace an item's attributes in place. The secret is not touched."""
         self._still_used()
         self._open()
-        items = self._items(name)
+        items = self.items(name)
         if len(items) > 1 and is_encrypted_item(items[0]):
             raise KeysError("%s is still in the old keyring too. Finish the move first: keys encrypt" % name)
         if len(items) != 1:
             raise no_key(name) if not items else KeysError(
                 "%s is in the keyring %d times. To have only the right one: keys add --force %s" % (name, len(items), name))
         item = self._ready(items[0])
-        attrs = self._clean(attrs)
+        attrs = self.clean(attrs)
         with keyring_errors():
             item.set_attributes_sync(self.schema, attrs, None)
             item.set_label_sync(item_label(attrs), None)
@@ -384,25 +383,10 @@ class KeyringStore:
     def remove(self, name):
         self._still_used()
         self._open()
-        items = self._items(name)
+        items = self.items(name)
         for item in items:
-            self._delete(item)
+            self.delete(item)
         return bool(items)
-
-    # -- keys encrypt --vault: out of GNOME Keyring altogether
-
-    def items(self):
-        """Every item, in either keyring."""
-        return self._items()
-
-    def clean(self, attrs):
-        return self._clean(attrs)
-
-    def secret_of(self, item):
-        return self._secret_of(item)
-
-    def delete(self, item):
-        self._delete(item)
 
     # -- keys encrypt --gnome: back from the vault
 
@@ -410,7 +394,7 @@ class KeyringStore:
         """This key, with this value, in the encrypted keyring: written if it
         isn't there, read back and compared. Only then do any others by that
         name go, in either keyring."""
-        attrs = self._clean(attrs)
+        attrs = self.clean(attrs)
         copy = self._copy_of(attrs, secret)
         if copy is None:
             self._store(attrs, secret, ENCRYPTED)
@@ -418,13 +402,13 @@ class KeyringStore:
             if copy is None:
                 raise KeysError("the copy of %s didn't come back the same; your keys are still in the vault"
                                 % attrs["name"])
-        for item in self._items(attrs["name"]):
+        for item in self.items(attrs["name"]):
             if item.get_object_path() != copy.get_object_path():
-                self._delete(item)
+                self.delete(item)
 
     def has_all(self, copied):
         """Whether take_back()'s copies are all still what is used."""
-        return all(self._copy_of(self._clean(a), s) is not None and len(self._items(a["name"])) == 1 for a, s in copied)
+        return all(self._copy_of(self.clean(a), s) is not None and len(self.items(a["name"])) == 1 for a, s in copied)
 
     def hidden_default(self):
         """Whether the desktop's default keyring stays locked: keys saved in
@@ -440,9 +424,9 @@ class KeyringStore:
         return bool(self._locked_at(path))
 
     def _copy_of(self, attrs, secret, where=ENCRYPTED):
-        for item in self._items(attrs["name"]):
-            if (where is None or is_encrypted_item(item)) and self._clean(dict(item.get_attributes())) == attrs and \
-                    hmac.compare_digest(self._secret_of(item).encode(), secret.encode()):
+        for item in self.items(attrs["name"]):
+            if (where is None or is_encrypted_item(item)) and self.clean(dict(item.get_attributes())) == attrs and \
+                    hmac.compare_digest(self.secret_of(item).encode(), secret.encode()):
                 return item
         return None
 
@@ -526,36 +510,36 @@ class KeyringStore:
 
     def outside_encrypted(self):
         """The items still in another keyring."""
-        return [i for i in self._items() if not is_encrypted_item(i)]
+        return [i for i in self.items() if not is_encrypted_item(i)]
 
     def copy_in(self, item):
         """Put a copy of `item` in the encrypted keyring, then check it: read
         back from the keyring, secret and details must be the same. The
         original isn't touched. -> False when it was there already."""
-        attrs, secret = self._clean(dict(item.get_attributes())), self._secret_of(item)
+        attrs, secret = self.clean(dict(item.get_attributes())), self.secret_of(item)
         name = attrs.get("name")
         self._open()
-        existing = [i for i in self._items(name) if is_encrypted_item(i)]
+        existing = [i for i in self.items(name) if is_encrypted_item(i)]
         if existing:
             self._same(existing[0], secret, name)
             return False
         self.store(attrs, secret, ENCRYPTED)
-        copies = [i for i in self._items(name) if is_encrypted_item(i)]
-        if len(copies) != 1 or self._clean(dict(copies[0].get_attributes())) != attrs:
+        copies = [i for i in self.items(name) if is_encrypted_item(i)]
+        if len(copies) != 1 or self.clean(dict(copies[0].get_attributes())) != attrs:
             raise KeysError("the copy of %s didn't come back the same; nothing was removed" % name)
         self._same(copies[0], secret, name)
         return True
 
     def _same(self, copy, secret, name):
-        if not hmac.compare_digest(self._secret_of(copy).encode(), secret.encode()):
+        if not hmac.compare_digest(self.secret_of(copy).encode(), secret.encode()):
             raise KeysError("%s is in both keyrings with different values; nothing was removed. Copy the right "
                             "one from its provider, then: keys add -c --force %s" % (name, name))
 
     def remove_original(self, item):
         """Delete an item copy_in() copied, after checking the copy once more."""
         name = item.get_attributes().get("name")
-        copies = [i for i in self._items(name) if is_encrypted_item(i)]
+        copies = [i for i in self.items(name) if is_encrypted_item(i)]
         if is_encrypted_item(item) or len(copies) != 1:
             raise KeysError("%s has no copy in the encrypted keyring; kept it where it is" % name)
-        self._same(copies[0], self._secret_of(item), name)
-        self._delete(item)
+        self._same(copies[0], self.secret_of(item), name)
+        self.delete(item)

@@ -15,7 +15,6 @@ checked against the history file, and nothing else is ever removed.
 """
 
 import hashlib
-import json
 import os
 import socket
 import time
@@ -73,15 +72,6 @@ def request(*fields, timeout=2.0):
     if not reply.startswith("OK\x1f") or not reply.endswith("\x1e"):
         return None
     return reply[3:-1]
-
-
-def load_history(path=sysclip.HISTORY):
-    try:
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, ValueError):
-        return None
-    return data if isinstance(data, list) else None
 
 
 class Unsure(Exception):
@@ -176,7 +166,7 @@ def forget(secret, history_path=sysclip.HISTORY):
     Returns how many it removed, or None if it couldn't (no Omarchy shell, or
     the history didn't change as expected).
     """
-    history = load_history(history_path)
+    history = sysclip.load_history(history_path)
     if history is None:
         return None
     rows = rows_to_remove(history, secret)
@@ -200,7 +190,7 @@ def forget(secret, history_path=sysclip.HISTORY):
 def restore_previous(secret, history_path=sysclip.HISTORY):
     """Put the newest history entry back on the clipboard, if there is one and
     it isn't (and doesn't contain) the key. Returns whether it did."""
-    history = load_history(history_path)
+    history = sysclip.load_history(history_path)
     try:
         entries = _entries(history or [])
     except Unsure:

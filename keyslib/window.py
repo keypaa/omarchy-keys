@@ -6,7 +6,6 @@ The running shell shows it and hands what's typed to `keys _unlock` or
 
 import time
 
-from . import omarchy
 from .model import KeysError
 
 TARGET = "keypaa.keys"
@@ -18,6 +17,7 @@ def ask(mode, sleep=time.sleep):
     """Show the window (one of PasswordWindow.qml's modes) and wait for it to close. True
     when the password did what it was for, False when not, None when there's no such
     window: no Omarchy shell, or one without this panel."""
+    from . import omarchy
     if omarchy.request(TARGET, "askPassword", mode) != "ok":
         return None
     missed = 0

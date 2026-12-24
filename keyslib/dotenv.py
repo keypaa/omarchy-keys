@@ -9,7 +9,6 @@ Writes are atomic and always leave the file 0600.
 import os
 import re
 import stat
-import tempfile
 
 from . import detect
 from .model import KeysError
@@ -187,6 +186,7 @@ def write_private(path, text):
     then renamed over the target. Returns the previous mode when it was
     looser than 0600, so the caller can say it was tightened.
     """
+    import tempfile  # slow to load, and only used here
     path = os.path.abspath(path)
     directory = os.path.dirname(path)
     old_mode = None

@@ -75,8 +75,8 @@ uninstall() {
 check_dependencies() {
   printf '%sChecking dependencies%s\n' "$bold" "$reset"
   local missing=0
-  if command -v python3 >/dev/null; then ok "python3"; else fail "python3"; missing=1; fi
-  if python3 -c 'import gi; gi.require_version("Secret", "1"); from gi.repository import Secret' 2>/dev/null; then
+  if [[ -x /usr/bin/python3 ]]; then ok "python3"; else fail "python3: sudo pacman -S python"; missing=1; fi
+  if /usr/bin/python3 -I -c 'import gi; gi.require_version("Secret", "1"); from gi.repository import Secret' 2>/dev/null; then
     ok "libsecret for Python"
   else
     fail "libsecret for Python: sudo pacman -S python-gobject libsecret"

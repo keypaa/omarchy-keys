@@ -6,7 +6,7 @@ import shlex
 
 from . import atrest, detect, scan
 from .model import KeysError, display_provider, quoted
-from .ui import say
+from .ui import count, say
 
 
 def _shown(path):
@@ -89,8 +89,7 @@ def cmd_scan(store, args):
         for f in findings:
             if f["path"] not in files:
                 files.append(f["path"])
-        say("%d key%s in plain text, in %d file%s (looked at %s):" % (
-            len(findings), "" if len(findings) == 1 else "s", len(files), "" if len(files) == 1 else "s", where))
+        say("%s in plain text, in %s (looked at %s):" % (count(len(findings)), count(len(files), "file"), where))
         for path in files:
             hits = [f for f in findings if f["path"] == path]
             say("")
@@ -106,6 +105,3 @@ def cmd_scan(store, args):
     if state["stopped"]:
         say("Stopped after {:,} files; scan a narrower folder: keys scan PATH".format(scan.MAX_FILES))
     return 1 if findings else 0
-
-
-__all__ = ["cmd_scan"]

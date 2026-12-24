@@ -291,7 +291,13 @@ Panel {
   // Said in the panel; or, once it's closed, where it will be seen.
   function tell(text) {
     errorText = text
-    if (!opened) Quickshell.execDetached(["omarchy-notification-send", "-g", "\u{F0306}", text])
+    if (!opened) notify(text, "", true)
+  }
+
+  // `stays`: until it's read, and in the notification history.
+  function notify(title, body, stays) {
+    Quickshell.execDetached(["omarchy-notification-send"].concat(stays ? [] : ["--transient"],
+      ["-g", "\u{F0306}", title], body ? [body] : []))
   }
 
   // Locked since the bar last looked: the password, and back to the panel.
@@ -366,23 +372,30 @@ Panel {
   // ---- Processes. `Process` (Quickshell.Io) runs a command; setting
   //      `running = true` starts it. StdioCollector gathers a stream, and
   //      waitForEnd makes `text` hold all of it when the stream finishes.
-  //      Exit and end-of-stream arrive in no fixed order, so the list waits
-  //      for both before it decides anything.
+  //      Exit and end-of-stream arrive in no fixed order, so `done` waits
+  //      for all three.
   // `keys` answers in a second or so. One that hangs (a stuck keyring) is
   // stopped, and its end says so, rather than leaving the panel waiting.
   component Guarded: Process {
     id: guarded
-    property int seconds: 20
+    property int seconds: 20  // 0: however long it takes
     property bool stuck: false
-    onRunningChanged: if (running) stuck = false
+    property int exitCode: -1
+    property int ends: 0
+    signal done(int code, string out, string err)
+    onRunningChanged: if (running) { stuck = false; ends = 0 }
+    onExited: function(code) { exitCode = code; ended() }
+    stdout: StdioCollector { id: out; waitForEnd: true; onStreamFinished: guarded.ended() }
+    stderr: StdioCollector { id: err; waitForEnd: true; onStreamFinished: guarded.ended() }
+    function ended() { if (++ends === 3) done(exitCode, String(out.text || ""), String(err.text || "")) }
     property Timer watchdog: Timer {
       interval: guarded.seconds * 1000
-      running: guarded.running
+      running: guarded.running && guarded.seconds > 0
       onTriggered: { guarded.stuck = true; guarded.running = false }
     }
     function said(text, code) {
       return stuck ? "no answer in " + seconds + "s; see keys doctor"
-        : String(text || "").replace(/^keys: /gm, "").trim().slice(0, 200) || "exit " + code
+        : text.replace(/^keys: /gm, "").trim().slice(0, 200) || "exit " + code
     }
   }
 
@@ -390,44 +403,25 @@ Panel {
     id: listProc
     command: [root.keysBin, "list", "--json"]
     environment: ({ KEYS_PANEL: "1" })  // it shows the lock: no notification
-    property int exitCode: -1
-    property bool outDone: false
-    property bool errDone: false
-    property bool exited: false
-
-    onRunningChanged: if (running) { outDone = false; errDone = false; exited = false }
-    stdout: StdioCollector {
-      id: listOut
-      waitForEnd: true
-      onStreamFinished: { listProc.outDone = true; listProc.settle() }
-    }
-    stderr: StdioCollector {
-      id: listErr
-      waitForEnd: true
-      onStreamFinished: { listProc.errDone = true; listProc.settle() }
-    }
-    onExited: function(code) { exitCode = code; exited = true; settle() }
-
-    function settle() {
-      if (!outDone || !errDone || !exited) return
+    onDone: function(code, out, err) {
       if (root.refreshAgain) {
         root.refreshAgain = false
         Qt.callLater(function() { listProc.running = true })
         return
       }
-      var parsed = exitCode === 0 ? Model.parseEntries(listOut.text) : null
-      root.locked = parsed === null && Model.isLocked(listErr.text)
+      var parsed = code === 0 ? Model.parseEntries(out) : null
+      root.locked = parsed === null && Model.isLocked(err)
       if (root.locked) {
         if (root.opened && root.openedAsUnlocked && !root.adding) root.unlock("open")
         root.openedAsUnlocked = false
         return
       }
       root.openedAsUnlocked = false
-      if (parsed !== null) passwordWindow.openedElsewhere()
       if (parsed === null) {
-        root.errorText = strings.t("listFailed").arg(said(listErr.text, exitCode))
+        root.errorText = strings.t("listFailed").arg(said(err, code))
         return
       }
+      passwordWindow.openedElsewhere()
       // The list may have moved under the selection: it stays on its key.
       var keep = root.pendingSelect || (root.selected ? root.selected.name : "")
       root.pendingSelect = ""
@@ -441,19 +435,9 @@ Panel {
   Guarded {
     id: sniffProc
     command: [root.keysBin, "_sniff"]
-    property bool outDone: false
-    property bool exited: false
-    onRunningChanged: if (running) { outDone = false; exited = false }
-    stdout: StdioCollector {
-      id: sniffOut
-      waitForEnd: true
-      onStreamFinished: { sniffProc.outDone = true; sniffProc.settle() }
-    }
-    onExited: function(code) { exited = true; settle() }
-
-    function settle() {
-      if (!outDone || !exited || root.addStage !== "checking") return
-      var result = Model.parseSniff(sniffOut.text)
+    onDone: function(code, out) {
+      if (root.addStage !== "checking") return
+      var result = Model.parseSniff(out)
       if (result === null || !result.ok) {
         root.addStage = ""
         root.clearSearch()
@@ -470,30 +454,9 @@ Panel {
   Guarded {
     id: addProc
     seconds: 60
-    property bool outDone: false
-    property bool errDone: false
-    property bool exited: false
-    property int exitCode: -1
-    property bool reported: true
-    onRunningChanged: if (running) { outDone = false; errDone = false; exited = false; reported = false }
-    stdout: StdioCollector {
-      id: addOut
-      waitForEnd: true
-      onStreamFinished: { addProc.outDone = true; addProc.settle() }
-    }
-    stderr: StdioCollector {
-      id: addErr
-      waitForEnd: true
-      onStreamFinished: { addProc.errDone = true; addProc.settle() }
-    }
-    onExited: function(code) { exitCode = code; exited = true; settle() }
-
-    function settle() {
-      if (!outDone || !errDone || !exited || reported) return
-      reported = true
-      var err = String(addErr.text || "").replace(/^keys: /gm, "").trim()
-      if (exitCode !== 0) {
-        root.tell(strings.t("saveFailed").arg(said(addErr.text, exitCode)))
+    onDone: function(code, out, err) {
+      if (code !== 0) {
+        root.tell(strings.t("saveFailed").arg(said(err, code)))
         if (/changed since it was checked/.test(err)) {
           // The key on the clipboard changed: check it again.
           root.sniffed = null
@@ -504,13 +467,12 @@ Panel {
         }
         return
       }
-      var name = Model.savedName(addOut.text) || root.sniffed.name
+      var name = Model.savedName(out) || root.sniffed.name
       // `keys` takes the key out of Omarchy's clipboard history itself; only
       // if it couldn't does it warn, and that notification stays until read.
       var inHistory = /history recorded/.test(err)
-      Quickshell.execDetached(["omarchy-notification-send"].concat(inHistory ? [] : ["--transient"]).concat([
-        "-g", "\u{F0306}", strings.t("saved").arg(name),
-        inHistory ? strings.t("savedHistory") : strings.t("savedBody").arg(root.vault ? "keys" : "GNOME Keyring")]))
+      root.notify(strings.t("saved").arg(name),
+        inHistory ? strings.t("savedHistory") : strings.t("savedBody").arg(root.vault ? "keys" : "GNOME Keyring"), inHistory)
       root.addStage = ""
       root.sniffed = null
       root.pendingSelect = name
@@ -522,52 +484,37 @@ Panel {
   Guarded {
     id: installedProc
     command: [root.keysBin, "_installed"]
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: {
-        root.installed = Model.parseInstalled(text)
-        root.plaintext = Model.parsePlaintext(text)
-        root.lockable = Model.parseFlag(text, "lockable")
-        root.vault = Model.parseFlag(text, "vault")
-        root.locksIn = Model.parseLocksIn(text)
-        lockTimer.stop()
-        if (root.locksIn > 0) {
-          // A day at most: longer doesn't fit in a Timer. It just looks again.
-          lockTimer.interval = Math.min(root.locksIn + 2, 86400) * 1000
-          lockTimer.start()
-        }
+    onDone: function(code, out) {
+      var is = Model.parseInstalled(out)
+      root.installed = is.installed
+      root.plaintext = is.plaintext
+      root.lockable = is.lockable
+      root.vault = is.vault
+      root.locksIn = is.locksIn
+      lockTimer.stop()
+      if (root.locksIn > 0) {
+        // A day at most: longer doesn't fit in a Timer. It just looks again.
+        lockTimer.interval = Math.min(root.locksIn + 2, 86400) * 1000
+        lockTimer.start()
       }
     }
   }
 
   // install.sh: checks what keys needs, links the CLI and completion into
   // this folder, and turns reminders on. No secret goes through it.
-  Process {
+  Guarded {
     id: setupProc
+    seconds: 0
     command: ["bash", root.installScript]
-    property bool outDone: false
-    property bool exited: false
-    property int exitCode: -1
-    onRunningChanged: if (running) { outDone = false; exited = false }
-    stdout: StdioCollector {
-      id: setupOut
-      waitForEnd: true
-      onStreamFinished: { setupProc.outDone = true; setupProc.settle() }
-    }
-    onExited: function(code) { exitCode = code; exited = true; settle() }
-
-    function settle() {
-      if (!outDone || !exited) return
+    onDone: function(code, out) {
       root.settingUp = false
-      if (exitCode === 0) {
+      if (code === 0) {
         // The warning stays until it's read; the plain "done" doesn't need to.
-        Quickshell.execDetached(["omarchy-notification-send"].concat(root.plaintext ? [] : ["--transient"]).concat([
-          "-g", "\u{F0306}", strings.t("setupDone"),
-          root.plaintext ? strings.t("plaintext") : strings.t("setupDoneBody")]))
+        root.notify(strings.t("setupDone"), root.plaintext ? strings.t("plaintext") : strings.t("setupDoneBody"), root.plaintext)
       } else {
-        root.tell(strings.t("setupFailed").arg(Model.setupProblem(setupOut.text) || "exit " + exitCode))
+        root.tell(strings.t("setupFailed").arg(Model.setupProblem(out) || "exit " + code))
       }
-      installedProc.running = true
+      root.lookAgain()
       root.readReminders()
     }
   }
@@ -577,20 +524,16 @@ Panel {
   Guarded {
     id: lockProc
     command: [root.keysBin, "lock"]
-    stderr: StdioCollector { id: lockErr; waitForEnd: true }
-    onExited: function(code) {
+    onDone: function(code, out, err) {
       if (code === 0) root.close()
-      else root.tell(said(lockErr.text, code))
+      else root.tell(said(err, code))
     }
   }
 
   Guarded {
     id: remindProc
     command: [root.keysBin, "remind", "status", "--json"]
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root.reminders = Model.parseRemindStatus(text)
-    }
+    onDone: function(code, out) { root.reminders = Model.parseRemindStatus(out) }
   }
 
   Guarded {
@@ -598,23 +541,11 @@ Panel {
     seconds: 60
     environment: ({ KEYS_PANEL: "1" })
     property var entry: null
-    property bool outDone: false
-    property bool exited: false
-    onRunningChanged: if (running) { outDone = false; exited = false }
-    stdout: StdioCollector {
-      id: checkOut
-      waitForEnd: true
-      onStreamFinished: { checkProc.outDone = true; checkProc.settle() }
-    }
-    stderr: StdioCollector { id: checkErr; waitForEnd: true }
-    onExited: function(code) { exited = true; settle() }
-
-    function settle() {
-      if (!outDone || !exited) return
-      var r = Model.parseCheckResult(checkOut.text)
+    onDone: function(code, out, err) {
+      var r = Model.parseCheckResult(out)
       root.checkingName = ""
       // ok, invalid and refused show on the row itself; the rest says why here.
-      if (r === null && Model.isLocked(checkErr.text)) { root.askAgain(); return }
+      if (r === null && Model.isLocked(err)) { root.askAgain(); return }
       if (r === null) root.notice = strings.t("checkFailed").arg(entry.name)
       else if (r.status === "error" || r.status === "unsupported")
         root.notice = strings.t("checkResult").arg(entry.name).arg(r.detail)
@@ -626,18 +557,15 @@ Panel {
     id: copyProc
     environment: ({ KEYS_PANEL: "1" })
     property var entry: null
-    stderr: StdioCollector { id: copyErr; waitForEnd: true }
-    onExited: function(code) {
-      var e = copyProc.entry
+    onDone: function(code, out, err) {
       if (code !== 0) {
-        if (Model.isLocked(copyErr.text)) { root.askAgain(); return }
-        root.tell(strings.t("copyFailed").arg(e.name).arg(said(copyErr.text, code)))
+        if (Model.isLocked(err)) { root.askAgain(); return }
+        root.tell(strings.t("copyFailed").arg(entry.name).arg(said(err, code)))
         return
       }
       // Feedback that outlives the panel. Only the name and the masked hint;
       // transient, so it stays out of the notification history.
-      Quickshell.execDetached(["omarchy-notification-send", "--transient", "-g", "\u{F0306}",
-        strings.t("copied").arg(e.name), strings.t("clears").arg(e.hint)])
+      root.notify(strings.t("copied").arg(entry.name), strings.t("clears").arg(entry.hint), false)
       root.close()
     }
   }

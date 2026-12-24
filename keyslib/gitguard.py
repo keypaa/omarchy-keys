@@ -1,7 +1,6 @@
 """Would git commit this file? Asked before a .env full of secrets is written."""
 
 import os
-import subprocess
 
 from .model import KeysError
 
@@ -12,6 +11,7 @@ GIT = ["git", "-c", "core.fsmonitor=false", "-c", "safe.bareRepository=explicit"
 
 
 def _git(directory, *args):
+    import subprocess  # slow to load, and most commands never ask git
     try:
         return subprocess.run([*GIT, "-C", directory, *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               text=True, errors="replace", env={**os.environ, "LC_ALL": "C", "GIT_NO_LAZY_FETCH": "1"})
@@ -22,6 +22,11 @@ def _git(directory, *args):
 def git_top(directory):
     top = _git(directory, "rev-parse", "--show-toplevel")
     return os.path.realpath(top.stdout.strip()) if top is not None and top.returncode == 0 else None
+
+
+def repo_root():
+    """The top of this git repository, or the current folder outside one."""
+    return git_top(os.getcwd()) or os.getcwd()
 
 
 def status(path):

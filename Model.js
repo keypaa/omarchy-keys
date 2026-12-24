@@ -5,24 +5,32 @@
 
 var MAX_KEYS = 5000
 var MAX_FIELD = 64
+var NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
+var TAG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/
+var PROVIDER = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,31}$/
+var VARIABLE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/
+
+// JSON from a command; null when it isn't.
+function parsed(text) {
+  try { return JSON.parse(String(text || "")) } catch (e) { return null }
+}
 
 // `keys list --json` output -> a bounded, validated list. The CLI is ours,
 // but the panel treats its output like any other input.
 function parseEntries(text) {
-  var data
-  try { data = JSON.parse(String(text || "")) } catch (e) { return null }
+  var data = parsed(text)
   if (!Array.isArray(data)) return null
   var out = []
   for (var i = 0; i < data.length && out.length < MAX_KEYS; i++) {
     var raw = data[i]
     if (!raw || typeof raw !== "object") continue
     var name = field(raw.name)
-    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(name)) continue
+    if (!NAME.test(name)) continue
     out.push({
       name: name,
       provider: field(raw.provider),
       projects: projects(raw),
-      variable: /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(field(raw["var"])) ? raw["var"] : "",
+      variable: VARIABLE.test(field(raw["var"])) ? raw["var"] : "",
       hint: displayHint(raw.hint),
       expires: /^\d{4}-\d{2}-\d{2}$/.test(field(raw.expires)) ? raw.expires : "",
       expiry: ["", "ok", "soon", "expired"].indexOf(raw.expiry) >= 0 ? raw.expiry : "",
@@ -45,8 +53,7 @@ function parseCheck(raw) {
 
 // The answer of `keys check NAME --json`: [{name, status, detail}].
 function parseCheckResult(text) {
-  var data
-  try { data = JSON.parse(String(text || "")) } catch (e) { return null }
+  var data = parsed(text)
   if (!Array.isArray(data) || !data[0] || typeof data[0] !== "object") return null
   var status = ["ok", "invalid", "refused", "error", "unsupported"].indexOf(data[0].status) >= 0 ? data[0].status : ""
   if (!status) return null
@@ -90,10 +97,8 @@ function summary(entries, today) {
 // `keys remind status --json` -> whether reminders are on: true, false, or
 // null when never set up. Anything malformed counts as not set up.
 function parseRemindStatus(text) {
-  var data
-  try { data = JSON.parse(String(text || "")) } catch (e) { return null }
-  if (!data || typeof data !== "object") return null
-  return data.reminders === true || data.reminders === false ? data.reminders : null
+  var data = parsed(text)
+  return data && typeof data.reminders === "boolean" ? data.reminders : null
 }
 
 // The bar icon is marked when a key no longer works (refused by its provider,
@@ -103,34 +108,21 @@ function barMark(counts, reminders) {
   return reminders !== false && (counts.invalid > 0 || counts.expired > 0)
 }
 
-// `keys _installed` -> true, false, or null when the answer is unreadable
-// (then the panel offers nothing).
+// `keys _installed`: whether keys is set up (null when the answer can't be
+// read: then the panel offers nothing), whether the keyring is stored
+// unencrypted, can be locked, is keys' own vault, and the seconds until that
+// one locks by itself (0 when it won't).
 function parseInstalled(text) {
-  var data
-  try { data = JSON.parse(String(text || "")) } catch (e) { return null }
-  return data && typeof data === "object" && typeof data.installed === "boolean" ? data.installed : null
-}
-
-// The same answer's other half: true only when the keyring is stored unencrypted.
-function parsePlaintext(text) {
-  var data
-  try { data = JSON.parse(String(text || "")) } catch (e) { return false }
-  return !!data && typeof data === "object" && data.plaintext === true
-}
-
-// Any other yes or no in it; false when unreadable.
-function parseFlag(text, name) {
-  var data
-  try { data = JSON.parse(String(text || "")) } catch (e) { return false }
-  return !!data && typeof data === "object" && data[name] === true
-}
-
-// Seconds until the vault locks by itself; 0 when it won't, or when unreadable.
-function parseLocksIn(text) {
-  var data
-  try { data = JSON.parse(String(text || "")) } catch (e) { return 0 }
-  var n = data && typeof data === "object" ? data.locksIn : 0
-  return typeof n === "number" && n > 0 && n <= 30 * 86400 ? Math.ceil(n) : 0
+  var data = parsed(text)
+  if (!data || typeof data !== "object") data = {}
+  var n = data.locksIn
+  return {
+    installed: typeof data.installed === "boolean" ? data.installed : null,
+    plaintext: data.plaintext === true,
+    lockable: data.lockable === true,
+    vault: data.vault === true,
+    locksIn: typeof n === "number" && n > 0 && n <= 30 * 86400 ? Math.ceil(n) : 0
+  }
 }
 
 // Is a new password hard enough to guess? keyslib/strength.py says why these
@@ -219,7 +211,7 @@ function projects(raw) {
   var out = []
   for (var i = 0; i < list.length && out.length < 16; i++) {
     var tag = field(list[i]).trim()
-    if (/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(tag) && out.indexOf(tag) < 0) out.push(tag)
+    if (TAG.test(tag) && out.indexOf(tag) < 0) out.push(tag)
   }
   return out
 }
@@ -333,8 +325,7 @@ function moveSelection(index, delta, count) {
 // suggested name, variable, masked hint. Never the key: the panel doesn't
 // hold secrets, and `keys add -c` reads the clipboard itself.
 function parseSniff(text) {
-  var data
-  try { data = JSON.parse(String(text || "")) } catch (e) { return null }
+  var data = parsed(text)
   if (!data || typeof data !== "object") return null
   if (data.ok !== true) {
     return { ok: false, reason: data.reason === "not-a-key" ? "not-a-key" : "empty" }
@@ -344,9 +335,9 @@ function parseSniff(text) {
   var provider = field(data.provider)
   return {
     ok: true,
-    provider: /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,31}$/.test(provider) ? provider : "",
-    name: /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(field(data.name)) ? data.name : "",
-    variable: /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(field(data["var"])) ? data["var"] : "",
+    provider: PROVIDER.test(provider) ? provider : "",
+    name: NAME.test(field(data.name)) ? data.name : "",
+    variable: VARIABLE.test(field(data["var"])) ? data["var"] : "",
     hint: hint
   }
 }
@@ -357,13 +348,13 @@ function parseSniff(text) {
 function cleanProjects(text) {
   var tags = String(text || "").split(/[,\s]+/).filter(function(t) { return t !== "" })
   for (var i = 0; i < tags.length; i++)
-    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(tags[i])) return null
+    if (!TAG.test(tags[i])) return null
   return tags.join(",")
 }
 
 function cleanProvider(text) {
   var p = String(text || "").trim()
-  return /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,31}$/.test(p) && !looksLikeSecret(p) ? p : null
+  return PROVIDER.test(p) && !looksLikeSecret(p) ? p : null
 }
 
 // The argv for saving. --expect-hint makes `keys` refuse if the clipboard
@@ -401,8 +392,7 @@ if (typeof module !== "undefined") {
                      parseCheck: parseCheck, parseCheckResult: parseCheckResult, daysLeft: daysLeft,
                      attention: attention, summary: summary, byAttention: byAttention,
                      parseRemindStatus: parseRemindStatus, barMark: barMark,
-                     parseInstalled: parseInstalled, parsePlaintext: parsePlaintext, parseFlag: parseFlag,
-                     parseLocksIn: parseLocksIn, strength: strength, isLocked: isLocked,
+                     parseInstalled: parseInstalled, strength: strength, isLocked: isLocked,
                      setupProblem: setupProblem, indexOfName: indexOfName,
                      looksLikeSecret: looksLikeSecret }
 }

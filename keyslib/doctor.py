@@ -14,32 +14,22 @@ import json
 import os
 import re
 import shutil
-import subprocess
 
-from . import vault
-from .gitguard import git_top
-from . import atrest, omarchy, projectfile, skill, sysclip
-from .stores import uses_vault
-from .vaultstore import lock_after
+from . import atrest, omarchy, projectfile, remind, skill, sysclip, vault
+from .files import LAUNCHER, REPO, data_home, home
+from .gitguard import repo_root
 from .model import KeyringError, KeyringLocked, KeysError, VERSION, entry
-from .ui import tilde as _tilde
+from .stores import uses_vault
+from .ui import count, tilde as _tilde
+from .vaultstore import lock_after
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLUGIN_ID = "keypaa.keys"
+CLIPBOARD_METHODS = ("setFilter", "removeDisplayIndex", "copyIndex", "inHistory")
 
 
 def _install_cmd():
     return os.path.join(_tilde(REPO), "install.sh")
 
-
-def bin_link():
-    return os.path.join(os.environ.get("XDG_BIN_HOME") or _home(".local", "bin"), "keys")
-
-
-def installed():
-    """Whether install.sh has linked this checkout's CLI (the panel asks)."""
-    return os.path.realpath(bin_link()) == os.path.realpath(os.path.join(REPO, "bin", "keys"))
-CLIPBOARD_METHODS = ("setFilter", "removeDisplayIndex", "copyIndex", "inHistory")
 
 OK, WARN, FAIL = "ok", "warn", "fail"
 
@@ -50,10 +40,6 @@ class Finding:
 
     def as_dict(self):
         return {"section": self.section, "status": self.status, "message": self.message, "fix": self.fix}
-
-
-def _home(*parts):
-    return os.path.join(os.path.expanduser("~"), *parts)
 
 
 def omarchy_root():
@@ -83,8 +69,7 @@ def check_keyring(store_factory):
         yield Finding(s, FAIL, str(e), "" if uses_vault() else "Install python-gobject and libsecret.")
         return
     locked = collection_locked(store)
-    count = len(entries)
-    text = "%s: %d key%s" % ("keys' own vault" if uses_vault() else "GNOME Keyring", count, "" if count == 1 else "s")
+    text = "%s: %s" % ("keys' own vault" if uses_vault() else "GNOME Keyring", count(len(entries)))
     if locked:
         yield Finding(s, WARN, text + ", locked", "It unlocks with your password the first time a key is "
                       "read. Normally your login unlocks it; check Seahorse if it asks every time.")
@@ -116,8 +101,8 @@ def check_encryption():
     """Works from the keyring files, so it answers even when the keyring doesn't."""
     s = "Keyring"
     plain = atrest.plain_files()
-    for path, count in plain:
-        held = "" if not count else " (%d key%s now)" % (count, "" if count == 1 else "s")
+    for path, saved in plain:
+        held = " (%s now)" % count(saved) if saved else ""
         yield Finding(s, WARN, atrest.describe(path) + held,
                       atrest.FIX + ". Don't edit or delete that file yourself.")
     if not plain and atrest.file_format(atrest.target_file()) == "encrypted":
@@ -149,7 +134,7 @@ def check_clipboard():
         yield Finding(s, OK, "not on Omarchy: no clipboard history to clean")
         return
 
-    history = omarchy.load_history()
+    history = sysclip.load_history()
     if history is None:
         yield Finding(s, WARN, "Omarchy's clipboard history file isn't readable (%s)" % sysclip.HISTORY,
                       "Open the clipboard manager once (Super+Ctrl+V) so it creates it.")
@@ -184,17 +169,15 @@ def check_clipboard():
 def check_install():
     s = "Install"
     found = shutil.which("keys")
-    ours = os.path.join(REPO, "bin", "keys")
     if found is None:
         yield Finding(s, WARN, "keys isn't on your PATH", "%s (it links ~/.local/bin/keys)" % _install_cmd())
-    elif os.path.realpath(found) != os.path.realpath(ours):
+    elif os.path.realpath(found) != os.path.realpath(LAUNCHER):
         yield Finding(s, WARN, "`keys` on your PATH is %s, not this checkout" % found,
                       "Remove the other one, or run %s" % _install_cmd())
     else:
         yield Finding(s, OK, "keys %s on your PATH, from %s" % (VERSION, _tilde(REPO)))
 
-    completion = os.path.join(os.environ.get("XDG_DATA_HOME") or _home(".local", "share"),
-                              "bash-completion", "completions", "keys")
+    completion = os.path.join(data_home(), "bash-completion", "completions", "keys")
     if os.path.exists(completion):
         yield Finding(s, OK, "bash completion")
     else:
@@ -214,7 +197,7 @@ def check_panel():
     s = "Panel"
     if omarchy_root() is None:
         return
-    link = _home(".config", "omarchy", "plugins", PLUGIN_ID)
+    link = home(".config", "omarchy", "plugins", PLUGIN_ID)
     if not os.path.lexists(link):
         yield Finding(s, WARN, "the plugin isn't installed", _install_cmd())
     elif os.path.realpath(link) != os.path.realpath(REPO):
@@ -225,7 +208,7 @@ def check_panel():
     else:
         yield Finding(s, OK, "plugin is a git checkout (omarchy plugin update %s)" % PLUGIN_ID)
 
-    shell_json = _home(".config", "omarchy", "shell.json")
+    shell_json = home(".config", "omarchy", "shell.json")
     try:
         with open(shell_json, encoding="utf-8") as f:
             on_bar = PLUGIN_ID in f.read()
@@ -236,7 +219,7 @@ def check_panel():
     else:
         yield Finding(s, WARN, "not on the bar", "omarchy bar put %s --section right" % PLUGIN_ID)
 
-    bindings = _home(".config", "hypr", "bindings.lua")
+    bindings = home(".config", "hypr", "bindings.lua")
     try:
         with open(bindings, encoding="utf-8") as f:
             hotkey = '"%s"' % PLUGIN_ID in f.read()
@@ -273,7 +256,6 @@ def check_agents(root):
 
 
 def check_reminders():
-    from . import remind
     s = "Reminders"
     on = remind.setting()
     if on is None:
@@ -323,12 +305,7 @@ def check_project(store_factory):
             yield Finding(s, WARN, "%s names %s for %s, which isn't in the keyring"
                           % (os.path.relpath(path), name, var), "Copy the key, then keys add -c %s" % name)
     else:
-        yield Finding(s, OK, "%s: %d variable%s, all in the keyring"
-                      % (os.path.relpath(path), len(bindings), "" if len(bindings) == 1 else "s"))
-
-
-def repo_root():
-    return git_top(os.getcwd()) or os.getcwd()
+        yield Finding(s, OK, "%s: %s, all in the keyring" % (os.path.relpath(path), count(len(bindings), "variable")))
 
 
 def run_checks(store_factory):
@@ -360,7 +337,5 @@ def report(findings, say, color=False):
     if not warns and not fails:
         say("All good.")
     else:
-        parts = (["%d problem%s" % (fails, "" if fails == 1 else "s")] if fails else []) + \
-                (["%d warning%s" % (warns, "" if warns == 1 else "s")] if warns else [])
-        say(", ".join(parts) + ".")
+        say(", ".join(count(n, what) for n, what in ((fails, "problem"), (warns, "warning")) if n) + ".")
     return 1 if fails else 0

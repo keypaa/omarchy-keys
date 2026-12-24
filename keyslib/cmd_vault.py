@@ -17,23 +17,14 @@ import os
 import re
 import sys
 
-from . import atrest, newpassword, nudge, omarchy, remind, session, vault, window
-from .cmd_encrypt import check_encrypted
+from . import atrest, files, newpassword, nudge, omarchy, session, vault, window
+from .cmd_encrypt import check_encrypted, go_ahead, one_move
 from .model import KeyringLocked, KeysError, entry
 from .stores import uses_vault
-from .ui import say, tilde, warn
-from .cmd_keys import LAUNCHER
+from .ui import count, say, tilde, warn, yes
 from .vaultstore import LOCK_AFTER, VaultStore, lock_after
 
 SCREEN = "lockWithScreen"  # in config.json
-
-
-def _count(n):
-    return "%d key%s" % (n, "" if n == 1 else "s")
-
-
-def _yes(question):
-    return input(question + " [y/N] ").strip().lower() in ("y", "yes")
 
 
 def _need_person():
@@ -63,8 +54,7 @@ def show_code():
 
 def _keep_open(path, v):
     session.save(path, v.key, lock_after)
-    nudge.unlocked()
-    remind.catch_up(LAUNCHER)
+    nudge.just_unlocked()
 
 
 # ---- keys encrypt --vault ---------------------------------------------------
@@ -101,7 +91,7 @@ def cmd_to_vault(args, gnome=None):
     if twice:
         raise KeysError("%s is in the keyring twice. Finish the earlier move first: keys encrypt" % ", ".join(twice))
     say("%s to move into a vault: one encrypted file of keys' own, %s, instead of GNOME Keyring."
-        % (_count(len(names)), tilde(path)))
+        % (count(len(names)), tilde(path)))
     for attrs, _ in sorted(originals, key=lambda o: o[0]["name"].lower()):
         e = entry(attrs)
         say("  %s  %s  %s" % (e["name"].ljust(max(map(len, names))), e["hint"], e["provider"]))
@@ -111,7 +101,7 @@ def cmd_to_vault(args, gnome=None):
         say("Dry run: nothing changed.")
         return 0
     _need_person()
-    if not args.yes and not _yes("Go ahead?"):
+    if not args.yes and not yes("Go ahead?"):
         say("Nothing changed.")
         return 0
     session.check(path)  # before anything: could it be opened here at all?
@@ -124,7 +114,7 @@ def cmd_to_vault(args, gnome=None):
     values = [(gnome.clean(attrs), gnome.secret_of(item)) for attrs, item in originals]
     key = vault.create(path, password, code, values)
     _keep_open(path, vault.Vault(path, key))
-    say("Copied and checked %s." % _count(len(values)) if values else "Made the vault. New keys go there from now on.")
+    say("Copied and checked %s." % count(len(values)) if values else "Made the vault. New keys go there from now on.")
     if args.keep:
         say("The originals stay in GNOME Keyring, unused. To remove them later: keys encrypt --vault")
         say("To go back to GNOME Keyring: keys encrypt --gnome")
@@ -182,18 +172,14 @@ def _finish(path, gnome, originals, args):
                        (MISSING, "not in the vault: to copy there first (rm it after if you had removed it)"),
                        (OTHER, "changed since: the vault has another value")):
         if groups[kind]:
-            say("%s, %s:\n  %s" % (_count(len(groups[kind])), what, names(kind)))
+            say("%s, %s:\n  %s" % (count(len(groups[kind])), what, names(kind)))
     if args.dry_run or args.keep:
         say("Nothing changed.")
         return 0
-    if not args.yes:
-        if not sys.stdin.isatty():
-            raise KeysError("not a terminal: run this in one")
-        if not _yes("Go ahead?"):
-            say("Nothing changed.")
-            return 0
-        # Never with --yes: which value is right, only the user knows.
-        if groups[OTHER] and _yes("Also remove GNOME Keyring's older value of %s? The vault's stays." % names(OTHER)):
+    if not go_ahead(args):
+        return 0
+    if not args.yes:  # which value is right, only the user knows
+        if groups[OTHER] and yes("Also remove GNOME Keyring's older value of %s? The vault's stays." % names(OTHER)):
             for _, item in groups[OTHER]:
                 gnome.delete(item)
             groups[OTHER] = []
@@ -245,7 +231,7 @@ def cmd_to_gnome(args, gnome=None):
         not hmac.compare_digest(secret.encode(), other.encode()) for other in there.get(a["name"], ())))
     only_there = sorted(there.keys() - {a["name"] for a, _ in before})
 
-    say("%s to bring back from the vault into GNOME Keyring, in its encrypted keyring, “API keys”." % _count(len(before)))
+    say("%s to bring back from the vault into GNOME Keyring, in its encrypted keyring, “API keys”." % count(len(before)))
     for attrs, _ in sorted(before, key=lambda b: b[0]["name"].lower()):
         e = entry(attrs)
         say("  %s  %s  %s" % (e["name"].ljust(max(len(a["name"]) for a, _ in before)), e["hint"], e["provider"]))
@@ -266,12 +252,8 @@ def cmd_to_gnome(args, gnome=None):
         raise KeysError("can't tell what would be replaced: run this without --yes")
     if args.yes and older:
         raise KeysError("GNOME Keyring's older values would be replaced: run this without --yes")
-    if not args.yes:
-        if not sys.stdin.isatty():
-            raise KeysError("not a terminal: run this in one")
-        if not _yes("Go ahead?"):
-            say("Nothing changed.")
-            return 0
+    if not go_ahead(args):
+        return 0
 
     if not exists and not gnome.create_encrypted():
         say("Cancelled; nothing changed.")
@@ -291,11 +273,11 @@ def cmd_to_gnome(args, gnome=None):
                         "keys encrypt --gnome" % e) from None
     session.forget(v.path)  # where it was: a link to it is gone by now
     nudge.unlocked()
-    say("Brought back and checked %s. Everything works as before, by the same names." % _count(len(copied)))
+    say("Brought back and checked %s. Everything works as before, by the same names." % count(len(copied)))
     say("GNOME Keyring's own password opens them now, not the vault's." +
         (" It doesn't lock by itself after a while, as the vault did." if lock_after() else ""))
     say("The vault is kept, still encrypted: %s. Delete it, and its .bak, once you've used a key or two." % tilde(kept))
-    if any(count for _, count in atrest.plain_files()):
+    if any(held for _, held in atrest.plain_files()):
         warn("some keys are still in a keyring without a password. To move them too: keys encrypt")
     return 0
 
@@ -303,7 +285,7 @@ def cmd_to_gnome(args, gnome=None):
 # ---- keys lock --------------------------------------------------------------
 
 def lock_with_screen():
-    return remind._load(remind.config_path()).get(SCREEN) is True
+    return files.setting(SCREEN) is True
 
 
 UNITS = {"m": (60, "minute"), "h": (3600, "hour"), "d": (86400, "day")}
@@ -331,9 +313,7 @@ def _lock_after(text):
     seconds = duration(text)
     if not uses_vault():
         raise KeysError("GNOME Keyring can't lock by itself after a while; keys' own vault can (keys encrypt --vault)")
-    config = remind._load(remind.config_path())
-    config[LOCK_AFTER] = seconds
-    remind._save(remind.config_path(), config)
+    files.set_setting(LOCK_AFTER, seconds)
     session.used(vault.default_path(), seconds)  # from now, if it's open
     nudge.unlocked()  # the panel looks again
     say("Your keys lock once none was used for %s." % in_words(seconds) if seconds
@@ -353,10 +333,8 @@ def cmd_lock(store, args):
             if omarchy.request(window.TARGET, "passwordState") is None:
                 warn("Omarchy's bar with the keys panel does this, and it isn't answering: "
                      "without it, your keys stay unlocked")
-        config = remind._load(remind.config_path())
-        config[SCREEN] = args.with_screen == "on"
-        remind._save(remind.config_path(), config)
-        say("Your keys lock with your screen from now on." if config[SCREEN]
+        files.set_setting(SCREEN, args.with_screen == "on")
+        say("Your keys lock with your screen from now on." if args.with_screen == "on"
             else "Your keys stay unlocked when your screen locks.")
         return 0
     store.lock()
@@ -418,19 +396,18 @@ def _start_over(which):
     opened is set aside, still encrypted."""
     if nudge.by_agent() or not sys.stdin.isatty():
         raise KeysError("this gives up your keys: run it yourself, in a terminal")
-    from .cmd_encrypt import one_move
     with one_move():
         if which != "gnome" and uses_vault():
-            try:
-                return _start_over_vault(vault.default_path())
-            except _StillOpen:
-                raise KeysError("the vault is open right now, so nothing is lost: take your keys out while it is, with "
-                                "keys encrypt --gnome. Then keys encrypt --vault makes a new one") from None
+            return _start_over_vault(vault.default_path())
         return _start_over_gnome(_gnome(prompt=False))
 
 
-class _StillOpen(Exception):
-    pass
+def _is_open(path):
+    key = session.load(path)
+    try:
+        return key is not None and vault.Vault(path, key).list() is not None
+    except KeysError:  # a key left from before, or a damaged file, opens nothing
+        return False
 
 
 def _sure():
@@ -441,11 +418,9 @@ def _sure():
 
 
 def _start_over_vault(path):
-    key = session.load(path)
-    if key is not None:
-        with contextlib.suppress(KeysError):  # a key left from before, or a damaged file, opens nothing
-            vault.Vault(path, key).list()
-            raise _StillOpen()
+    if _is_open(path):
+        raise KeysError("the vault is open right now, so nothing is lost: take your keys out while it is, with "
+                        "keys encrypt --gnome. Then keys encrypt --vault makes a new one")
     say("Without its password or recovery code, nobody can open the vault, and its keys must be made again at their "
         "providers.\nThe file is kept, still encrypted, in case one of them turns up. After that, keys starts empty, or "
         "with what GNOME Keyring still has. With the recovery code, use this instead: keys password --forgot")
@@ -565,11 +540,11 @@ def cmd_repair(store, args):
     if old is not None and not _state(backup, old)[0]:
         n = len(vault.Vault(backup, old).list())
         when = dt.datetime.fromtimestamp(os.stat(backup).st_mtime).strftime("%Y-%m-%d %H:%M")
-        say("Its last version, from %s, is fine: %s.%s" % (when, _count(n), _differences(path, key, backup, old)))
+        say("Its last version, from %s, is fine: %s.%s" % (when, count(n), _differences(path, key, backup, old)))
         if key is None:
             say("What you typed opens that version, not the vault itself: the vault may just have another password. "
                 "If you know it, answer no, and run this again with it.")
-        if _yes("Go back to it? The %s one is kept beside it." % ("other" if key is None else "damaged")):
+        if yes("Go back to it? The %s one is kept beside it." % ("other" if key is None else "damaged")):
             kept = vault.restore(path, old, force=key is None)
             _keep_open(path, vault.Vault(path, old))
             say("Done.%s" % (" The damaged one: %s" % tilde(kept) if kept else ""))
@@ -583,7 +558,7 @@ def cmd_repair(store, args):
         say("From the last version, maybe older than what was lost: %s." % ", ".join(sorted(found)))
     if gone:
         say("Lost in both, so dropped: %s. Make them again at their providers." % ", ".join(sorted(gone)))
-    if not _yes("Mend it?"):
+    if not yes("Mend it?"):
         say("Nothing changed.")
         return 1
     return _new_password(path, vault.Vault(path, key), gone, found)

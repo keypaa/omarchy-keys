@@ -5,19 +5,17 @@ import getpass
 import os
 import sys
 
-from . import nudge, remind, session, vault, window
+from . import files, nudge, session, vault, window
 from .model import KeyringLocked, KeysError
 from .ui import warn
-
 
 LOCK_AFTER = "lockAfter"  # in config.json, seconds; 0: never
 
 
 def lock_after():
     """Seconds without a key being used before the vault locks."""
-    value = remind._load(remind.config_path()).get(LOCK_AFTER)
+    value = files.setting(LOCK_AFTER)
     return value if type(value) is int and 0 <= value <= 30 * 86400 else session.TIMEOUT
-
 
 
 def locks_in():

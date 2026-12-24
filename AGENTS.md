@@ -8,8 +8,9 @@ does for users is in [README.md](README.md).
 
 | Path | What |
 |---|---|
-| `bin/keys` | Launcher: resolves the checkout, imports `keyslib.cli` |
-| `keyslib/cli.py` | Arguments, dispatch, hidden helpers (`_sniff`, `_hold`, `_complete`, `_installed`, `_atrest`, `_unlock`, `_create`, `_new`, `_screen`) |
+| `bin/keys` | Launcher: the system's Python, isolated (`-I`); resolves the checkout, imports `keyslib.cli` |
+| `keyslib/args.py` | The commands' arguments and help |
+| `keyslib/cli.py` | Dispatch, hidden helpers (`_sniff`, `_hold`, `_complete`, `_installed`, `_atrest`, `_unlock`, `_create`, `_new`, `_screen`) |
 | `keyslib/cmd_keys.py` | `add`, `list`, `copy`, `edit`, `rm`, and the panel's sniff |
 | `keyslib/cmd_projects.py` | `run`, `env`, `init`, `vars`, `projects` |
 | `keyslib/cmd_health.py` | `check`, `remind` |
@@ -18,6 +19,7 @@ does for users is in [README.md](README.md).
 | `keyslib/cmd_encrypt.py` | `encrypt`, `unlock` |
 | `keyslib/cmd_tools.py` | `skill`, `doctor` |
 | `keyslib/model.py` | Pure logic: validation, masking, providers and their variables, `VERSION` |
+| `keyslib/files.py` | Where things are; reading and writing the settings and other small JSON files |
 | `keyslib/store.py` | GNOME Keyring through libsecret |
 | `keyslib/atrest.py` | Is the keyring encrypted on disk? From the keyring files' headers, never their values |
 | `keyslib/cmd_vault.py` | `encrypt --vault` and `--gnome`, `lock`, `password`, `repair` |
@@ -107,12 +109,17 @@ after editing QML or `Model.js`, run `omarchy restart shell`.
 
 8. **Call git only through `gitguard.GIT`.** A repo's own config can make a
    plain `git` run a command.
+9. **Start fast, and with nobody else's code.** The panel, Tab completion and
+   every `keys run` wait for Python to load: import a slow module (`subprocess`,
+   `tempfile`, `ssl`...) in the function that uses it if a common command
+   doesn't need it. `bin/keys` stays isolated from `PYTHONPATH` and `PATH`, which
+   a repo can set. `tests/test_startup.py` checks both.
 
 ## When you change something, update
 
 | Change | Also update |
 |---|---|
-| A command or flag | `cli.py` parser and epilog, `completions/keys.bash`, README "Quick reference" and its section, SKILL "Commands" if agents use it, `test_leaks.py` |
+| A command or flag | `args.py`, `COMMANDS` in `cli.py`, `completions/keys.bash`, README "Quick reference" and its section, SKILL "Commands" if agents use it, `test_leaks.py` |
 | What a user or agent sees | README; SKILL.md if agents meet it (rules, troubleshooting rows) |
 | Panel text | `i18n/en.json` and `i18n/fr.json` |
 | A provider | `model.py` (`PROVIDER_VARS`, `PROVIDER_NAMES`), `detect.py`, `check.py` if checkable, README "Providers" |

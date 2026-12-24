@@ -23,7 +23,7 @@ def copy(secret, timeout, launcher):
     if not os.environ.get("WAYLAND_DISPLAY"):
         raise KeysError("no Wayland session here (WAYLAND_DISPLAY is unset), so no clipboard")
     holder = subprocess.Popen(
-        [sys.executable, launcher, "_hold", str(timeout)],
+        [sys.executable, "-I", launcher, "_hold", str(timeout)],
         stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         start_new_session=True)
     holder.stdin.write(secret.encode())

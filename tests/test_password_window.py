@@ -28,6 +28,10 @@ ShellRoot {
     function barLocked(): string { return String(host.children[0].locked) }
     function picked(): string { var p = host.children[0]; return (p.opened && p.loaded && p.selected) ? p.selected.name : "" }
     function trouble(): string { return host.children[0].errorText }
+    function notice(): string { return host.children[0].notice }
+    function stage(): string { return host.children[0].addStage }
+    function check(): void { host.children[0].checkSelected() }
+    function status(): string { var s = host.children[0].selected; return s && s.check ? s.check.status : "" }
     function down(): void { host.children[0].move(1) }
     function press(n: int): void { host.children[n].press() }
     function monitors(): string { return host.children[0].monitor + " " + host.children.length } }
@@ -269,6 +273,41 @@ class PasswordWindowTest(integration.Sandbox):
         # A `keys` that hangs is stopped, and the panel says so.
         self.assertEqual(self.bar("trouble"), "")
 
+    def test_add_check_and_copy_from_the_panel(self):
+        self.passwordless()
+        self.desktop()
+        key = "sk-" + "or-v1-" + "7e" * 32
+
+        def clipboard(*argv, **how):
+            return subprocess.run(argv, env=self.env, stdout=subprocess.PIPE, timeout=10, **how).stdout
+        self.ipc("add")
+        self.wait(lambda: self.bar("notice") != "", "the panel, about an empty clipboard")
+        subprocess.run(["wl-copy", key], env=self.env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.ipc("add")
+        self.wait(lambda: self.bar("stage") == "confirm", "the clipboard")
+        self.type("inkling", "-k", "Return")
+        self.wait(lambda: self.bar("picked") == "openrouter", "the new key")
+        self.assertEqual((self.bar("stage"), self.bar("trouble")), ("", ""))
+        self.assertNotIn(key.encode(), clipboard("wl-paste", "-n"))
+        self.assertIn("inkling", self.keys("projects").stdout)
+
+        # Filed under another provider, it's refused before anything is sent.
+        self.keys("edit", "openrouter", "--provider", "Groq")
+        self.bar("check")
+        self.wait(lambda: self.bar("status") == "refused", "the check")
+
+        self.type("-k", "Return")
+        self.wait(lambda: self.bar("picked") == "", "the panel closing")
+        self.assertEqual(clipboard("wl-paste", "-n"), key.encode())
+        clipboard("wl-copy", "--clear")
+        with open(self.sent, encoding="utf-8") as f:
+            sent = f.read()
+        for line in sent.splitlines():
+            self.assertRegex(line, r"^(--transient\|)?-g\|.\|[^|]*openrouter[^|]*\|[^|]+\|$")
+        self.assertEqual(len(sent.splitlines()), 2, sent)  # saved, copied
+        self.assertNotIn(key[12:-4], sent)
+        self.assertNotIn(key[12:-4], self.logged())
+
     def test_a_monitor_unplugged_and_two_bars(self):
         self.two_keys()
         self.assertEqual(self.keys("_create", stdin=integration.PASSWORD).stderr, "")
@@ -368,13 +407,13 @@ class PasswordWindowTest(integration.Sandbox):
         self.state("cancelled")
 
         # By itself, after a while: the bar shows it without being told.
-        self.in_python("import os, json; from keyslib import remind; remind._save(remind.config_path(), {'lockAfter': 3})")
+        self.in_python("import os, json; from keyslib import files; files.set_setting('lockAfter', 3)")
         self.keys("_unlock", stdin=integration.PASSWORD)
         self.wait(lambda: self.bar_locked() == "false", "the bar")
         self.keys("list")
         self.wait(lambda: self.bar_locked() == "true", "the bar", 9)
         self.keys("list", code=1)
-        self.in_python("import os; from keyslib import remind; os.unlink(remind.config_path())")
+        self.in_python("import os; from keyslib import files; os.unlink(files.config_path())")
         self.keys("_unlock", stdin=integration.PASSWORD)
         self.wait(lambda: self.bar_locked() == "false", "the bar")
         self.ipc("open")

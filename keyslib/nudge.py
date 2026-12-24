@@ -14,7 +14,7 @@ import os
 import sys
 import time
 
-from .remind import notify
+from .files import LAUNCHER
 
 # The commands a program uses keys with. The rest are the user's own, or run
 # by a timer, and an error is enough.
@@ -53,7 +53,7 @@ def may_prompt():
     return sys.stdin.isatty() and sys.stderr.isatty() and not by_agent()
 
 
-def ask(command, launcher, send=notify):
+def ask(command, send=None):
     """Notify the user that `command` met a locked keyring. Whether they've
     been asked, now or in the last SECONDS."""
     if command not in COMMANDS or os.environ.get(PANEL):
@@ -69,17 +69,27 @@ def ask(command, launcher, send=notify):
     # Marked first: if that fails, a retrying script would notify every time.
     if not _touch(path):
         return False
+    if send is None:
+        from .remind import notify as send
     # Omarchy shows two lines of about 45 characters, and cuts the rest.
     if send("A program needs your API keys", "`keys %s` stopped. Click to unlock,\n"
             "or ignore this if you didn't expect it." % command, glyph=GLYPH, seconds=SECONDS,
-            command=[launcher, "unlock"]):
+            command=[LAUNCHER, "unlock"]):
         return True
     os.unlink(path)
     return False
 
 
+def just_unlocked():
+    """The user just typed the password: tell the panel, and send the reminders
+    that couldn't be while the keys were locked."""
+    from . import remind
+    unlocked()
+    remind.catch_up(LAUNCHER)
+
+
 def unlocked():
-    """The user just typed the password."""
+    """Something about the lock changed: every panel looks again."""
     asked, mark = _path("keys-asked"), _path("keys-unlocked")
     if mark is None:
         return

@@ -19,10 +19,10 @@ import sys
 
 from . import atrest, detect, dotenv, gitguard, nudge, projectfile, vault
 from .cmd_projects import add_to_keys_file
-from .model import (KeysError, case_twin, PROVIDER_NAMES, PROVIDER_VARS, default_var, display_provider, format_projects, quoted,
-                    mask, may_be, parse_projects, reserved_var)
+from .model import (KeysError, case_twin, default_var, display_provider, format_projects, mask, may_be, parse_projects,
+                    provider_for_known, quoted, reserved_var)
 from .stores import uses_vault
-from .ui import say, warn
+from .ui import count, say, warn
 
 MAX_SIZE = 256 * 1024
 
@@ -30,24 +30,12 @@ MAX_SIZE = 256 * 1024
 SECRET_VAR_RE = re.compile(r"(?:^|_)(?:API_?KEY|KEY|TOKEN|SECRET|SECRET_KEY|ACCESS_KEY|PAT|AUTH)$")
 SUFFIX_RE = re.compile(r"_(?:API_?KEY|API_TOKEN|ACCESS_TOKEN|ACCESS_KEY|SECRET_KEY|SECRET|TOKEN|KEY|PAT)$")
 
-# OPENROUTER_API_KEY -> OpenRouter: the providers keys knows, by their variable.
-_BY_VAR = {}
-for _alias, _var in PROVIDER_VARS.items():
-    _name = display_provider(_alias)
-    if _name in PROVIDER_NAMES:
-        _BY_VAR.setdefault(_var, _name)
-
-
-def provider_for_known(var):
-    """The provider whose own variable this is, or ''."""
-    return _BY_VAR.get(var, "")
-
-
 def provider_for_var(var):
     """The provider a variable names: known (TAVILY_API_KEY -> Tavily), else
     from its stem (STRIPE_SECRET_KEY -> Stripe), else ''."""
-    if var in _BY_VAR:
-        return _BY_VAR[var]
+    known = provider_for_known(var)
+    if known:
+        return known
     stem = SUFFIX_RE.sub("", var)
     if not stem or stem == var:
         return ""
@@ -86,7 +74,7 @@ def classify(items):
                 continue
             it.action = "new"
             it.provider = by_prefix or by_var
-            if by_prefix and by_var and display_provider(by_var) != by_prefix and it.var in _BY_VAR:
+            if by_prefix and by_var and display_provider(by_var) != by_prefix and provider_for_known(it.var):
                 it.note = "the key looks like %s's, though the variable says %s; filed under %s" % (
                     by_prefix, by_var, by_prefix)
             if not it.provider:
@@ -213,8 +201,7 @@ def cmd_import(store, args):
         if not atrest.warn_before_saving():
             return 1
         if not args.yes:
-            answer = confirm("Save %d key%s to %s?" % (len(new), "" if len(new) == 1 else "s",
-                                                       "your vault" if uses_vault() else "GNOME Keyring"))
+            answer = confirm("Save %s to %s?" % (count(len(new)), "your vault" if uses_vault() else "GNOME Keyring"))
             if answer is None:
                 raise KeysError("not a terminal: pass --yes to save them")
             if not answer:
@@ -272,7 +259,7 @@ def import_vault(store, args, path):
         return 0
     if not atrest.warn_before_saving():
         return 1
-    if not args.yes and not confirm("Add %d key%s?" % (len(new), "" if len(new) == 1 else "s")):
+    if not args.yes and not confirm("Add %s?" % count(len(new))):
         say("Nothing saved.")
         return 0
     for attrs, _, secret in new:
@@ -319,6 +306,3 @@ def finish_move(path, text, items):
         os.unlink(path)
         say("Removed %s: nothing else was in it." % shown)
     say("Run with them: keys run -- COMMAND (or keys env to write a .env again)")
-
-
-__all__ = ["cmd_import", "provider_for_var"]

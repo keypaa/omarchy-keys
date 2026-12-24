@@ -230,7 +230,7 @@ class VaultStoreTest(unittest.TestCase):
 
     def test_a_setting_that_makes_no_sense(self):
         for value in ("4h", True, -1, 1.5, 10 ** 9, None):
-            with mock.patch.object(vaultstore.remind, "_load", return_value={"lockAfter": value}):
+            with mock.patch.object(vaultstore.files, "setting", return_value=value):
                 self.assertEqual(vaultstore.lock_after(), session.TIMEOUT)
 
     def test_with_the_screen(self):
@@ -613,7 +613,7 @@ class MoveTest(integration.Sandbox):
         self.keys("_create", stdin=PASSWORD)
         self.python("from keyslib import cmd_vault, vault\nfrom unittest import mock\nfrom keyslib.model import KeysError\n"
                     "real = KeyringStore.has_all\n"
-                    "def gone(s, copied):\n    s._delete(s._items('main')[0])\n    return real(s, copied)\n"
+                    "def gone(s, copied):\n    s.delete(s.items('main')[0])\n    return real(s, copied)\n"
                     "KeyringStore.has_all = gone\n"
                     "try: cmd_vault.cmd_to_gnome(mock.Mock(yes=True, dry_run=False))\n"
                     "except KeysError as e: assert 'copies changed' in str(e), e\nelse: raise SystemExit('went through')")
@@ -754,7 +754,7 @@ class MoveTest(integration.Sandbox):
         self.sees("main", FAKE_2)
         self.keys("add", "main", "--force", stdin=FAKE + "\n")
         self.sees("main", FAKE)
-        self.python("assert len(KeyringStore()._items('main')) == 1")
+        self.python("assert len(KeyringStore().items('main')) == 1")
 
     def test_agents_dont_unlock_or_move(self):
         self.two_keys()

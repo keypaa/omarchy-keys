@@ -20,26 +20,18 @@ rules that keep a key from going anywhere it shouldn't:
 """
 
 import datetime as dt
-import http.client
 import json
 import os
 import re
-import socket
-import ssl
-import tempfile
 
-from . import detect
-from .model import KeysError
+from . import detect, files
+from .model import provider_id
 
 TIMEOUT = 10
 MAX_BODY = 64 * 1024
 USER_AGENT = "keys-check"
 
 OK, INVALID, ERROR, UNSUPPORTED, REFUSED = "ok", "invalid", "error", "unsupported", "refused"
-
-
-def _norm(provider):
-    return re.sub(r"[^a-z0-9]", "", (provider or "").lower())
 
 
 def _number(value):
@@ -206,12 +198,8 @@ ALIASES = {"hf": "huggingface", "google": "gemini", "googleai": "gemini", "mistr
            "togetherai": "together", "fireworksai": "fireworks"}
 
 
-# For providers whose keys have no prefix: what others' are known by.
-FOREIGN = detect.VENDOR
-
-
 def spec_for(provider):
-    key = _norm(provider)
+    key = provider_id(provider)
     return PROVIDERS.get(ALIASES.get(key, key))
 
 
@@ -223,7 +211,7 @@ def refusal(provider, secret):
     prefix = spec.get("prefix")
     if prefix and not re.match(prefix, secret):
         return "it doesn't start like a key from %s, so it wasn't sent" % provider
-    if not prefix and FOREIGN.match(secret):
+    if not prefix and detect.VENDOR.match(secret):
         return "it looks like a key from somewhere else than %s, so it wasn't sent" % provider
     detected = detect.provider_for(secret)
     if detected and spec_for(detected) is not spec:
@@ -233,6 +221,8 @@ def refusal(provider, secret):
 
 
 def _connection(host):
+    import http.client
+    import ssl
     # Python would write the session's keys to the first, trust the others.
     for var in ("SSLKEYLOGFILE", "SSL_CERT_FILE", "SSL_CERT_DIR"):
         os.environ.pop(var, None)
@@ -259,6 +249,8 @@ def check(provider, secret, connect=None):
     else:
         headers[auth] = secret
 
+    import http.client  # only here: listing keys needs none of it
+    import ssl
     conn = (connect or _connection)(spec["host"])
     try:
         conn.request("GET", spec["path"], headers=headers)
@@ -268,7 +260,7 @@ def check(provider, secret, connect=None):
         resp_headers = {k.lower(): v for k, v in response.getheaders()}
     except ssl.SSLError:
         return {"status": ERROR, "detail": "the TLS certificate of %s didn't check out" % spec["host"]}
-    except (socket.timeout, TimeoutError):
+    except TimeoutError:
         return {"status": ERROR, "detail": "%s didn't answer in %ds" % (spec["host"], TIMEOUT)}
     except (OSError, http.client.HTTPException):
         return {"status": ERROR, "detail": "couldn't reach %s" % spec["host"]}
@@ -314,34 +306,18 @@ def check(provider, secret, connect=None):
 # statuses and numbers only, never a secret.
 
 def state_path():
-    base = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
-    return os.path.join(base, "keys", "checks.json")
+    return os.path.join(files.state_home(), "keys", "checks.json")
 
 
 def load_results(path=None):
-    path = path or state_path()
-    try:
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, ValueError, RecursionError):
-        return {}
-    return data if isinstance(data, dict) else {}
-
-
-def save_results(results, path=None):
-    path = path or state_path()
-    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".checks-")  # 0600
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(results, f, ensure_ascii=False, indent=1, sort_keys=True)
-    os.replace(tmp, path)
+    return files.load(path or state_path())
 
 
 def record(name, result, path=None, today=None):
     results = load_results(path)
     results[name] = {"status": result["status"], "detail": result.get("detail", "")[:120],
                      "checked": (today or dt.date.today()).isoformat()}
-    save_results(results, path)
+    files.save(path or state_path(), results)
 
 
 def forget(name, path=None, rename=None):
@@ -350,7 +326,7 @@ def forget(name, path=None, rename=None):
         moved = results.pop(name)
         if rename:
             results[rename] = moved
-        save_results(results, path)
+        files.save(path or state_path(), results)
 
 
 def can_check(provider):
@@ -360,6 +336,3 @@ def can_check(provider):
 def describe():
     """For `keys check --list`: which providers can be checked, and where."""
     return sorted((name, spec["host"]) for name, spec in PROVIDERS.items())
-
-
-__all__ = ["check", "refusal", "record", "load_results", "forget", "can_check", "describe", "KeysError"]

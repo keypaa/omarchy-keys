@@ -2,12 +2,10 @@
 
 import os
 import re
-import shlex
 import signal
 import sys
 
-from . import mask
-from .model import KeysError, entry, quoted, reserved_var
+from .model import KeysError, entries, projects_of, quoted, reserved_var
 
 
 class Binding:
@@ -16,20 +14,25 @@ class Binding:
     def __init__(self, var, name, hint="", expiry="", expires=""):
         self.var, self.name, self.hint, self.expiry, self.expires = var, name, hint, expiry, expires
 
+    @classmethod
+    def of(cls, e, var=None):
+        """The key `e` (model.entry), in its own variable or in `var`."""
+        return cls(var or e["var"], e["name"], e["hint"], e["expiry"], e["expires"])
+
     def __repr__(self):
         return "Binding(%s <- %s)" % (self.var, self.name)
 
 
 def from_project(store, project):
     """The keys tagged with `project`, as bindings sorted by variable."""
-    entries = [entry(a) for a in store.list()]
-    tagged = [e for e in entries if project in e["projects"]]
+    every = entries(store).values()
+    tagged = [e for e in every if project in e["projects"]]
     if not tagged:
-        known = sorted({p for e in entries for p in e["projects"]}, key=str.lower)
+        known = projects_of(every)
         hint = (" Known projects: %s." % ", ".join(known)) if known else ""
         raise KeysError("no keys in project %s. Tag one with: keys edit NAME --add-project PROJECT.%s"
                         % (quoted(project), hint))
-    bindings = [Binding(e["var"], e["name"], e["hint"], e["expiry"], e["expires"]) for e in tagged]
+    bindings = [Binding.of(e) for e in tagged]
     check_conflicts(bindings)
     return sorted(bindings, key=lambda b: b.var)
 
@@ -91,6 +94,7 @@ def argv_exposures(bindings, command):
 def _segments(script):
     """The script's simple commands, as word lists. Quotes are respected, so
     a `|` or newline inside a string doesn't split; `$VAR` is left as text."""
+    import shlex
     lexer = shlex.shlex(script, posix=True, punctuation_chars="();<>|&\n`")
     lexer.whitespace = " \t\r"
     lexer.commenters = ""
@@ -155,6 +159,7 @@ def run(store, bindings, command, quiet, warn, masked=False):
     values = secrets(store, bindings)
     env.update(values)
     if masked:
+        from . import mask
         labels, short = mask.labels(bindings, values)
         if short:
             warn("%s is too short to be masked: what the command prints of it will show" % ", ".join(short))

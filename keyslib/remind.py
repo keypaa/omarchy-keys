@@ -14,11 +14,11 @@ reminder isn't sent twice. Neither holds a secret.
 import contextlib
 import datetime as dt
 import fcntl
-import json
 import os
 import shutil
 import subprocess
-import tempfile
+
+from . import files
 
 WEEK = 7
 STAGES = ("", "week", "today", "expired")
@@ -26,54 +26,22 @@ UNIT = "keys-remind"
 GLYPH = "\U000F0306"  # md-key, as the panel uses
 
 
-def _config_home():
-    return os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
-
-
-def _state_home():
-    return os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
-
-
-def config_path():
-    return os.path.join(_config_home(), "keys", "config.json")
-
-
 def reminded_path():
-    return os.path.join(_state_home(), "keys", "reminded.json")
+    return os.path.join(files.state_home(), "keys", "reminded.json")
 
 
 def unit_dir():
-    return os.path.join(_config_home(), "systemd", "user")
-
-
-def _load(path):
-    try:
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, ValueError, RecursionError):
-        return {}
-    return data if isinstance(data, dict) else {}
-
-
-def _save(path, data):
-    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".")  # 0600
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=1, sort_keys=True)
-        f.write("\n")
-    os.replace(tmp, path)
+    return os.path.join(files.config_home(), "systemd", "user")
 
 
 def setting():
     """True, False, or None when never chosen (install.sh turns it on then)."""
-    value = _load(config_path()).get("reminders")
+    value = files.setting("reminders")
     return value if isinstance(value, bool) else None
 
 
 def set_setting(on):
-    config = _load(config_path())
-    config["reminders"] = bool(on)
-    _save(config_path(), config)
+    files.set_setting("reminders", bool(on))
 
 
 def stage(expires, today):
@@ -188,7 +156,7 @@ def _run_now(entries, today, send):
     if setting() is False:
         return []
     today = today or dt.date.today()
-    todo, state = due(entries, _load(reminded_path()), today)
+    todo, state = due(entries, files.load(reminded_path()), today)
     sent = []
     for e, s, days in todo:
         title, body = message(e, s, days)
@@ -196,7 +164,7 @@ def _run_now(entries, today, send):
             sent.append((e["name"], s))
         else:  # not sent: try again next time
             state.pop(e["name"], None)
-    _save(reminded_path(), state)
+    files.save(reminded_path(), state)
     return sent
 
 

@@ -13,6 +13,17 @@ All notable changes to `keys`. The format follows
   `keys`, `KEYS_MASK=1` always. Against accidents: a key that is encoded or
   written to a file isn't hidden.
 
+### Security
+
+- With `PYTHONPATH=.` set, or a project's own `python3` first in `PATH`, a
+  repo made for it could run its code inside `keys`, which holds your keys.
+  `keys` now uses the system's Python, and ignores both.
+
+### Changed
+
+- `keys` starts faster: a third less time for `list` and `run`, half for Tab
+  completion and the panel's checks.
+
 ### Fixed
 
 - `keys run -- yes | head` printed an error instead of stopping quietly.

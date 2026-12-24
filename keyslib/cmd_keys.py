@@ -3,17 +3,13 @@
 import datetime as dt
 import getpass
 import json
-import os
 import sys
 
-from . import atrest, clipboard, detect, sysclip
-from .model import (KeysError, case_twin, no_key, quoted, validate_new_name, display_provider, entry, format_projects, mask, parse_projects, validate_date, validate_name,
-                    validate_provider, validate_var)
-from .ui import say, warn
-
-
-DEFAULT_TIMEOUT = 30
-LAUNCHER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bin", "keys")
+from . import atrest, detect
+from .files import LAUNCHER
+from .model import (KeysError, case_twin, default_var, display_provider, entry, format_projects, mask, no_key, parse_projects,
+                    quoted, validate_date, validate_name, validate_new_name, validate_provider, validate_var)
+from .ui import say, warn, yes
 
 def read_secret():
     if sys.stdin.isatty():
@@ -30,6 +26,7 @@ def read_secret():
     return secret
 
 def cmd_add(store, args):
+    from . import sysclip
     taken = {a.get("name") for a in store.list()}
     if args.name:
         if args.name not in taken:
@@ -134,14 +131,14 @@ def sorted_entries(store, project=None):
         entries = [e for e in entries if project in e["projects"]]
     return sorted(entries, key=lambda e: (e["provider"].lower(), e["name"].lower()))
 
-def public(e, checked=None):
-    """What `list --json` exposes: no internal flags. `check`: the last
-    `keys check` result (status, detail, date), when there is one."""
+def public(e, checked):
+    """What `list --json` exposes: no internal flags. `checked`: the last
+    `keys check` results (status, detail, date), by name."""
+    from .check import can_check
     out = {k: e[k] for k in ("name", "provider", "projects", "project", "var",
                              "created", "expires", "expiry", "hint")}
-    from .check import can_check
     out["checkable"] = can_check(e["provider"])
-    result = (checked or {}).get(e["name"])
+    result = checked.get(e["name"])
     if isinstance(result, dict) and result.get("status") in ("ok", "invalid", "refused"):
         out["check"] = {k: str(result.get(k, ""))[:120] for k in ("status", "detail", "checked")}
     return out
@@ -180,8 +177,7 @@ def cmd_rm(store, args):
     if not args.yes:
         if not sys.stdin.isatty():
             raise KeysError("refusing to remove without --yes when not interactive")
-        answer = input("Remove %s (%s, %s)? [y/N] " % (name, attrs.get("provider"), attrs.get("hint")))
-        if answer.strip().lower() not in ("y", "yes"):
+        if not yes("Remove %s (%s, %s)?" % (name, attrs.get("provider"), attrs.get("hint"))):
             say("Kept.")
             return
     store.remove(name)
@@ -190,6 +186,7 @@ def cmd_rm(store, args):
     say("  It still works at its provider until you delete it there. Repos whose .keys names it need another.")
 
 def cmd_copy(store, args):
+    from . import clipboard
     name = validate_name(args.name)
     timeout = max(5, min(args.timeout, 600))
     secret = store.secret(name)
@@ -261,6 +258,7 @@ def sniff():
     {"ok": true, "provider": "OpenRouter", "name": "openrouter",
      "hint": "sk-…a3f2", "var": "OPENROUTER_API_KEY"}, or {"ok": false, "reason": ...}
     """
+    from . import sysclip
     from .stores import open_store
     try:
         secret = sysclip.read()
@@ -275,7 +273,6 @@ def sniff():
         taken = {a.get("name") for a in open_store(prompt=False).list()}
     except Exception:
         taken = set()
-    from .model import default_var
     return {"ok": True, "provider": provider, "hint": mask(secret),
             "name": detect.suggest_name(provider, taken) if provider else "",
             "var": default_var(provider) if provider else ""}

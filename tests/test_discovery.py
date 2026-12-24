@@ -9,7 +9,7 @@ from unittest import mock
 
 from helpers import SECRET, FakeStore, add, cli, run
 
-from keyslib import detect, sysclip
+from keyslib import detect, model, sysclip
 from keyslib.model import KeysError
 
 HF = "hf_abcdefghijklmnopqrstuv9k2c"
@@ -43,7 +43,7 @@ class DetectTest(unittest.TestCase):
         self.assertEqual(detect.suggest_name("OpenRouter", {"openrouter", "openrouter-2"}), "openrouter-3")
         self.assertEqual(detect.suggest_name("x.ai", set()), "x-ai")
         self.assertEqual(detect.suggest_name("OpenRouter", {"OpenRouter"}), "openrouter-2")
-        cli.validate_name(detect.suggest_name("!!!", set()))
+        model.validate_name(detect.suggest_name("!!!", set()))
 
 
 class AddTest(unittest.TestCase):

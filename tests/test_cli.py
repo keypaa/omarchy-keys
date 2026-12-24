@@ -4,7 +4,7 @@ import json
 import unittest
 from unittest import mock
 
-from helpers import SECRET, FakeStore, add, cli, run
+from helpers import SECRET, FakeStore, add, model, run
 
 
 class AddListTest(unittest.TestCase):
@@ -76,7 +76,7 @@ class AddListTest(unittest.TestCase):
     def test_version(self):
         r = run(self.store, "--version")
         self.assertEqual(r.code, 0)
-        self.assertIn(cli.VERSION, r.out)
+        self.assertIn(model.VERSION, r.out)
 
 
 class EditTest(unittest.TestCase):
@@ -148,7 +148,7 @@ class RemoveCopyTest(unittest.TestCase):
         argv = popen.call_args[0][0]
         self.assertNotIn(SECRET, " ".join(argv))  # never on argv
         self.assertEqual(argv[-2:], ["_hold", "30"])
-        self.assertTrue(argv[1].endswith("bin/keys"))
+        self.assertTrue(argv[2].endswith("bin/keys"))
         holder.stdin.write.assert_called_once_with(SECRET.encode())
         self.assertNotIn(SECRET, r.out)
 

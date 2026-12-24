@@ -9,7 +9,7 @@ from unittest import mock
 
 from helpers import FakeStore, add, run
 
-from keyslib import doctor, omarchy
+from keyslib import doctor, omarchy, sysclip
 from keyslib.model import KeysError
 
 ALL_METHODS = "\n".join("  function %s(x) {}" % m for m in doctor.CLIPBOARD_METHODS)
@@ -38,7 +38,7 @@ class DoctorTest(unittest.TestCase):
             mock.patch.dict(os.environ, {"HOME": self.home, "OMARCHY_PATH": self.omarchy,
                                          "WAYLAND_DISPLAY": "wayland-1", "XDG_DATA_HOME": ""}),
             mock.patch("keyslib.sysclip.HISTORY", self.history),
-            mock.patch.object(omarchy, "load_history", side_effect=lambda path=None: self.read_history()),
+            mock.patch.object(sysclip, "load_history", side_effect=lambda path=None: self.read_history()),
             mock.patch.object(omarchy, "socket_path", return_value="/fake.sock"),
             mock.patch.object(omarchy, "call", return_value="false"),
             # The machine running the tests (CI has no wl-clipboard) doesn't decide.

@@ -4,7 +4,7 @@ import json
 import sys
 
 from . import skill
-from .cmd_projects import repo_root
+from .gitguard import repo_root
 from .model import VERSION
 from .ui import say
 

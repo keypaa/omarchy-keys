@@ -1,5 +1,8 @@
-#!/usr/bin/env python3
-"""keys: API keys in GNOME Keyring, one keystroke away. See `keys --help`."""
+#!/usr/bin/python3 -I
+"""keys: API keys in GNOME Keyring, one keystroke away. See `keys --help`.
+
+The system's own Python, isolated: with PYTHONPATH=. or a project's own python3
+in PATH, a cloned repo could run its code in here, among the keys."""
 
 import os
 import sys

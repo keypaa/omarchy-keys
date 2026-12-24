@@ -87,12 +87,26 @@ PROVIDER_NAMES = (
 )
 
 
-_CANONICAL = {re.sub(r"[^a-z0-9]", "", n.lower()): n for n in PROVIDER_NAMES}
+def provider_id(provider):
+    """'Hugging Face', 'huggingface' -> 'huggingface': how providers are looked up."""
+    return re.sub(r"[^a-z0-9]", "", (provider or "").lower())
+
+
+_CANONICAL = {provider_id(n): n for n in PROVIDER_NAMES}
 
 
 def display_provider(provider):
     """'FireCrawl' or 'openrouter' -> the provider's own spelling, when known."""
-    return _CANONICAL.get(re.sub(r"[^a-z0-9]", "", (provider or "").lower()), provider or "")
+    return _CANONICAL.get(provider_id(provider), provider or "")
+
+
+# OPENROUTER_API_KEY -> OpenRouter: the providers keys knows, by their variable.
+_BY_VAR = {var: _CANONICAL[alias] for alias, var in PROVIDER_VARS.items() if alias in _CANONICAL}
+
+
+def provider_for_known(var):
+    """The provider whose own variable this is, or ''."""
+    return _BY_VAR.get(var, "")
 
 
 def mask(secret):
@@ -236,7 +250,7 @@ def format_projects(tags):
 
 def default_var(provider):
     """The variable a provider's SDK reads; PROVIDER_API_KEY when unknown."""
-    known = PROVIDER_VARS.get(re.sub(r"[^a-z0-9]", "", (provider or "").lower()))
+    known = PROVIDER_VARS.get(provider_id(provider))
     if known:
         return known
     stem = re.sub(r"[^A-Z0-9]+", "_", (provider or "").upper()).strip("_")
@@ -271,6 +285,16 @@ def entry(attrs, today=None):
     e["var"] = e["var"] or default_var(e["provider"])
     e["expiry"] = expiry_state(e["expires"], today)
     return e
+
+
+def entries(store):
+    """name -> entry(), for every key."""
+    return {e["name"]: e for e in map(entry, store.list())}
+
+
+def projects_of(entries):
+    """Every project some key is tagged with."""
+    return sorted({p for e in entries for p in e["projects"]}, key=str.lower)
 
 
 def item_label(attrs):

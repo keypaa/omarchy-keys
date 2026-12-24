@@ -33,7 +33,7 @@ class FakeKeyring(KeyringStore):
         self.Secret, self.GLib = mock.MagicMock(), mock.MagicMock()
         self.schema = None
         self.prompt = prompt
-        self.items, self.is_locked = list(items), locked
+        self.saved, self.is_locked = list(items), locked
         self.Secret.password_lookup_sync.side_effect = error or (lambda *a: None)
         self.Secret.Service.get_sync.side_effect = error
         self.Secret.Service.get_sync.return_value.search_sync.side_effect = self.search
@@ -56,7 +56,7 @@ class FakeKeyring(KeyringStore):
         # A locked keyring says nothing about what it holds.
         return [] if self.is_locked else [
             mock.Mock(get_attributes=lambda a=a: a, get_object_path=lambda: DEFAULT + "/1", get_modified=lambda: 1)
-            for a in self.items if a["name"] == wanted.get("name", a["name"])]
+            for a in self.saved if a["name"] == wanted.get("name", a["name"])]
 
 
 ITEM = {"name": "openrouter", "provider": "OpenRouter", "hint": "sk-…a3f2"}

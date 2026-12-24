@@ -299,7 +299,7 @@ class LeakTest(unittest.TestCase):
     def test_history_cleanup_sends_the_key_over_the_socket_only(self):
         sent = []
         with mock.patch.object(omarchy, "socket_path", return_value="/fake.sock"), \
-                mock.patch.object(omarchy, "load_history", return_value=[{"type": "text", "text": CANARY}]), \
+                mock.patch.object(sysclip, "load_history", return_value=[{"type": "text", "text": CANARY}]), \
                 mock.patch("socket.socket") as sock, \
                 mock.patch.object(sysclip, "in_history", return_value=False), \
                 mock.patch.object(sysclip, "read", return_value=CANARY):

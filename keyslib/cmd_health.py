@@ -4,7 +4,8 @@ import json
 import sys
 
 from . import check as checks, remind
-from .cmd_keys import LAUNCHER, sorted_entries
+from .cmd_keys import sorted_entries
+from .files import LAUNCHER
 from .model import KeyringLocked, KeysError, may_be, quoted, validate_name
 from .ui import say, warn
 
@@ -41,7 +42,8 @@ def cmd_check(store, args, connect=None):
             secret = store.secret(e["name"])
             result = checks.check(e["provider"], secret, connect=connect)
             now = store.get(e["name"])
-            if now is None or not (may_be(now["hint"], secret) if now.get("hint") else store.secret(e["name"]) == secret):  # replaced or removed while the provider answered
+            # Replaced or removed while the provider answered?
+            if now is None or not (may_be(now["hint"], secret) if now.get("hint") else store.secret(e["name"]) == secret):
                 result = {"status": checks.ERROR, "detail": "changed meanwhile; check it again"}
             if result["status"] in (checks.OK, checks.INVALID, checks.REFUSED):
                 checks.record(e["name"], result)
@@ -121,6 +123,3 @@ def cmd_remind(store, args):
             flag = {"expired": "  EXPIRED", "soon": "  soon"}.get(e["expiry"], "")
             say("  %s  %s%s" % (e["expires"], e["name"], flag))
     return 0
-
-
-__all__ = ["cmd_check", "cmd_remind", "warn"]

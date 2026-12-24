@@ -36,11 +36,9 @@ import fcntl
 import hashlib
 import json
 import os
-import secrets
-import tempfile
 import unicodedata
 
-from . import sodium
+from . import files, sodium
 from .model import ATTRS, KeysError, no_key
 
 VERSION = 1
@@ -88,8 +86,7 @@ Damage = collections.namedtuple("Damage", "values slots unlisted")
 
 
 def default_path():
-    base = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
-    return os.path.join(base, "keys", "vault")
+    return os.path.join(files.data_home(), "keys", "vault")
 
 
 # ---- the format -------------------------------------------------------------
@@ -205,6 +202,7 @@ def _password(text):
 
 def new_code():
     """A recovery code, to show once."""
+    import secrets
     code = "".join(secrets.choice(ALPHABET) for _ in range(CODE))
     return "-".join(code[i:i + 5] for i in range(0, CODE, 5))
 
@@ -271,6 +269,7 @@ def _drop(*paths):
 
 def _place(path, data):
     """`data` in a new file beside `path`, flushed and read back. -> its path"""
+    import tempfile
     folder, name = os.path.split(path)
     fd, temporary = tempfile.mkstemp(prefix="." + name + ".", dir=folder)  # 0600
     try:
@@ -418,7 +417,7 @@ def _build(typed, values, ops, mem):
 
 
 def _add(doc, key, items, attrs, secret):
-    item_id = secrets.token_hex(8)
+    item_id = os.urandom(8).hex()
     box = _seal(key, _utf8(secret, "the key"), _about(doc["id"], "secret", item_id))
     doc["secrets"][item_id] = box
     items.append({"id": item_id, "nonce": box["nonce"], "attrs": attrs})
@@ -432,8 +431,9 @@ def exists(path):
 
 
 def create(path, password, code, values=(), ops=OPS, mem=MEM):
-    """Make a vault, holding `values`: (attrs, secret). -> its data key. `code` is a new_code() the user
-    has already seen: shown after, an error here could lose it."""
+    """Make a vault, holding `values`: (attrs, secret). -> its data key.
+    `code` is a new_code() the user has already seen: shown after, an error
+    here could lose it."""
     path = os.path.realpath(path)
     typed = {"password": _password(password), "recovery": _code(code)}
     doc, key = _build(typed, [(Vault._clean(attrs), secret) for attrs, secret in values], ops, mem)
@@ -546,7 +546,8 @@ class Vault:
 
         Also mends what can be: damaged slots; values the list doesn't name,
         kept as recovered-1, -2...; and lost values, taken from `found` (by
-        name) or let go, but only if they're named in `drop`. The old password still opens damaged_copies()."""
+        name) or let go, but only if they're named in `drop`. The old password
+        still opens damaged_copies()."""
         typed = {"password": _password(password), "recovery": _code(code)}
         with _locked(self.path):
             doc, items = self._open()
@@ -612,7 +613,6 @@ def _aside(path, real):
     return kept
 
 
-
 def give_up(path):
     """The same without its key, for a vault nobody can open any more. -> where"""
     real = os.path.realpath(path)
@@ -642,8 +642,7 @@ def set_aside(path, key, copied, still_there):
     somewhere else now. It's kept, as vault.old-1, -2... -> where
 
     Refused if anything in it changed since, or `still_there()` says the
-    copies did. A program waiting to save in it
-    then finds no vault, and says so."""
+    copies did. A program waiting to save in it then finds no vault, and says so."""
     real = os.path.realpath(path)
     with _locked(real):
         if Vault(real, key).everything() != copied:
