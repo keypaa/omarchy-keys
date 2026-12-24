@@ -2,7 +2,7 @@
 
 Most keys start life in a plain `.env`. This reads one, keeps the values that
 look like API keys, shows what it would do with masked hints only, and on a
-yes saves each into GNOME Keyring. Then it can finish the move: take those
+yes saves each. Then it can finish the move: take those
 values out of the file and name the keys in the repo's `.keys`, so
 `keys run` gives the same environment.
 

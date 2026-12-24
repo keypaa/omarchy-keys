@@ -1,232 +1,35 @@
 # Roadmap
 
-`keys` grows in small, tagged releases. Each one ships with tests, a
-CHANGELOG entry and a GitHub release.
+What `keys` promises, and what comes next. What each release changed, in detail,
+is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Principles
 
 These hold in every version:
 
-1. **Secrets live in the keyring.** A secret leaves GNOME Keyring for exactly
-   one of these destinations: the clipboard (`copy`), a child process's
-   environment (`run`), a `.env` file you asked for (`env`), written `0600`,
-   or, since v3, its own provider's fixed endpoint when you run `keys check`.
-   The keyring itself is only encrypted if it has a password, and Omarchy's
-   default one has none: `keys encrypt` makes one that has.
-2. **Never in full on screen.** `keys` itself never prints a secret (a
-   command it runs can, without `--mask`). Listings show a
-   masked hint (`sk-…a3f2`), and dry runs name variables and keys, not values.
-3. **Never on argv.** Secrets travel over pipes or through `exec`'s
-   environment, never as command-line arguments (argv is world-readable in
-   `ps`).
-4. **Safe by default, explicit to override.** Anything that could leak (a
-   `.env` git would commit, overwriting a value you set yourself) stops and
-   explains, and a flag says you mean it.
-
-## Versions
-
-### v1.0.0: copy (shipped)
-
-The CLI (`add`, `list`, `copy`, `rm`) and the bar panel with fuzzy search,
-Enter to copy, and a clipboard that clears itself after 30s.
-
-### v1.1.0: groundwork for injection (shipped)
-
-To inject a key, `keys` must know the environment variable it goes in, and
-which projects use it.
-
-- An **env var name** per key (`OPENROUTER_API_KEY`), suggested from the
-  provider when you add it (about 30 provider spellings known), overridable with
-  `--var`. Keys saved by v1.0 get the suggestion automatically.
-- **Several projects per key** (`--project inkling,detector`), since one
-  OpenRouter key often serves many projects.
-- **`keys edit`** changes metadata (provider, projects, var, expiry) or
-  renames a key without re-entering the secret: the keyring item is updated
-  in place, and the secret is never read.
-- `keys --version`; the plugin manifest's version is kept in step by a test.
-
-### v2.0.0: `keys run` and `keys env` (shipped)
-
-- **`keys run PROJECT -- CMD…`** runs a command with the project's keys in
-  its environment. `keys` replaces itself with the command (`exec`), so no
-  process stays behind holding the secrets. The variable names go to
-  stderr; `--dry-run` shows the plan without reading any secret.
-- **`keys env PROJECT`** writes the project's keys into `./.env` (or `-o
-  PATH`):
-  - merges into an existing file: lines it doesn't manage, comments and
-    order are kept, and an `export ` prefix stays;
-  - is written atomically and always `0600`;
-  - **refuses** when git would commit the file, unless you pass
-    `--add-gitignore` (or `--force`);
-  - `--remove` takes the project's variables back out.
-- Two keys in one project that want the same variable are a clear error,
-  never a silent pick. Expired keys produce a warning but are still used.
-
-### v2.1.0: project files (shipped)
-
-A repo can say which keys it needs in a committed **`.keys`** file, with
-names only and never secrets:
-
-```
-# .keys: the API keys this project needs
-OPENROUTER_API_KEY=openrouter
-HF_TOKEN=hf-main
-```
-
-- `keys run -- CMD` and `keys env` without a project use the nearest
-  `.keys` file, searching up from the current folder.
-- `keys init PROJECT` writes a `.keys` file from the keys tagged with that
-  project.
-- Lines that name missing keys are reported together, with the command that
-  adds them.
-
-### v2.2.0: polish (shipped)
-
-- **Bash completion** for commands, key names, projects and flags.
-- **`./install.sh`**: idempotent setup of the CLI, the plugin link and the
-  completion, after checking the dependencies.
-- **Panel:** search also matches env var names, and rows show every project
-  a key belongs to.
-- README rewritten around the workflows, with the security model spelled out.
-- CI: the tests run on GitHub Actions on every push.
-
-### v2.3.0: discoverable, for humans and agents (shipped)
-
-- `keys add` recognises the provider from the key and names it; `-c` saves
-  straight from the clipboard.
-- `keys vars` and `keys projects` answer "what can I use here?".
-- `keys init` guesses the project from the repo, or takes `--key`.
-
-### v2.4.0: an agent skill (shipped)
-
-`keys skill install` teaches coding agents (Claude Code, Codex, OpenCode,
-Pi, Gemini, Hermes) to use keys: discover with `keys vars`, wire with
-`keys init`, run with `keys run`, never read or print a value, and never ask
-for a key in the chat. User-wide (linked into every harness's skills folder,
-the way Omarchy links its own), or `--project` into one repo.
-
-### v2.5.0: panel (shipped)
-
-- The hero header of Omarchy's own panels, with rotating phrases.
-- A `+` that saves the key on the clipboard. The panel shows only the
-  provider and masked hint it was told, and never holds the secret.
-
-### v2.6.0: sturdy (shipped)
-
-- `keys doctor` checks everything keys relies on, Omarchy's internals
-  included, so an Omarchy update that breaks history cleanup shows up.
-- A leak test runs every command with a canary secret.
-
-### v2.7.0: audited (shipped)
-
-- A security review of the whole app; every finding fixed with a test.
-
-### v2.8.0: one-off (shipped)
-
-- `keys run --key NAME`: a key for one command, no `.keys` needed. Found by
-  watching an agent use keys for the first time.
-
-### v2.9.0: watchful (shipped)
-
-- `keys run` warns when a script would put a key in a command line.
-- `cli.py` split into command modules, ready for v3.
-
-### v3.0.0: checked (shipped)
-
-- `keys check`: each key's own provider says whether it works, and how much
-  credit is left. The first and only network access, opt-in, to fixed
-  endpoints.
-- Expiry reminders, a daily systemd user timer, with `keys remind off`.
-- Panel: Ctrl+T to test, ✓ and credit under keys, "expires in N days".
-
-### v3.1.0: at a glance (shipped)
-
-- Replacing a key (`add --force`) keeps its provider, projects and variable.
-- `keys check` records the expiry a provider reports (GitHub).
-- Panel redesigned on Omarchy's list-panel pattern: narrower, two-line rows,
-  attention first, a header that counts what needs it, a test button.
-- The panel in Omarchy's languages.
-
-### v3.2.0: marked (shipped)
-
-- The bar icon turns to an alert, in the urgent colour, while a key is refused
-  or expired; `keys remind off` turns it off with the notifications.
-
-### v3.3.0: more checks (shipped)
-
-- `keys check` covers Cohere, Fireworks, Perplexity, Tavily and ElevenLabs.
-
-### v3.4.0: one-line install (shipped)
-
-- `omarchy plugin add` installs keys from GitHub, `omarchy plugin update`
-  updates it, and the panel finishes the setup.
-
-### v3.5.0: imported (shipped)
-
-Most keys start life in a plain `.env`. `keys import [FILE]` (default
-`./.env`) moves them into the keyring:
-
-- Reads the file with the same parser as `keys env`, and keeps only values
-  that look like keys. Each gets a provider (from its prefix, else from its
-  variable: `TAVILY_API_KEY` is Tavily), a suggested name, and its variable.
-- Shows the plan with masked hints only, and asks before saving (`--yes` to
-  skip). A key already in the keyring (the same secret, compared in memory) is
-  matched to its name rather than saved twice; a name that's taken is never
-  overwritten.
-- Then offers to finish the move: take the values out of the file, and write
-  the repo's `.keys` so `keys run` gives the same environment. Never prints a
-  value, and `test_leaks.py` covers every path.
-
-### v3.6.0: scanned (shipped)
-
-`keys scan [PATH]…` finds where keys sit in plain text on disk: old `.env`
-files, shell history, config files and scripts.
-
-- Looks for each saved key's exact secret, matched in memory, and for strings
-  with a known provider's prefix that `keys` doesn't hold.
-- Reports file, line, key name and masked hint, never the text around it,
-  with the fix for each: `keys import` for a `.env`, rotating a key found in
-  shell history or a committed file.
-- Bounded: skips `.git`, `node_modules`, binaries and large files, follows no
-  symlinks out of the paths given, and reads nothing over the network.
-
-### v3.7.0: encrypted (shipped)
-
-Omarchy's default keyring has no password, so GNOME Keyring keeps it as
-readable text. `keys encrypt` moves the keys into a keyring of their own,
-“API keys”, with a password typed once per session (`keys unlock`, or the
-panel). Other apps aren't affected. The bar shows a lock until then, and an
-agent that needs a key asks through a notification.
-
-Chosen over a password on the default keyring, which makes every app wait for
-it when Omarchy logs you in by itself.
-
-### v3.8.0: asked nicely (shipped)
-
-Omarchy's own look for the keyring's password, instead of GNOME's gray window,
-for unlocking and for choosing one.
-
-### v3.9.0: a vault of our own (shipped)
-
-- **`keys encrypt --vault`**: an encrypted file for your keys only, without
-  GNOME Keyring, as a choice. With `lock`, `password`, `repair`, a recovery
-  code, and the way back. The design, its risks and steps:
-  [docs/vault-plan.md](docs/vault-plan.md).
-- **A review of the whole app**: hostile repos, lost keys, leaks, the panel,
-  and what to do when a password is forgotten.
-
-### v3.10.0: masked output (shipped)
-
-- `keys run --mask` hides the keys a command prints, for one command, for
-  coding agents (`KEYS_MASK=agent`) or always.
-- `keys` runs only the system's Python, so a repo can't put its code inside;
-  and it starts in two thirds of the time.
+1. **Secrets stay in the store**: GNOME Keyring, or keys' own encrypted vault. A
+   secret leaves it only when you ask, for one of these: the clipboard (`copy`), a
+   command's environment (`run`), a `.env` file, written `0600` (`env`), its own
+   provider's fixed endpoint (`check`), or the other store (`encrypt`).
+2. **An unencrypted store is never passed off as a safe one.** Omarchy's default
+   keyring has no password, so it's readable text on disk. `keys` says so, and
+   `keys encrypt` fixes it.
+3. **Never in full on screen.** `keys` itself never prints a key (a command it
+   runs can, without `--mask`). The vault's recovery code is shown to you once, at a
+   terminal. Listings show a masked hint (`sk-…a3f2`), and dry
+   runs name variables and keys, not values.
+4. **Never on a command line.** Every program can read those (`ps`), so secrets
+   travel over pipes or through a command's environment instead.
+5. **Safe by default, explicit to override.** Anything that could leak (a `.env`
+   git would commit) or lose a key (a value you haven't saved) stops and explains,
+   and a flag says you mean it.
 
 ## Next: the vault, reviewed
 
 Someone other than its author reads the format before it's the default for
-anyone. Until then it stays a choice, marked as new. What they need to know:
-[docs/vault-review.md](docs/vault-review.md).
+anyone. Until then it stays a choice, marked as new.
+[What's left to do](docs/vault.md#before-it-becomes-the-default), and
+[the brief for the reviewer](docs/vault-review.md).
 
 ## Later
 
@@ -239,3 +42,31 @@ anyone. Until then it stays a choice, marked as new. What they need to know:
 - More providers in `keys check` as they publish a read-only key endpoint
   that refuses a bad key: Exa (admin keys only today), NVIDIA (its model list
   answers anyone), Voyage, WandB.
+
+## Shipped
+
+| Version | What |
+|---|---|
+| v3.10.0 | `keys run --mask`; a faster start |
+| v3.9.0 | The vault: one encrypted file, without GNOME Keyring; a second review of the whole app |
+| v3.8.0 | The password asked for in Omarchy's own style |
+| v3.7.0 | `keys encrypt`: an encrypted keyring of their own |
+| v3.6.0 | `keys scan`: keys left in plain text |
+| v3.5.0 | `keys import`: keys out of a `.env` |
+| v3.4.0 | Install and update through `omarchy plugin` |
+| v3.3.0 | Five more providers in `keys check` |
+| v3.2.0 | The bar icon shows when a key is refused or expired |
+| v3.1.0 | The panel redesigned, in Omarchy's languages; replacing a key keeps its details |
+| v3.0.0 | `keys check`, and expiry reminders |
+| v2.9.0 | A warning when a script would put a key in a command line |
+| v2.8.0 | `keys run --key`: one key, for one command |
+| v2.7.0 | A security review of the whole app |
+| v2.6.0 | `keys doctor`, and a test that no command leaks a key |
+| v2.5.0 | The panel in Omarchy's style, with a + to add a key |
+| v2.4.0 | The skill for coding agents |
+| v2.3.0 | `keys add` recognises the provider; `keys vars` and `keys projects` |
+| v2.2.0 | Tab completion, `install.sh`, tests on every push |
+| v2.1.0 | Project files: `.keys` and `keys init` |
+| v2.0.0 | `keys run` and `keys env` |
+| v1.1.0 | A variable name and several projects per key; `keys edit` |
+| v1.0.0 | Copy: the CLI and the bar panel, with a clipboard that clears itself |

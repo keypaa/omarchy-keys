@@ -3,7 +3,7 @@
 #
 #   ./install.sh               check dependencies, link the CLI, plugin and completion,
 #                              and turn on expiry reminders (unless turned off before)
-#   ./install.sh --uninstall   remove those links and the reminder timer (keys stay in the keyring)
+#   ./install.sh --uninstall   remove those links, the agent skill's and the reminder timer (your keys stay)
 #
 # Everything is a symlink into this repo, so `git pull` (or `omarchy plugin
 # update keypaa.keys`) updates it all. The script is idempotent, and never
@@ -183,6 +183,6 @@ EOF
 case "${1:-}" in
   --uninstall) uninstall ;;
   "") install ;;
-  -h | --help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' ;;
+  -h | --help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "usage: ./install.sh [--uninstall]" >&2; exit 2 ;;
 esac

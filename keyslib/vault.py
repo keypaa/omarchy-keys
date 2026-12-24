@@ -42,7 +42,7 @@ from . import files, sodium
 from .model import ATTRS, KeysError, no_key
 
 VERSION = 1
-OPS, MEM = 3, 256 << 20        # about 0.7 s, once per session
+OPS, MEM = 3, 256 << 20        # about half a second, once per session
 MAX_OPS, MAX_MEM = 8, 1 << 30  # a damaged file mustn't eat the computer
 MAX_FILE = 16 << 20
 KINDS = ("password", "recovery")

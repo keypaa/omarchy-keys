@@ -26,8 +26,8 @@ so that we talk about the same code.
 | [`keyslib/cmd_vault.py`](../keyslib/cmd_vault.py) | 597 | Moving keys in and out, repair | If time allows |
 
 Out of scope: GNOME Keyring, the provider checks, the panel's looks. Why the
-vault exists is in [vault-plan.md](vault-plan.md); how it compares, with
-sources, in [vault-research.md](vault-research.md).
+vault exists, and its design in plain words, are in [vault.md](vault.md); how it
+compares, with sources, in [vault-research.md](vault-research.md).
 
 ## Who it should stop
 
@@ -37,7 +37,7 @@ sources, in [vault-research.md](vault-research.md).
 | Has several copies over time | Also learns which values were added, changed or removed between them |
 | Can change the file, without the password | Can destroy it or put back an older one, but not forge, swap or edit a key |
 | Has an old copy **and** its old password | Reads that copy, but nothing saved after the password changed ([one exception](#known-limits)) |
-| Reads what's left after logout | The unlocked key is gone |
+| Reads what's left after the user's last session ends | The unlocked key is gone ([unless the user lingers](#known-limits)) |
 
 **Not stopped, by design:** a program already running as the user while the
 vault is unlocked, root, or a hardware attack. GNOME Keyring has the same limit.
@@ -72,6 +72,9 @@ separate one from it, and it opens the example below.
   characters, and obvious ones are refused.
 - The recovery code is 26 random characters of Crockford's base32 (130 bits),
   hashed without its dashes, in capitals.
+
+The hashes for `id` and `check` come from Python's `hashlib`, random bytes from the
+kernel (`os.urandom`), and the rest from libsodium.
 
 **Sealing** is XChaCha20-Poly1305 (IETF) with a random 24-byte nonce. The
 plaintext gets a `0x80` byte, then zeros up to a multiple of 64. The associated
@@ -116,12 +119,15 @@ Its Argon2id settings are deliberately light (1 pass, 8 KiB).
 
 - **Unlocking** opens one slot, then compares the data key's hash with `id`.
 - **Saving a key** seals it under a new nonce and a new random id, and seals the
-  index again. The data key and the slots stay the same.
+  index again. The data key and the slots stay the same. Every other value is
+  opened first, to check that none is damaged.
 - **Changing the password** makes a new data key, a new recovery code and new
   slots, and seals everything again. The old password opens neither the new file
   nor its backup.
 - **Writing** takes a lock, writes a new file, flushes it, reads it back and
-  opens it, then renames it into place. The version before stays as `vault.bak`.
+  opens it, then renames it into place. The version before stays
+  as `vault.bak`, except after a password change, when that is a copy of the new
+  vault, and while values are damaged, when it's left alone.
 - **Other copies:** `vault.damaged-N` (kept by a repair) and `vault.old-N` (set
   aside) still open with the password of their time.
 
@@ -139,8 +145,10 @@ Losing either half locks the vault. The split is there for that, **not** to stop
 a program running as the user, which can read both.
 
 `keys` turns off crash dumps for itself. It doesn't wipe memory: Python can't do
-it reliably. Each command lives briefly, but the password is typed in a window
-inside Omarchy's long-running desktop shell.
+it reliably. Most commands live briefly, but
+`keys run --mask` holds the keys it hides for as long as the command runs, and
+`keys copy` holds one until the clipboard clears. The password is typed in a
+window inside Omarchy's long-running desktop shell.
 
 ## Known limits
 
@@ -155,16 +163,22 @@ matters more than we think is as useful as finding a new one.
    read by the attacker**. This is the exception in the table above.
 3. **The index's length shows †.** With the number of secrets, it hints at how
    much detail is kept (names, projects), to the next 64 bytes.
-4. **Names exist outside the vault.** `keys check` and the expiry reminders keep
-   key names and dates in clear text in `~/.local/state/keys`.
+4. **Some details exist outside the vault.** `keys check` and the expiry reminders
+   keep key names, dates and what the provider answered (the account's name, the
+   credit left) in clear text in `~/.local/state/keys`.
 5. **Locking doesn't change the data key.** Whoever took it once can read every
    version of the vault until the password is changed.
 6. **Changed slots are noticed late †.** They stop the next save, and `keys
    doctor` and `keys repair` report them, but listing and reading keys go on.
+   Unknown extra fields and entries that don't open are ignored, and nothing
+   reports them.
 7. **Traces in memory and on disk.** Python's copies of secrets aren't wiped and
    could be swapped. We expect hibernation to write both halves of the unlocked
    key to disk; we haven't tested it.
 8. **The password rules know obvious patterns**, not lists of leaked passwords.
+9. **A user set to linger never has a last session**, so their runtime folder
+   stays. Only the time without use, the screen lock if it's on, or `keys lock`
+   locks the vault then.
 
 ## Questions for you
 

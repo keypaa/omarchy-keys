@@ -45,7 +45,7 @@ class Parser(argparse.ArgumentParser):
 
 def parser():
     p = Parser(
-        prog="keys", description="API keys in GNOME Keyring, one keystroke away.",
+        prog="keys", description="Your API keys, one keystroke away.",
         epilog=EPILOG, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--version", action="version", version="keys %s" % VERSION)
     sub = p.add_subparsers(dest="cmd", required=True, metavar="COMMAND")
@@ -113,8 +113,8 @@ def parser():
     it.add_argument("-o", "--output", metavar="PATH", help="default: .keys at the repo root")
     it.add_argument("--force", action="store_true", help="rewrite an existing file instead of adding to it")
 
-    im = sub.add_parser("import", help="move the keys in a .env file into the keyring")
-    im.add_argument("file", nargs="?", help="default: ./.env")
+    im = sub.add_parser("import", help="save the keys in a .env file, or in another vault")
+    im.add_argument("file", nargs="?", help="a .env, or a vault (a backup, another computer's); default: ./.env")
     im.add_argument("--project", metavar="P,Q", help="tag the keys it saves with these projects")
     im.add_argument("-y", "--yes", action="store_true", help="save without asking")
     im.add_argument("--move", action="store_true",

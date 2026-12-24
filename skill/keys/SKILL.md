@@ -3,7 +3,7 @@ name: keys
 description: >
   Use the user's API keys and tokens (OpenRouter, OpenAI, Anthropic, Hugging
   Face, Groq, Gemini and others) by name, without printing them, through the `keys`
-  CLI backed by GNOME Keyring. Use whenever code, a test, a script, a dev
+  CLI, which keeps them in the user's keyring. Use whenever code, a test, a script, a dev
   server or an MCP server needs an API key, token or secret; when you meet an
   environment variable like *_API_KEY, *_TOKEN or HF_TOKEN, a .env file, a
   `.keys` file, or a "missing API key" / 401 error; and when the user mentions
@@ -12,16 +12,17 @@ description: >
 
 # API keys through `keys`
 
-The user keeps API keys in GNOME Keyring or an encrypted file, managed by the `keys` CLI. You work
-with **key names** and **environment variable names**, never with values:
-find out which variables exist, write code that reads them from the
-environment, and run commands through `keys run`, which sets them for that
-command only.
+The user keeps API keys in their keyring (GNOME Keyring, or an encrypted file of
+keys' own, the vault), managed by the `keys` CLI. You work with **key names** and
+**environment variable names**, never with values: find out which variables
+exist, write code that reads them from the environment, and run commands through
+`keys run`, which sets them for that command only.
 
 The keyring may not be encrypted: Omarchy's default one is a readable file in
 `~/.local/share/keyrings/`. **Never open, search, copy, edit or delete
 anything in that folder**: it would show you every key, and other apps'
-passwords. `keys doctor` says which kind the user has.
+passwords. Leave the vault's folder, `~/.local/share/keys/`, alone too. `keys
+doctor` says which kind the user has.
 
 **Where to look:**
 - a command needs a key, once or outside a repo → [Use one key once](#use-one-key-once)
@@ -42,8 +43,7 @@ passwords. `keys doctor` says which kind the user has.
    `[openrouter sk-…a3f2]`. It only catches the exact value on stdout and
    stderr, not one that is encoded, cut up or written to a file, so still avoid
    what prints keys (`curl -v`, `--log-level debug`, `set -x`). Never pass
-   `--no-mask`. If a
-   value does reach you, don't repeat it; tell the user which key to replace.
+   `--no-mask`. If a value does reach you, don't repeat it; tell the user which key to replace.
 2. **Never ask for a key in the chat**, and never hard-code one in a file. If
    a key is missing, the user saves it themselves (see "A key is missing").
 3. **Code reads keys from the environment**: `os.environ["OPENROUTER_API_KEY"]`,
@@ -119,12 +119,11 @@ keys run --dry-run -- python train.py       # which variables it would set; read
 ```
 
 `keys run` uses the nearest `.keys` (or `keys run PROJECT -- …`), sets the
-variables for that command only, and replaces itself with it, so the exit
-status is the command's own. It prints a line to stderr naming the variables,
+variables for that command only, and exits with the command's own status. It prints a line to stderr naming the variables,
 never their values.
 
 For an MCP server or any tool configured with a command line, wrap the
-command: `"command": "keys", "args": ["run", "--", "npx", "some-mcp-server"]`,
+command: `"command": "keys", "args": ["run", "--mask", "--", "npx", "some-mcp-server"]`,
 instead of putting a key in the config.
 
 ## A key is missing
@@ -184,7 +183,7 @@ don't "fix" the command, and don't treat the run as broken:
 With `--json` you get
 `{"files", "looked", "stopped", "unread", "history", "findings": [{"path", "line", "name", "provider", "hint", "kind", "tracked"}]}`.
 `name` is the saved key's name, or `null` for a key the user hasn't saved.
-`kind: "keyring"` is the keyring's own file, stored unencrypted: point the
+`kind: "keyring"` is GNOME Keyring's own file, stored unencrypted: point the
 user to `keys doctor`, and never suggest removing lines from that file.
 `unread` lists files it didn't search (too large, or not readable), such as a
 big `.env`: tell the user, don't call those clean.

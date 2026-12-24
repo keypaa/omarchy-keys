@@ -464,6 +464,31 @@ class MoveTest(integration.Sandbox):
         self.before.append(next(k for k in json.loads(self.keys("list", "--json").stdout) if k["name"] == "new"))
         self.assert_in_vault()
 
+    def test_an_old_vault_put_back_after_a_password_change(self):
+        """What README says to do when the password suddenly fails."""
+        self.two_keys()
+        self.move()
+        with open(self.vault, "rb") as f:
+            old = f.read()
+        self.talk(["password"], ("Current password", PASSWORD), *self.choose("another new thread"))
+        self.keys("lock")
+        with open(self.vault, "wb") as f:
+            f.write(old)
+        self.keys("_unlock", stdin="another new thread", code=2)  # wrong password
+        shown = self.talk(["repair"], ("Password", "another new thread"), ("Go back", "y"))
+        self.assertIn("doesn't open", shown)
+        self.keys("lock")
+        self.keys("_unlock", stdin="another new thread")
+        self.assert_in_vault()
+
+        # The backup put back too: nothing opens, and nothing is changed.
+        for name in (self.vault, self.vault + ".bak"):
+            with open(name, "wb") as f:
+                f.write(old)
+        self.assertIn("opens neither", self.talk(["repair"], ("Password", "another new thread"), code=1))
+        with open(self.vault, "rb") as f:
+            self.assertEqual(f.read(), old)
+
     def test_from_the_encrypted_keyring(self):
         self.two_keys()
         with self.password_window(PASSWORD):

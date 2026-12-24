@@ -22,7 +22,8 @@ inside `keys`. See Security.
 
 - With `PYTHONPATH=.` set, or a project's own `python3` first in `PATH`, a
   repo made for it could run its code inside `keys`, which holds your keys.
-  `keys` now uses the system's Python, and ignores both.
+  `keys` now always uses the system's Python, and ignores `PYTHONPATH`. The
+  programs it starts, like `git` and `wl-copy`, are still found through `PATH`.
 
 ### Changed
 
