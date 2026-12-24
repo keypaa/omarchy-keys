@@ -4,7 +4,7 @@ import json
 import os
 import shlex
 
-from . import atrest, detect, scan
+from . import atrest, detect, nudge, scan
 from .model import KeyringLocked, KeysError, display_provider, quoted
 from .ui import count, printable, say, warn
 
@@ -69,6 +69,10 @@ def fix_for(path, kind, tracked, hits):
 def scan_commit(store, as_json):
     """For the git hook: exits 1, which stops the commit, when it adds a key."""
     try:
+        if store is None:
+            from .stores import open_store
+            store = open_store()
+            store.on_unlock = nudge.just_unlocked
         secrets = saved_secrets(store)
     except KeysError as e:  # it mustn't stop every commit
         secrets = {}

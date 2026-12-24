@@ -220,26 +220,31 @@ def scan_text(text, secrets):
 
 
 def scan_staged(directory, secrets):
-    """The keys a commit would add, as scan()'s findings and state. One that the
-    last commit's version of the file has too isn't news."""
+    """The keys a commit would add, as scan()'s findings and state. One that
+    the files it changes already had isn't news."""
     staged = gitguard.staged(directory)
     if staged is None:
         raise KeysError("not in a git repository, or git can't say what's staged")
-    new = gitguard.blobs(directory, [b for _, b, _ in staged], MAX_STAGED)
-    findings, state = [], {"files": 0, "looked": len(staged), "stopped": False, "unread": []}
-    for path, blob, old in staged:
+    added = [(path, blob) for path, blob, _ in staged if blob]
+    new = gitguard.blobs(directory, [b for _, b in added], MAX_STAGED)
+    found, state = [], {"files": 0, "looked": len(added), "stopped": False, "unread": []}
+    for path, blob in added:
         data = new[blob]
         if data is None:
             state["unread"].append(path)
             continue
         state["files"] += 1
-        hits = _hits(data, secrets, shapes=b"\0" not in data[:8192])
-        if hits and old:
-            before = gitguard.blobs(directory, [old], MAX_STAGED)[old] or b""
-            hits = [h for h in hits if h[3].encode() not in before]
-        findings += [{"path": path, "line": data.count(b"\n", 0, at) + 1, "name": name, "provider": provider,
-                      "hint": mask(key), "kind": "staged", "tracked": False} for at, name, provider, key in hits]
-    return findings, state
+        found += [(path, data.count(b"\n", 0, at) + 1, name, provider, key)
+                  for at, name, provider, key in _hits(data, secrets, shapes=b"\0" not in data[:8192])]
+    if found:
+        # Moved from another file, or coming from the branch being merged.
+        before = [old for _, _, old in staged if old]
+        if gitguard.merging(directory):
+            before += ["MERGE_HEAD:" + path for path in {f[0] for f in found} if "\n" not in path]
+        before = [data for data in gitguard.blobs(directory, before, MAX_STAGED).values() if data]
+        found = [f for f in found if not any(f[4].encode() in data for data in before)]
+    return [{"path": path, "line": line, "name": name, "provider": provider, "hint": mask(key), "kind": "staged",
+             "tracked": False} for path, line, name, provider, key in found], state
 
 
 def kind_of(path, text):

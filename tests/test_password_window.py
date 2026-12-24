@@ -350,6 +350,18 @@ class PasswordWindowTest(integration.Sandbox):
         self.wait(lambda: not saved("groq")["ask"], "no longer asking")
         self.type("-M", "ctrl", "e", "-m", "ctrl", "-k", "Escape")
         self.assertEqual(test("picked"), "groq")  # still open: Esc only left the expiry
+        self.bar("down")  # another key, without an expiry: Enter leaves it so
+        other = self.bar("picked")
+        self.keys("edit", other, "--no-expiry")
+        self.keys("_unlock", stdin="any")  # the bar looks again
+        time.sleep(1.5)
+        self.type("-M", "ctrl", "e", "-m", "ctrl", "-k", "Return")
+        time.sleep(0.5)
+        self.assertEqual((other != "groq", saved(other)["expires"]), (True, ""))
+        self.type("-k", "Escape", "-M", "ctrl", "a", "-m", "ctrl")
+        self.ipc("open")
+        self.type("groq")
+        self.wait(lambda: self.bar("picked") == "groq", "the search")
         self.type("-M", "ctrl", "e", "-m", "ctrl", *["-k", "BackSpace"] * 10, "-k", "Return")
         self.wait(lambda: saved("groq")["expires"] == "", "no expiry")
         self.assertNotIn(key[12:-4], self.logged())

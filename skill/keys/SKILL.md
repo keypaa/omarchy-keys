@@ -63,7 +63,7 @@ doctor` says which kind the user has.
    `printf 'Authorization: Bearer %s\n' "$FIRECRAWL_API_KEY" | curl -H @- …`.
    In code, read the variable and pass it to the HTTP client directly.
 
-7. **Some keys ask the user first.** `keys run` then waits up to a minute for them
+7. **Some keys ask the user first.** `keys run` then waits up to 30 seconds for them
    to click Allow. If it says they refused or didn't answer, don't retry and don't look
    for the key elsewhere: tell them what you need it for. Never change this
    setting (`keys edit --no-ask`).

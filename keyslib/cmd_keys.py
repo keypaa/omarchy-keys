@@ -8,7 +8,7 @@ import sys
 
 from . import allow, atrest, detect, log
 from .files import LAUNCHER
-from .model import (KeysError, case_twin, default_var, display_provider, entries, entry, format_projects, mask, no_key, parse_projects,
+from .model import (KeyringLocked, KeysError, case_twin, default_var, display_provider, entries, entry, format_projects, mask, no_key, parse_projects,
                     quoted, validate_expiry, validate_name, validate_new_name, validate_provider, validate_var)
 from .nudge import PANEL, may_prompt
 from .ui import say, warn, yes
@@ -197,6 +197,8 @@ def allow_and_log(store, did, names, program):
     """Before a key is read for use: ask first if it wants that, and write it down."""
     try:
         allow.ask(entries(store), names, program)
+    except KeyringLocked:
+        raise  # nobody refused
     except KeysError:
         log.record(did, names, program, refused=True)
         raise
@@ -206,6 +208,8 @@ def cmd_copy(store, args):
     from . import clipboard
     name = validate_name(args.name)
     timeout = max(5, min(args.timeout, 600))
+    if not store.get(name):
+        raise no_key(name)
     allow_and_log(store, "copy", [name], "keys copy")
     secret = store.secret(name)
     clipboard.copy(secret, timeout, LAUNCHER)

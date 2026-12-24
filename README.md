@@ -458,7 +458,8 @@ keys:   src/config.py line 12  openrouter  sk-…a3f2
 It looks at what's staged, not at the whole folder, for your saved keys and for
 unsaved ones in a known provider's format. While your keys are locked, only for
 the formats, and it says so. A key the file already had in the last commit
-doesn't stop you: it's in the history, so replace it with its provider.
+doesn't stop you, nor one that comes with a branch you merge: it's in the
+history, so replace it with its provider.
 
 The hook is a file in `.git/hooks`, on this computer only: a new clone needs its
 own. If the repo has a `pre-commit` hook already, or keeps its hooks elsewhere
@@ -620,7 +621,7 @@ keys edit openrouter --ask       # --no-ask to stop; or the shield in the panel
 ```
 
 When a program wants that key (`keys run`, `env` or `copy`), Omarchy shows you
-who and what for, with **Allow** and **Refuse**:
+who and what for, with **Refuse** and **Allow**:
 
 ```
 Claude Code wants to use openrouter
@@ -628,8 +629,9 @@ To run: python
 Allow it for 10 minutes?
 ```
 
-It waits a minute. Without an answer, the command stops and no key was read; the
-same question isn't asked again for two minutes. Allowed, the key can be used for
+It waits 30 seconds. Without an answer, or with a click beside the buttons, the
+command stops and no key was read. The same question isn't asked again for a
+minute, or two after a no. Allowed, the key can be used for
 10 minutes, by any program, or until you lock your keys. You aren't asked for what you
 do yourself in a terminal or in the panel, nor for `keys check` and `keys scan`,
 which don't hand the key to a program.

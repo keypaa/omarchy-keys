@@ -135,6 +135,7 @@ class LeakTest(unittest.TestCase):
             k("edit", "hf-main", "--no-ask", "--expires", "90d")
         k("run", "--", "python", CANARY), k("run", "--", CANARY)
         del self.execs[-2:]  # it was typed there
+        k("copy", CANARY), k("copy", CANARY_HF)  # in the place of a name
         k("log"), k("log", "openrouter", "--json"), k("hook", "status"), k("hook", "install"), k("hook", "uninstall")
         with open("staged.txt", "w") as f:
             f.write("a = '%s'\nb = '%s'\n" % (CANARY, CANARY_HF))

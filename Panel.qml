@@ -333,6 +333,7 @@ Panel {
     if (locked) { unlock("add"); return }
     expiring = null
     addSpan = ""
+    addInput = ""
     errorText = ""
     notice = ""
     addStage = "checking"
@@ -369,11 +370,13 @@ Panel {
     today = new Date()
     expiring = entry
     clearSearch()
+    expiryInput = entry.expires  // an empty line that stays empty says nothing
     typeSpan(entry.expires)
   }
 
   function cancelExpiry() {
     expiring = null
+    expiryInput = ""
     errorText = ""
     clearSearch()
   }
@@ -387,7 +390,7 @@ Panel {
     if (!expiring || editProc.running) return
     if (newExpiry === null) { errorText = strings.t("badExpiry"); return }
     if (newExpiry.date === expiring.expires) { cancelExpiry(); return }
-    change(expiring, Model.expiryCommand(keysBin, expiring.name, newExpiry.date))
+    change(expiring, Model.expiryCommand(keysBin, expiring.name, newExpiry.date), true)
   }
 
   // Whether a program has to ask before using the key.
@@ -396,10 +399,11 @@ Panel {
       change(selected, [keysBin, "edit", selected.name, selected.ask ? "--no-ask" : "--ask"])
   }
 
-  function change(entry, argv) {
+  function change(entry, argv, expiry) {
     if (editProc.running) return
     errorText = ""
     editProc.entry = entry
+    editProc.expiry = expiry === true
     editProc.command = argv
     editProc.running = true
   }
@@ -612,6 +616,7 @@ Panel {
     id: editProc
     environment: ({ KEYS_PANEL: "1" })
     property var entry: null
+    property bool expiry: false
     onDone: function(code, out, err) {
       if (code !== 0) {
         if (Model.isLocked(err)) { root.askAgain(); return }
@@ -619,7 +624,8 @@ Panel {
         return
       }
       root.pendingSelect = entry.name
-      if (root.expiring) root.cancelExpiry()
+      // Another key's may have been opened meanwhile.
+      if (expiry && root.expiring && root.expiring.name === entry.name) root.cancelExpiry()
       root.refresh()
     }
   }

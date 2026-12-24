@@ -22,6 +22,11 @@ def path():
     return os.path.join(files.state_home(), "keys", "log.jsonl")
 
 
+def _safe(text):
+    """A key typed in the wrong place, or `VAR=value`, isn't written down."""
+    return "(not shown)" if looks_like_secret(text) or "=" in text or len(text.split()) > 1 else text[:64]
+
+
 def enabled():
     return files.setting(SETTING) is not False
 
@@ -45,9 +50,9 @@ def record(did, names, program="", refused=False):
         return
     program = os.path.basename(program)
     entry = {"at": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "did": did,
-             "keys": sorted(set(names)), "by": who()}
+             "keys": sorted({_safe(n) for n in names}), "by": who()}
     if program:
-        entry["program"] = "(not shown)" if looks_like_secret(program) else program[:64]
+        entry["program"] = _safe(program)
     if refused:
         entry["refused"] = True
     with contextlib.suppress(OSError):

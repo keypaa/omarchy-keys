@@ -10,11 +10,11 @@ from .model import KeysError
 GIT = ["git", "-c", "core.fsmonitor=false", "-c", "safe.bareRepository=explicit"]
 
 
-def _git(directory, *args):
+def _git(directory, *args, errors="replace"):
     import subprocess  # slow to load, and most commands never ask git
     try:
         return subprocess.run([*GIT, "-C", directory, *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                              text=True, errors="replace", env={**os.environ, "LC_ALL": "C", "GIT_NO_LAZY_FETCH": "1"})
+                              text=True, errors=errors, env={**os.environ, "LC_ALL": "C", "GIT_NO_LAZY_FETCH": "1"})
     except FileNotFoundError:
         return None  # no git installed: nothing can be committed by it
 
@@ -31,26 +31,33 @@ def hooks_folder(top):
     if found is None or found.returncode != 0:
         raise KeysError("git didn't say where this repo's hooks are")
     return (os.path.normpath(os.path.join(top, found.stdout.rstrip("\n"))),
-            moved.returncode == 0 and bool(moved.stdout.strip()))
+            moved.returncode == 0)  # set to nothing, git runs no hook at all
 
 
 def staged(directory):
     """What a commit would hold that the last one doesn't:
-    [(path, blob, the blob it replaces or None)], or None outside a repo."""
+    [(path, blob, the blob it replaces)], or None outside a repo. A deleted file
+    has no blob, a new one replaces none."""
     out = _git(directory, "diff", "--cached", "--raw", "-z", "--no-renames", "--no-abbrev", "--no-ext-diff",
-               "--ignore-submodules")
+               "--no-relative", "--ignore-submodules", errors="surrogateescape")
     if out is None or out.returncode != 0:
         return None
     parts, found = out.stdout.split("\0"), []
     for about, path in zip(parts[::2], parts[1::2]):
         _, mode, old, new, status = about.split(" ")
-        if status != "D" and mode != "160000":
-            found.append((path, new, None if status == "A" else old))
+        if mode != "160000" and about[1:7] != "160000":
+            found.append((path, None if status == "D" else new, None if status == "A" else old))
     return found
 
 
+def merging(directory):
+    """Whether the commit being made is a merge."""
+    found = _git(directory, "rev-parse", "-q", "--verify", "MERGE_HEAD")
+    return found is not None and found.returncode == 0
+
+
 def blobs(directory, names, limit):
-    """name -> its content, for git objects; None past `limit` bytes."""
+    """name -> its content, for git objects (or COMMIT:PATH); None past `limit` bytes."""
     import subprocess
     names, out = sorted(set(names)), {}
     if not names:
@@ -59,10 +66,10 @@ def blobs(directory, names, limit):
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                           env={**os.environ, "LC_ALL": "C", "GIT_NO_LAZY_FETCH": "1"}) as git:
         for name in names:
-            git.stdin.write(name.encode() + b"\n")
+            git.stdin.write(name.encode("utf-8", "surrogateescape") + b"\n")
             git.stdin.flush()
             about = git.stdout.readline().split()
-            if len(about) != 3:  # missing: a partial clone, say
+            if len(about) != 3 or about[1] != b"blob":  # missing: a partial clone, say
                 out[name] = None
                 continue
             left = int(about[2])

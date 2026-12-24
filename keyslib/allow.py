@@ -18,12 +18,14 @@ import re
 import time
 
 from . import files
+from .detect import looks_like_secret
 from .model import KeysError
 from .nudge import PANEL, by_agent, may_prompt
 
 MINUTES = 10
-WAIT = 60  # for an answer
-QUIET = 120  # after a no, or none, the same question isn't asked again
+WAIT = 30  # for an answer: Omarchy shows the notification no longer
+# The same question isn't asked again for this long, after a no or no answer.
+QUIET_NO, QUIET_NONE = 120, 60
 GLYPH = "\U000F0498"  # md-shield
 
 
@@ -43,6 +45,12 @@ def _alone(folder):
         os.close(fd)
 
 
+def _clock():
+    """Seconds since the computer started, sleep included: setting the time
+    changes nothing. These files don't outlast it either."""
+    return time.clock_gettime(time.CLOCK_BOOTTIME)
+
+
 def _allowed(folder, now):
     until = files.load(os.path.join(folder, "allowed"))
     return {n: t for n, t in until.items() if isinstance(t, (int, float)) and now < t <= now + MINUTES * 60}
@@ -56,12 +64,13 @@ def _asked(question, now):
     """How long ago it was asked; None when it wasn't, or too long ago to count."""
     at = question.get("asked")
     ago = now - at if isinstance(at, (int, float)) else -1
-    return ago if 0 <= ago < QUIET else None
+    return ago if 0 <= ago < (QUIET_NO if question.get("answer") == "no" else QUIET_NONE) else None
 
 
 def _plain(program):
     """A program's name, for a notification: they can hold markup."""
-    return program if re.fullmatch(r"[A-Za-z0-9._+-]{1,24}", program or "") else "a program"
+    name = os.path.basename(program)
+    return name if re.fullmatch(r"[A-Za-z0-9._+-]{1,24}", name) and not looks_like_secret(name) else "a program"
 
 
 def _notify(names, program, path, number, send):
@@ -71,8 +80,9 @@ def _notify(names, program, path, number, send):
     answer = [os.path.basename(path), number]
     return send("%s wants to use %s" % (who, shown),
                 "To run: %s\nAllow it for %d minutes?" % (_plain(program), MINUTES), glyph=GLYPH, seconds=WAIT,
-                actions=[("Allow", [LAUNCHER, "_allow", "yes", *answer]),
-                         ("Refuse", [LAUNCHER, "_allow", "no", *answer])])
+                # A click beside the buttons runs the first: never the one that allows.
+                actions=[("Refuse", [LAUNCHER, "_allow", "no", *answer]),
+                         ("Allow", [LAUNCHER, "_allow", "yes", *answer])])
 
 
 def _refused(names, why):
@@ -80,7 +90,7 @@ def _refused(names, why):
                     "don't retry: tell the user what you need it for" % (", ".join(names), why))
 
 
-def ask(every, names, program, send=None, sleep=time.sleep, now=time.time):
+def ask(every, names, program, send=None, sleep=time.sleep, now=_clock):
     """Go on only if the user agrees to the keys in `names` that ask first.
     `every`: name -> model.entry()."""
     if os.environ.get(PANEL) or may_prompt():
@@ -110,7 +120,8 @@ def ask(every, names, program, send=None, sleep=time.sleep, now=time.time):
                 os.unlink(path)
                 _refused(marked, "they can't be asked here (it takes Omarchy's notifications)")
     end = question["asked"] + WAIT
-    while now() < end:
+    while True:
+        last = now() >= end  # one more look after that, for a click just in time
         answer = files.load(path)
         if answer.get("id") != question["id"]:  # the keys were locked meanwhile
             break
@@ -118,11 +129,13 @@ def ask(every, names, program, send=None, sleep=time.sleep, now=time.time):
             return
         if answer.get("answer") == "no":
             _refused(marked, "they said no")
+        if last:
+            break
         sleep(0.2)
     _refused(marked, "they didn't answer")
 
 
-def answer(said, name, number, now=time.time):
+def answer(said, name, number, now=_clock):
     """A click on one of the notification's buttons. Whether it still counted."""
     folder = _folder()
     if folder is None or said not in ("yes", "no") or not re.fullmatch(r"[0-9a-f]{16}", name):

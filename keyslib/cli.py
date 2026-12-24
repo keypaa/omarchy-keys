@@ -146,6 +146,7 @@ def main(argv=None, store=None):
         # The doctor opens the keyring itself: it must run, and say why, when
         # the keyring is what's broken.
         if store is None and name not in ("doctor", "password", "repair", "hook", "log") and not (
+                name == "scan" and args.staged) and not (  # it does without, if it must
                 name == "encrypt" and (args.vault or args.gnome or uses_vault())):
             store = open_store()
             store.on_unlock = nudge.just_unlocked

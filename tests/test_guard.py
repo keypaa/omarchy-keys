@@ -69,7 +69,7 @@ class AskTest(Clean):
         super().setUp()
         run(self.store, "edit", "openrouter", "--ask")
         self.sent, self.clock = [], 1000.0
-        self.enterContext(mock.patch.object(allow, "WAIT", 60))
+        self.enterContext(mock.patch.object(allow, "WAIT", 30))
         self.reply = None
 
     def send(self, title, body, **options):
@@ -118,6 +118,25 @@ class AskTest(Clean):
         # A click that comes too late allows nothing.
         argv = dict(self.sent[0][2]["actions"])["Allow"]
         self.assertFalse(allow.answer(*argv[2:], now=self.now))
+
+    def test_a_click_just_in_time(self):
+        end = self.clock + 30
+
+        def sleep(seconds):
+            self.clock += seconds
+            if self.clock + 0.2 >= end and self.sent and not self.reply:
+                self.reply = "done"
+                self.clock = end - 0.01
+                self.assertTrue(allow.answer(*dict(self.sent[0][2]["actions"])["Allow"][2:], now=self.now))
+                self.clock = end + 1
+        allow.ask(model.entries(self.store), ["openrouter"], "x", send=self.send, sleep=sleep, now=self.now)
+        self.assertEqual(self.reply, "done")
+
+    def test_a_click_beside_the_buttons_refuses(self):
+        self.reply = "Allow"
+        self.ask("/usr/bin/python3")
+        self.assertEqual(self.sent[0][2]["actions"][0][0], "Refuse")  # Omarchy runs the first
+        self.assertIn("To run: python3", self.sent[0][1])
 
     def test_two_programs_share_one_question(self):
         threads_done = []
@@ -220,6 +239,27 @@ class LogTest(Clean):
         run(self.store, "run", "inkling", "--dry-run", "--", "true")
         self.assertEqual(log.read(), [])
 
+    def test_what_was_typed_in_the_wrong_place(self):
+        run(self.store, "copy", HF), run(self.store, "copy", "nosuch")
+        self.assertEqual(log.read(), [])
+        self.use("TOKEN=hunterhunterhunter", "python")
+        log.record("copy", [HF])
+        with open(log.path()) as f:
+            text = f.read()
+        self.assertNotIn("hunter", text)
+        self.assertNotIn(HF, text)
+
+    def test_locked_isnt_refused(self):
+        with mock.patch.object(self.store, "list", side_effect=KeyringLocked()):
+            run(self.store, "copy", "openrouter")
+        self.assertEqual(log.read(), [])
+
+    def test_a_folder_that_isnt_utf8(self):
+        with mock.patch("os.getcwd", return_value="/x/\udcff"):
+            log.record("run", ["openrouter"], "true")
+        run(self.store, "log", "--json").out.encode()
+        run(self.store, "log").out.encode()
+
     def test_off_on_and_clear(self):
         run(self.store, "log", "--off")
         self.use("true")
@@ -315,6 +355,34 @@ class HookTest(Clean):
         self.write("db.sqlite", b"\0\1\2" + SECRET.encode() + b"\0")
         self.assertEqual(self.staged().code, 1)
 
+    def test_moved_or_merged_isnt_news(self):
+        self.write("a.py", "key = '%s'\n" % SECRET)
+        self.git("commit", "-qm", "oops")
+        self.git("mv", "a.py", "b.py")
+        self.assertEqual(self.staged().code, 0)
+        self.git("commit", "-qm", "moved")
+        self.git("checkout", "-qb", "other")
+        self.write("c.py", "%s\n" % HF)
+        self.write("both", "1\n")
+        self.git("commit", "-qm", "theirs")
+        self.git("checkout", "-q", "-")
+        self.write("both", "2\n")
+        self.git("commit", "-qm", "ours")
+        self.git("merge", "other", code=1)
+        self.write("both", "3\n")
+        self.assertEqual(self.staged().code, 0)
+        self.write("new.py", HF[:-4] + "Qx7Z")  # in neither branch
+        self.assertEqual(self.staged().code, 1)
+
+    def test_a_subfolder_and_odd_names(self):
+        self.git("config", "diff.relative", "true")
+        self.write("b\udcff\n.py".encode("utf-8", "surrogateescape").decode("utf-8", "surrogateescape"), SECRET)
+        os.mkdir("sub")
+        os.chdir("sub")
+        r = self.staged()
+        self.assertEqual(r.code, 1)
+        r.err.encode()
+
     def test_a_deleted_file_and_an_empty_commit(self):
         self.write("a.py", SECRET)
         self.git("commit", "-qm", "oops")
@@ -381,6 +449,32 @@ class HookTest(Clean):
         with open(path, "a") as f:
             f.write("keys scan --staged || exit 1\n")
         self.assertIn("Already on", run(self.store, "hook", "install").out)
+
+    def test_what_was_added_to_ours_stays(self):
+        run(self.store, "hook", "install")
+        path = ".git/hooks/pre-commit"
+        with open(path) as f:
+            text = f.read().replace("exec ", "make lint || exit 1\nexec ")
+        with open(path, "w") as f:
+            f.write(text)
+        self.assertIn("Already on", run(self.store, "hook", "install").out)
+        run(self.store, "hook", "uninstall")
+        with open(path) as f:
+            self.assertEqual(f.read(), text)
+
+    def test_without_libsecret(self):
+        from keyslib import cli, stores
+        self.write("a.py", HF)
+        with mock.patch.object(stores, "open_store", side_effect=KeysError("no libsecret")), \
+                mock.patch.object(cli, "open_store", side_effect=KeysError("no libsecret")):
+            self.assertIn("a.py line 1", run(None, "scan", "--staged").err)
+            self.write("a.py", "clean")
+            self.assertEqual(run(None, "scan", "--staged").code, 0)
+
+    def test_hooks_turned_off(self):
+        self.git("config", "core.hooksPath", "")
+        self.assertEqual(run(self.store, "hook", "install").code, 1)
+        self.assertFalse(os.path.exists("pre-commit"))
 
     def test_hooks_kept_elsewhere(self):
         self.git("config", "core.hooksPath", ".husky")

@@ -3,6 +3,7 @@
 import datetime as dt
 import json
 import os
+import re
 import shlex
 import sys
 
@@ -14,8 +15,7 @@ MARK = "# Added by keys hook install"
 LINE = "keys scan --staged || exit 1"
 
 
-def _script():
-    launcher = shlex.quote(files.LAUNCHER)
+def _script(launcher):
     return """#!/bin/sh
 %s: a commit with a key in it stops here.
 # Take it out with: keys hook uninstall
@@ -44,7 +44,9 @@ def _hook():
 def _ours(path):
     try:
         with open(path, encoding="utf-8", errors="replace") as f:
-            return MARK in f.read(4096)
+            text = f.read(4096)
+        launcher = re.search(r"^exec (.+) scan --staged$", text, re.M)
+        return bool(launcher) and text == _script(launcher[1])  # nothing added to it since
     except OSError:
         return False
 
@@ -65,7 +67,7 @@ def cmd_hook(store, args):
         return 0 if on else 1
     if args.action == "uninstall":
         if taken or not os.path.lexists(path):
-            say("Not installed here by keys, so nothing was changed." if taken else "Not installed here.")
+            say("The pre-commit hook here isn't as keys wrote it, so nothing was changed." if taken else "Not installed here.")
             return 0
         os.unlink(path)
         say("Removed. Commits in this repo aren't searched for keys any more.")
@@ -80,7 +82,7 @@ def cmd_hook(store, args):
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o755)
     try:
         with os.fdopen(fd, "w") as f:
-            f.write(_script())
+            f.write(_script(shlex.quote(files.LAUNCHER)))
         os.replace(tmp, path)
     except BaseException:
         os.unlink(tmp)
@@ -122,7 +124,7 @@ def cmd_log(store, args):
     entries = [e for e in log.read() if not args.name or args.name in e["keys"]]
     shown = entries[-args.number:] if args.number > 0 else entries
     if args.json:
-        json.dump(shown, sys.stdout, ensure_ascii=False)
+        json.dump(shown, sys.stdout)
         sys.stdout.write("\n")
         return 0
     if not entries:
