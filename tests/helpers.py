@@ -4,6 +4,7 @@ import contextlib
 import io
 import os
 import pathlib
+import signal
 import sys
 import tempfile
 from unittest import mock
@@ -125,11 +126,18 @@ def run(store, *argv, stdin=SECRET + "\n"):
     out, err = io.StringIO(), io.StringIO()
     fake_stdin = io.StringIO(stdin)
     fake_stdin.isatty = lambda: False
+    # `keys run` resets these right before exec, which is a fake here: left so,
+    # the next broken pipe would kill the tests.
+    signals = {s: signal.getsignal(s) for s in (signal.SIGPIPE, signal.SIGXFSZ)}
     with mock.patch("sys.stdin", fake_stdin), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         try:
             code = cli.main(list(argv), store=store)
         except SystemExit as e:  # argparse errors and --help
             code = e.code
+        finally:
+            for s, handler in signals.items():
+                if signal.getsignal(s) != handler:
+                    signal.signal(s, handler)
     return Result(code, out.getvalue(), err.getvalue())
 
 
