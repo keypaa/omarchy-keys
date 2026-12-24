@@ -1,6 +1,7 @@
 """The vault (vault.py) with the methods of KeyringStore, so the commands
 don't know which they use. stores.py picks."""
 
+import contextlib
 import getpass
 import os
 import sys
@@ -27,6 +28,7 @@ def locks_in():
 
 
 class VaultStore:
+    damage_told = False
     on_unlock = None  # called when the user has just typed the password
 
     def __init__(self, prompt=None, path=None):
@@ -49,6 +51,8 @@ class VaultStore:
             key = vault.unlock(self.path, password)
         except vault.WrongPassword:
             return False
+        with contextlib.suppress(vault.Damaged):  # some of it may still be read
+            vault.Vault(self.path, key).list()  # an older copy stays shut
         session.save(self.path, key, lock_after)
         return True
 
@@ -86,11 +90,16 @@ class VaultStore:
     def _with(self, use):
         v = self._open()
         try:
-            return use(v)
+            result = use(v)
         except vault.KeyChanged:  # in another session, or a vault put in its place
             if session.load(self.path) == v.key:
                 self.lock()
-            return use(self._open())
+            v = self._open()
+            result = use(v)
+        if not v.sound and not self.damage_told:
+            self.damage_told = True
+            warn("the vault is damaged, though it still opens. To see what's wrong, and mend it: keys repair")
+        return result
 
     def _use(self, use):
         """The same for what counts as using a key: listing them doesn't, or

@@ -142,6 +142,105 @@ class VaultStoreTest(unittest.TestCase):
         self.assertTrue(self.store.open_with("new"))
         self.assertEqual(self.store.secret("main"), SECRET)
 
+    def put_back(self, data):
+        with open(self.path, "wb") as f:
+            f.write(data)
+
+    def test_an_older_vault_put_back(self):
+        with open(self.path, "rb") as f:
+            oldest = f.read()
+        self.store.store({"name": "main"}, SECRET)
+        with open(self.path, "rb") as f:
+            old = f.read()
+        self.store.replace("main", {"name": "main"}, "a new value")
+        for data in (oldest, old):
+            self.put_back(data)
+            for argv in (["list"], ["rm", "-y", "main"], ["run", "--key", "main", "--", "true"]):
+                r = run(self.store, *argv)
+                self.assertEqual((r.code, "older copy" in r.err, "keys repair" in r.err), (1, True, True), r.err)
+            with self.assertRaises(vault.Older):  # nor typing its password
+                self.store.open_with(PASSWORD)
+            with open(self.path, "rb") as f:
+                self.assertEqual(f.read(), data)
+        v = vault.Vault(self.path, self.key)
+        self.assertEqual(v.missing(), 1)
+        v.accept()
+        self.assertEqual((v.missing(), self.store.secret("main")), (0, SECRET))
+        self.store.store({"name": "more"}, SECRET)
+
+    def test_its_backup_is_newer(self):
+        with open(self.path, "rb") as f:
+            oldest = f.read()
+        self.store.store({"name": "main"}, SECRET)
+        self.store.store({"name": "more"}, SECRET)  # vault.bak has main
+        self.put_back(oldest)
+        kept = vault.restore(self.path, self.key)
+        self.assertTrue(kept.endswith(".damaged-1"))
+        self.assertEqual([k["name"] for k in self.store.list()], ["main"])
+        with self.assertRaisesRegex(model.KeysError, "isn't damaged"):
+            vault.restore(self.path, self.key)
+
+    def test_a_vault_from_before_a_password_change(self):
+        with open(self.path, "rb") as f:
+            old = f.read()
+        vault.Vault(self.path, self.key).set_password("the current password", vault.new_code(), ops=1, mem=8192)
+        with self.assertRaises(vault.WrongPassword):
+            vault.unlock(self.path, "a typo")
+        self.put_back(old)
+        with self.assertRaisesRegex(model.KeysError, "Don't try an older password"):
+            vault.unlock(self.path, "the current password")
+        with self.assertRaises(vault.Older):  # it was tried anyway
+            self.store.open_with(PASSWORD)
+        # A new vault counts on from there.
+        vault.give_up(self.path)
+        vault.create(self.path, PASSWORD, CODE, ops=1, mem=8192)
+        self.assertTrue(self.store.open_with(PASSWORD))
+        self.put_back(old)
+        with self.assertRaises(vault.Older):
+            self.store.open_with(PASSWORD)
+
+    def test_a_newer_one_from_another_computer(self):
+        with open(self.path, "rb") as f:
+            here = f.read()
+        self.store.store({"name": "main"}, SECRET)
+        with open(self.path, "rb") as f:
+            newer = f.read()
+        os.unlink(vault._note_file())
+        self.put_back(here)
+        self.store.list()
+        self.put_back(newer)
+        self.assertEqual(len(self.store.list()), 1)
+        self.put_back(here)
+        self.assertEqual(run(self.store, "list").code, 1)
+        # The note is no secret, and nonsense in it stops nothing.
+        with open(vault._note_file()) as f:
+            self.assertNotIn("main", f.read())
+        for nonsense in ("", "[]", '{"%s": 3}' % self.path, '{"%s": {"saves": "x"}}' % self.path):
+            with open(vault._note_file(), "w") as f:
+                f.write(nonsense)
+            self.assertEqual(run(self.store, "list").code, 0)
+        with mock.patch.object(vault.files, "save", side_effect=PermissionError):
+            self.store.store({"name": "x"}, SECRET)
+
+    def test_read_while_another_saves(self):
+        """A save between the note and the vault never makes a good one look old."""
+        code = ("import sys; sys.path.insert(0, %r)\nfrom keyslib import vault\nv = vault.Vault(%r, %r)\n"
+                "for i in range(40): v.put({'name': 'k'}, str(i))" % (str(integration.ROOT), self.path, self.key))
+        saving = subprocess.Popen([sys.executable, "-c", code])
+        while saving.poll() is None:
+            self.store.list()
+        self.assertEqual((saving.returncode, self.store.secret("k")), (0, "39"))
+
+    def test_damage_is_told_while_the_rest_works(self):
+        self.store.store({"name": "main"}, SECRET)
+        self.store.store({"name": "more"}, SECRET)
+        with open(self.path) as f:
+            doc = json.load(f)
+        doc["secrets"].popitem()
+        self.put_back(json.dumps(doc).encode())
+        r = run(self.store, "list", "--json")
+        self.assertEqual((r.code, len(json.loads(r.out)), r.err.count("vault is damaged")), (0, 2, 1), r.err)
+
     def test_a_missing_vault_isnt_an_empty_one(self):
         self.ok("add", "main", "--provider", "OpenRouter", stdin=SECRET + "\n")
         os.unlink(self.path)
@@ -474,7 +573,7 @@ class MoveTest(integration.Sandbox):
         self.keys("lock")
         with open(self.vault, "wb") as f:
             f.write(old)
-        self.keys("_unlock", stdin="another new thread", code=2)  # wrong password
+        self.keys("_unlock", stdin="another new thread", code=1)  # and it says why
         shown = self.talk(["repair"], ("Password", "another new thread"), ("Go back", "y"))
         self.assertIn("doesn't open", shown)
         self.keys("lock")
@@ -488,6 +587,25 @@ class MoveTest(integration.Sandbox):
         self.assertIn("opens neither", self.talk(["repair"], ("Password", "another new thread"), code=1))
         with open(self.vault, "rb") as f:
             self.assertEqual(f.read(), old)
+
+    def test_repair_an_older_copy(self):
+        self.two_keys()
+        self.move()
+        with open(self.vault, "rb") as f:
+            old = f.read()
+        for name in ("one", "two"):
+            self.keys("add", name, "--provider", "OpenRouter", stdin=FAKE + name + "\n")
+        with open(self.vault, "wb") as f:
+            f.write(old)
+        self.assertIn("older copy", self.keys("list", code=1).stderr)
+        self.assertIn("older copy", self.keys("doctor", code=1).stdout)
+        shown = self.talk(["repair"], ("Password", PASSWORD), ("Go back", "n"), ("Use this older", "n"), code=1)
+        self.assertIn("without the last 2 changes", shown)
+        self.assertIn("still has: one", shown)
+        self.keys("list", code=1)
+        self.talk(["repair"], ("Password", PASSWORD), ("Go back", "n"), ("Use this older", "y"))
+        self.assert_in_vault()
+        self.assertIn("Nothing is wrong", self.talk(["repair"], ("Password", PASSWORD)))
 
     def test_from_the_encrypted_keyring(self):
         self.two_keys()

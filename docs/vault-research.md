@@ -54,15 +54,15 @@ against this.
 |---|---|---|
 | Slow, memory-hard password hashing | OWASP, RFC 9106 | Yes |
 | Encrypt details, not only values | BSI 2025; LastPass 2022 left web addresses readable | Yes |
-| Notice any change to the file | Gasti & Rasmussen | Yes for names, details and values; a changed header at the next save; not an older copy of the whole file (below) |
+| Notice any change to the file | Gasti & Rasmussen | Yes for names, details and values; a changed header at the next save, and after v3.10.0 at the next command; not an older copy of the whole file (below) |
 | New encryption when the password changes | BSI, NIST 800-132 | Yes |
 | Recovery code of 64 random bits or more | NIST 800-63B-4 | Yes, 130 |
 | Nothing left in memory when locked | ISE 2019 | Mostly: no service stays, but the password window isn't tested |
 | A strong password: 15 characters or more, known ones refused, strength shown | NIST 800-63B-4, ANSSI, BSI | Yes, but it knows the obvious kinds, not every leaked password |
 | Locks by itself after a while | BSI | Yes, 4 hours without use |
-| No crash dumps with secrets in them | KeePass CVE-2023-32784 | Yes for `keys`; the password window lives in Omarchy's shell, which can be dumped |
+| No crash dumps with secrets in them | KeePass CVE-2023-32784 | Yes for `keys`; after v3.10.0 for its password window too |
 | Reviewed by someone independent | Our own plan | **No** |
-| Warn when an older copy of the file is put back | KeePassXC review | No, and documented |
+| Warn when an older copy of the file is put back | KeePassXC review | After v3.10.0, unless the note it relies on was changed too ([how](vault-review.md#known-limits)) |
 
 ## What it led to
 

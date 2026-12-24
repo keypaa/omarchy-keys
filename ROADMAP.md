@@ -31,12 +31,17 @@ anyone. Until then it stays a choice, marked as new.
 [What's left to do](docs/vault.md#before-it-becomes-the-default), and
 [the brief for the reviewer](docs/vault-review.md).
 
+## Next: v3.12
+
+- Done: an older copy of the vault is noticed, damage is told at once, and
+  UTF-16 files are searched.
+- `keys backup`: an encrypted copy of the vault somewhere else, checked to open,
+  and a reminder when it gets old.
+
 ## Later
 
-- Notice that an older copy of the vault was put back, and export to KeePass's
-  format.
-- `keys rotate NAME`: replace a key at its provider, then everywhere it's used.
-
+- `keys rotate NAME`: replace a key at its provider, then everywhere it's used;
+  with a reminder for old keys, and for keys you no longer use.
 - Switch to a `forget(text)` IPC method on Omarchy's clipboard manager once
   it exists, so keys stops depending on setFilter / removeDisplayIndex.
   Proposed upstream on 2026-12-12:

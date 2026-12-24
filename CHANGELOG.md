@@ -6,6 +6,24 @@ All notable changes to `keys`. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- **An older copy of the vault, put back in its place, is noticed**: `keys`
+  stops using it and says so, instead of quietly giving a replaced key its old
+  value. If your password changed since, it also tells you not to try the older
+  one. `keys repair` goes back to the newer one, or keeps the copy if you put it
+  there.
+
+### Fixed
+
+- A damaged vault said nothing while you listed or used its other keys: you
+  learned of it at the next save, or from `keys doctor`. Now every command says
+  so, and the panel too.
+- `keys scan` and the commit hook skipped text in UTF-16 or UTF-32, which some
+  Windows programs write.
+
+## [3.11.0] - not released yet
+
 ### Added
 
 - **Say how long a key is valid, in the panel**: while adding it (↑ ↓), or later

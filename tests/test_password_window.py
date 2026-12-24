@@ -402,7 +402,7 @@ class PasswordWindowTest(integration.Sandbox):
 
         self.type("-k", "Return")
         self.wait(lambda: self.bar("picked") == "", "the panel closing")
-        self.assertEqual(clipboard("wl-paste", "-n"), key.encode())
+        self.wait(lambda: clipboard("wl-paste", "-n") == key.encode(), "the clipboard")
         clipboard("wl-copy", "--clear")
         with open(self.sent, encoding="utf-8") as f:
             sent = f.read()
@@ -507,6 +507,21 @@ class PasswordWindowTest(integration.Sandbox):
         self.state("failed")
         out = self.finish(unlock, 1)
         self.assertIn("keys repair", out)
+
+    def test_the_panel_says_the_vault_is_damaged(self):
+        self.in_python("session.save(p, vault.create(p, 'the right one', %r, [({'name': 'main', 'provider': 'Groq'}, 'x' * 20)], 1, 8192))" % ("0" * 26))
+        self.addCleanup(self.in_python, "session.forget(p)")
+        path = os.path.join(self.home, ".local/share/keys/vault")
+        with open(path) as f:
+            doc = json.load(f)
+        doc["secrets"] = {}
+        with open(path, "w") as f:
+            json.dump(doc, f)
+        self.desktop()
+        self.ipc("open")
+        self.wait(lambda: "keys repair" in self.bar("trouble"), "the panel saying so")
+        self.assertEqual(self.bar("picked"), "main")  # and still listing it
+        self.shot("damaged")
 
     def test_the_vault(self):
         """keys password in the window, the lock, and locking with the screen."""

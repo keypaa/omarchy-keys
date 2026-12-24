@@ -72,6 +72,13 @@ other program running as you**: the same limit as GNOME Keyring's.
   new vault, so the old password doesn't open it.
 - If some values are damaged, the others stay readable, and nothing else can be
   saved until the damaged ones are restored, replaced or removed.
+- The index holds a hash of the sealed values, so damage is told at the next
+  command, without opening any of them.
+- The index also counts the saves, and a note in `~/.local/state/keys` remembers
+  the count of the vault last used. One with a lower count is refused until you
+  say in `keys repair` which to use. The note isn't protected: it catches a
+  backup, a sync or someone who only reached the vault, not someone who can
+  change all your files.
 - Restoring the backup keeps the damaged file. It still opens with the password
   of its time, and `keys password` says so.
 - One writer at a time, with a file lock.
@@ -99,8 +106,7 @@ other program running as you**: the same limit as GNOME Keyring's.
 1. Someone independent reviews the format and the code
    ([the brief](vault-review.md)). If that goes badly, or never happens, the way
    out is KeePass's format.
-2. It can export to KeePass's format, so nobody is locked in.
-3. It has held real keys for some months.
+2. It has held real keys for some months.
 
 GNOME Keyring stays supported even then, for whoever prefers it or has no
 libsodium.

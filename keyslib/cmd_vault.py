@@ -407,7 +407,7 @@ def _start_over(which):
 def _is_open(path):
     key = session.load(path)
     try:
-        return key is not None and vault.Vault(path, key).list() is not None
+        return key is not None and vault.Vault(path, key, any_age=True).list() is not None
     except KeysError:  # a key left from before, or a damaged file, opens nothing
         return False
 
@@ -491,6 +491,7 @@ def cmd_password(store, args):
         if v is None:
             say("Cancelled; nothing changed.")
             return 1
+    v.list()  # says what's wrong with it before a new code is shown
     return _new_password(path, v)
 
 
@@ -510,7 +511,7 @@ def _state(path, key):
     if key is None:
         return "it doesn't open", [], False
     try:
-        bad, slots, unlisted = vault.Vault(path, key).damage()
+        bad, slots, unlisted = vault.Vault(path, key, any_age=True).damage()
     except KeysError as e:
         return str(e), [], False
     wrong = (["lost: " + ", ".join(bad)] if bad else []) + ([] if slots else ["its password part was changed"]) + \
@@ -527,7 +528,7 @@ def cmd_repair(store, args):
     key, old = _opens(path, typed) or session.load(path), _opens(backup, typed)
     try:
         if key is not None:
-            vault.Vault(path, key).list()
+            vault.Vault(path, key, any_age=True).list()
     except vault.KeyChanged:
         key = None  # left from before the password changed
     except KeysError:
@@ -535,21 +536,37 @@ def cmd_repair(store, args):
     if key is None and old is None:
         raise KeysError("that opens neither the vault nor its backup; nothing was changed")
     wrong, lost, mendable = _state(path, key)
-    if not wrong:
+    older = mendable and vault.Vault(path, key).missing()
+    if not wrong and not older:
         say("Nothing is wrong with the vault.")
         return 0
-    say("The vault: %s." % wrong)
-    if old is not None and not _state(backup, old)[0]:
+    if wrong:
+        say("The vault: %s." % wrong)
+    if older:
+        say("The vault is an older copy, without the last %s made here." % count(older, "change"))
+    if old is not None and not _state(backup, old)[0] and (wrong or vault.Vault(backup, old).saves() > vault.Vault(
+            path, key, any_age=True).saves()):
         n = len(vault.Vault(backup, old).list())
         when = dt.datetime.fromtimestamp(os.stat(backup).st_mtime).strftime("%Y-%m-%d %H:%M")
         say("Its last version, from %s, is fine: %s.%s" % (when, count(n), _differences(path, key, backup, old)))
         if key is None:
             say("What you typed opens that version, not the vault itself: the vault may just have another password. "
                 "If you know it, answer no, and run this again with it.")
-        if yes("Go back to it? The %s one is kept beside it." % ("other" if key is None else "damaged")):
+        if yes("Go back to it? The %s one is kept beside it." % ("damaged" if wrong and key is not None else "other")):
             kept = vault.restore(path, old, force=key is None)
             _keep_open(path, vault.Vault(path, old))
-            say("Done.%s" % (" The damaged one: %s" % tilde(kept) if kept else ""))
+            say("Done.%s" % (" The other one: %s" % tilde(kept) if kept else ""))
+            return 0
+    if older:
+        say("If you put that copy there yourself, from a backup or another computer, you can keep it. If you didn't, "
+            "whoever did may know its password, and could read what you save in it.")
+        if not yes("Use this older copy from now on?"):
+            say("Nothing changed.")
+            return 1
+        vault.Vault(path, key).accept()
+        if not wrong:
+            _keep_open(path, vault.Vault(path, key))
+            say("Done.")
             return 0
     if not mendable:
         raise KeysError("nothing else can be done with it here; nothing was changed")
@@ -580,7 +597,7 @@ def _from_backup(backup, key, names):
 def _differences(path, key, backup, old):
     """What going back would undo, in words."""
     try:
-        now, before = vault.Vault(path, key), vault.Vault(backup, old)
+        now, before = vault.Vault(path, key, any_age=True), vault.Vault(backup, old)
         have = {a["name"]: a for a in now.list()}
         had = {a["name"]: a for a in before.list()}
     except (KeysError, TypeError, ValueError):

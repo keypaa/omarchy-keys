@@ -151,7 +151,7 @@ class VaultTest(unittest.TestCase):
         with open(self.path + ".bak", "rb") as f:
             backup = f.read()
         doc = by_hand(self.path)
-        ids = {i["attrs"]["name"]: i["id"] for i in vault._index(doc, self.key)}
+        ids = {i["attrs"]["name"]: i["id"] for i in vault._index(doc, self.key)["keys"]}
         doc["secrets"].pop(ids["main"])
         doc["secrets"][ids["judge"]]["sealed"] = doc["secrets"][ids["third"]]["sealed"]
         write(self.path, doc)
@@ -185,7 +185,7 @@ class VaultTest(unittest.TestCase):
     def test_everything_damaged_at_once_can_be_mended(self):
         self.fill()
         doc = by_hand(self.path)
-        ids = {i["attrs"]["name"]: i["id"] for i in vault._index(doc, self.key)}
+        ids = {i["attrs"]["name"]: i["id"] for i in vault._index(doc, self.key)["keys"]}
         doc["secrets"].pop(ids["judge"])
         write(self.path, dict(doc, slots={}))
         os.unlink(self.path + ".bak")
@@ -297,6 +297,40 @@ class VaultTest(unittest.TestCase):
         self.assertEqual(sealed[-16:].hex(), "c0875924c1c7987947deafd8780acf49")
 
     # -- a file someone, or a disk, changed
+
+    def test_damage_shows_without_opening_a_value(self):
+        self.fill()
+        self.vault.list()
+        self.assertTrue(self.vault.sound)
+        good = by_hand(self.path)
+        item_id = sorted(good["secrets"])[0]
+
+        def changed(how):
+            doc = json.loads(json.dumps(good))
+            how(doc)
+            write(self.path, doc)
+            with mock.patch.object(vault, "_secret", side_effect=AssertionError):
+                self.vault.list()
+            return not self.vault.sound
+
+        def flip(doc):
+            sealed = bytearray(base64.b64decode(doc["secrets"][item_id]["sealed"]))
+            sealed[3] ^= 1
+            doc["secrets"][item_id]["sealed"] = base64.b64encode(sealed).decode()
+        self.assertTrue(changed(flip))
+        name = self.vault.damage().values[0]
+        self.assertTrue(changed(lambda doc: doc["secrets"].pop(item_id)))
+        self.assertTrue(changed(lambda doc: doc["secrets"][item_id].update(sealed="?")))
+        self.assertTrue(changed(lambda doc: doc["slots"]["recovery"].update(ops=2)))
+        self.assertFalse(changed(lambda doc: None))
+        # Replacing one lost value doesn't hide the other.
+        write(self.path, dict(good, secrets={}))
+        self.vault.put({"name": name}, SECRET)
+        self.vault.list()
+        self.assertFalse(self.vault.sound)
+        self.vault.put({"name": ({"main", "judge"} - {name}).pop()}, OTHER)
+        self.vault.list()
+        self.assertTrue(self.vault.sound)
 
     def test_every_changed_byte_is_noticed_or_harmless(self):
         self.vault.put(MAIN, SECRET)
@@ -549,6 +583,10 @@ class VaultTest(unittest.TestCase):
         opened = vault.Vault(path, key)
         self.assertEqual(opened.list(), [MAIN])
         self.assertEqual(opened.secret("main"), SECRET)
+        self.assertTrue(opened.sound)
+        self.assertEqual(opened.saves(), 0)
+        opened.put({"name": "more"}, OTHER)
+        self.assertEqual((opened.saves(), opened.sound), (1, True))
 
 
 if __name__ == "__main__":

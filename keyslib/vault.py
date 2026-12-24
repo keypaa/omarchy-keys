@@ -7,8 +7,8 @@ The file is JSON, its binary fields in base64:
     slots       the data key, sealed once per way to unlock: "password" and
                 "recovery", each with its own Argon2id salt and settings
     check       a hash of the three above, to tell damage from a wrong password
-    index       sealed: that hash again, each key's name and details, and its
-                secret's nonce
+    index       sealed: that hash again, how many times the vault was saved, a
+                hash of the values, and each key's name, details and nonce
     secrets     each value sealed by itself, under a random id
 
 A random data key seals the index and the secrets. Readable without it: that
@@ -16,7 +16,8 @@ this is a vault, the Argon2id settings, how many keys there are, and the
 length of each value and of the index up to the next 64 bytes; and, from two
 copies, which values changed. The index names each secret's nonce, so a value can't be exchanged
 for another key's, or for an older one of its own. An older copy of the whole
-file can still take its place: nothing in a file can tell.
+file can still take its place, and nothing in a file can tell: so a note
+elsewhere says how many saves the one last used here had had (`_check_age`).
 
 Changing the password makes a new data key AND a new recovery code, and seals
 everything again: whoever has an old copy and its password can read that copy,
@@ -80,6 +81,12 @@ class Damaged(VaultError):
                          "version: keys repair" % what)
 
 
+class Older(VaultError):
+    def __init__(self):
+        super().__init__("the vault is an older copy than the one last used here, so it isn't used. "
+                         "To go back to the newer one, or to keep this one: keys repair")
+
+
 # Names whose value is lost, whether the slots are as they were saved, and how
 # many readable values the index doesn't name.
 Damage = collections.namedtuple("Damage", "values slots unlisted")
@@ -87,6 +94,44 @@ Damage = collections.namedtuple("Damage", "values slots unlisted")
 
 def default_path():
     return os.path.join(files.data_home(), "keys", "vault")
+
+
+# ---- which one was used last ------------------------------------------------
+#
+# {the vault's path: {"id", "saves"}}, in the clear and away from the vault. Whoever
+# can write all the user's files can change it too; it tells a copy put back by a
+# backup, a sync, or someone who only reached the vault.
+
+def _note_file():
+    return os.path.join(files.state_home(), "keys", "vault-seen.json")
+
+
+def _ours(path):
+    """The vault in use: not a backup, one set aside, or another computer's."""
+    return path == os.path.realpath(default_path())
+
+
+def _last_used(path):
+    """-> (id, saves) of the one last used at `path`, or (None, 0)."""
+    note = files.load(_note_file()).get(path) if _ours(path) else None
+    if not isinstance(note, dict) or type(note.get("saves")) is not int:
+        return None, 0
+    return note.get("id"), note["saves"]
+
+
+def _note(path, vault_id, saves):
+    if _ours(path) and _last_used(path) != (vault_id, saves):
+        with contextlib.suppress(OSError, ValueError):  # it's only a precaution
+            files.save(_note_file(), dict(files.load(_note_file()), **{path: {"id": vault_id, "saves": saves}}))
+
+
+def _check_age(path, doc, index, last):
+    """`last`: from _last_used, asked before the vault was read. The other way
+    round, a save in between would make the one just read look old."""
+    if _saves(index) < last[1]:
+        raise Older()
+    if (doc["id"], _saves(index)) != last:
+        _note(path, doc["id"], _saves(index))
 
 
 # ---- the format -------------------------------------------------------------
@@ -335,7 +380,8 @@ def _write(path, doc, key, bad=(), fresh=False, new=None):
 
 
 def _index(doc, key, strict=False):
-    """The keys' details. `strict` also refuses slots changed from outside."""
+    """The opened index: "keys", their details; "slots", "saves", "values". `strict`
+    also refuses slots changed from outside."""
     if doc["id"] != _id(key):
         if doc.get("check") != _digest(doc):
             raise Damaged("its first part was changed")
@@ -346,7 +392,34 @@ def _index(doc, key, strict=False):
     index = json.loads(plain.decode("utf-8"))
     if strict and not index["slots"] == _digest(doc) == doc.get("check"):
         raise Damaged("its password part was changed")
-    return index["keys"]
+    return index
+
+
+def _saves(index):
+    """0: from a version of keys that didn't count them."""
+    saves = index.get("saves")
+    return saves if type(saves) is int else 0
+
+
+def _values(doc, items):
+    """A hash of the sealed values the list names, or "" if one can't be there."""
+    h = hashlib.sha256()
+    try:
+        for item in sorted(items, key=lambda i: i["id"]):
+            box = doc["secrets"].get(item["id"])
+            if not isinstance(box, dict) or box.get("nonce") != item["nonce"]:
+                return ""
+            sealed = _raw(box.get("sealed"))
+            h.update(("%s %s %d\n" % (item["id"], item["nonce"], len(sealed))).encode("ascii") + sealed)
+    except Damaged:
+        return ""
+    return _b64(h.digest())
+
+
+def _sound(doc, index):
+    """Whether it's as it was saved, without opening any value."""
+    values = _values(doc, index["keys"])
+    return index["slots"] == _digest(doc) == doc.get("check") and values != "" and index.get("values", values) == values
 
 
 def _secret(doc, key, item):
@@ -390,7 +463,7 @@ def _refuse_unlisted(doc, key, items):
 
 
 def _verify(doc, key, allowed=()):
-    items = _index(doc, key, strict=True)
+    items = _index(doc, key, strict=True)["keys"]
     names = [i["attrs"].get("name") for i in items]
     if not all(names) or len(set(names)) != len(names):
         raise VaultError("two keys can't share a name, or have none; nothing was changed")
@@ -400,19 +473,21 @@ def _verify(doc, key, allowed=()):
     _refuse_unlisted(doc, key, items)
 
 
-def _seal_index(doc, key, items):
+def _seal_index(doc, key, items, saves):
     doc["check"] = _digest(doc)
-    plain = json.dumps({"slots": doc["check"], "keys": items}).encode("ascii")
+    # A value still damaged stays noticed: no hash says that's how it should be.
+    values = "" if _bad(doc, key, items) else _values(doc, items)
+    plain = json.dumps({"slots": doc["check"], "saves": saves, "values": values, "keys": items}).encode("ascii")
     doc["index"] = _seal(key, plain, _about(doc["id"], "index"))
 
 
-def _build(typed, values, ops, mem):
+def _build(typed, values, ops, mem, saves):
     """A vault of (attrs, secret) under a new data key. -> doc, key"""
     key = os.urandom(sodium.KEY)
     doc, items = {"keys-vault": VERSION, "id": _id(key), "slots": _make_slots(typed, key, ops, mem), "secrets": {}}, []
     for attrs, secret in values:
         _add(doc, key, items, attrs, secret)
-    _seal_index(doc, key, items)
+    _seal_index(doc, key, items, saves)
     return doc, key
 
 
@@ -436,15 +511,26 @@ def create(path, password, code, values=(), ops=OPS, mem=MEM):
     here could lose it."""
     path = os.path.realpath(path)
     typed = {"password": _password(password), "recovery": _code(code)}
-    doc, key = _build(typed, [(Vault._clean(attrs), secret) for attrs, secret in values], ops, mem)
+    saves = _last_used(path)[1] + 1  # an earlier vault put back is older too
+    doc, key = _build(typed, [(Vault._clean(attrs), secret) for attrs, secret in values], ops, mem, saves)
     with _locked(path):
         _write(path, doc, key, fresh=True, new=typed)
+        _note(path, doc["id"], saves)
     return key
 
 
 def unlock(path, password):
     """The data key, or WrongPassword."""
-    return _open_slot(_parse(_read(path)), "password", _password(password))
+    doc = _parse(_read(path))
+    try:
+        return _open_slot(doc, "password", _password(password))
+    except WrongPassword:
+        if _last_used(os.path.realpath(path))[0] in (None, doc["id"]):
+            raise
+        # Trying an older password would work, and that's the danger: whoever
+        # put an old vault back may know it, and could read what's saved next.
+        raise VaultError("wrong password, and this vault isn't the one last used here: an older copy may have been "
+                         "put in its place. Don't try an older password. Run keys repair with your current one") from None
 
 
 def unlock_with_code(path, code):
@@ -455,19 +541,40 @@ class Vault:
     """An unlocked vault. Every call reads the file again, and every change is
     one save: other processes' changes are never lost or half seen."""
 
-    def __init__(self, path, key):
-        self.path, self.key = os.path.realpath(path), key
+    def __init__(self, path, key, any_age=False):
+        """`any_age`: even one older than the vault last used here."""
+        self.path, self.key, self.any_age = os.path.realpath(path), key, any_age
+        self.sound = True  # as of the last look: False when it's damaged
 
     def _open(self, strict=False):
+        last = _last_used(self.path)
         doc = _parse(_read(self.path))
-        return doc, _index(doc, self.key, strict)
+        index = _index(doc, self.key, strict)
+        if not self.any_age:
+            _check_age(self.path, doc, index, last)
+        self.sound = _sound(doc, index)
+        return doc, index
+
+    def saves(self):
+        return _saves(self._open()[1])
+
+    def missing(self):
+        """How many saves the vault last used here had, that this one doesn't."""
+        return max(0, _last_used(self.path)[1] - Vault(self.path, self.key, any_age=True).saves())
+
+    def accept(self):
+        """Use this one from now on, however old."""
+        with _locked(self.path):
+            doc = _parse(_read(self.path))
+            _note(self.path, doc["id"], _saves(_index(doc, self.key)))
 
     @contextlib.contextmanager
     def _change(self, name):
         """Change the key called `name`. While other values are damaged only
         those can be: replaced, removed, or restored from vault.bak."""
         with _locked(self.path):
-            doc, items = self._open(strict=True)
+            doc, index = self._open(strict=True)
+            items = index["keys"]
             bad = _bad(doc, self.key, items)
             if bad and name not in bad:
                 raise Damaged("lost: " + ", ".join(bad))
@@ -475,8 +582,9 @@ class Vault:
             yield doc, items
             known = {i["id"] for i in items}
             doc["secrets"] = {k: v for k, v in doc["secrets"].items() if k in known}
-            _seal_index(doc, self.key, items)
+            _seal_index(doc, self.key, items, _saves(index) + 1)
             _write(self.path, doc, self.key, bad)
+            _note(self.path, doc["id"], _saves(index) + 1)
 
     @staticmethod
     def _find(items, name):
@@ -494,21 +602,23 @@ class Vault:
 
     def list(self):
         """Names and details. No secret is decrypted."""
-        return [dict(item["attrs"]) for item in self._open()[1]]
+        return [dict(item["attrs"]) for item in self._open()[1]["keys"]]
 
     def secret(self, name):
-        doc, items = self._open()
-        return _secret(doc, self.key, self._find(items, name))
+        doc, index = self._open()
+        return _secret(doc, self.key, self._find(index["keys"], name))
 
     def everything(self):
         """(details, value) of every key, as they are at one moment."""
-        doc, items = self._open(strict=True)
+        doc, index = self._open(strict=True)
+        items = index["keys"]
         _refuse_unlisted(doc, self.key, items)
         return [(dict(item["attrs"]), _secret(doc, self.key, item)) for item in items]
 
     def damage(self):
         """What's wrong with it, as a Damage."""
-        doc, items = self._open()
+        doc, index = self._open()
+        items = index["keys"]
         try:
             _index(doc, self.key, strict=True)
             fine = True
@@ -550,8 +660,8 @@ class Vault:
         still opens damaged_copies()."""
         typed = {"password": _password(password), "recovery": _code(code)}
         with _locked(self.path):
-            doc, items = self._open()
-            reused = False
+            doc, index = self._open()
+            items, saves, reused = index["keys"], _saves(index) + 1, False
             with contextlib.suppress(VaultError):
                 _open_slot(doc, "recovery", typed["recovery"])
                 reused = True
@@ -570,13 +680,14 @@ class Vault:
                 while "recovered-%d" % n in names:
                     n += 1
                 values.append(({"name": "recovered-%d" % n}, secret))
-            doc, key = _build(typed, values, ops, mem)
+            doc, key = _build(typed, values, ops, mem, saves)
             try:
                 _write(self.path, doc, key, new=typed)
             except SavedAnyway:
                 self.key = key
                 raise
             self.key = key
+            _note(self.path, doc["id"], saves)
 
 
 def damaged_copies(path):
@@ -653,7 +764,7 @@ def set_aside(path, key, copied, still_there):
 
 
 def restore(path, key, force=False):
-    """Put vault.bak in place of a vault that is damaged, which is kept as
+    """Put vault.bak in place of a vault that is damaged or older, which is kept as
     vault.damaged-1, -2... -> where, or None if there was none.
 
     Refused if the vault is fine, or from a newer keys. One that needs another
@@ -661,9 +772,15 @@ def restore(path, key, force=False):
     path = os.path.realpath(path)
     with _locked(path):
         good = _read(path + ".bak")
-        _verify(_parse(good), key)
+        backup = _parse(good)
+        _verify(backup, key)
+        saves = _saves(_index(backup, key))
         try:
-            _verify(_parse(_read(path)), key)
+            now = _parse(_read(path))
+            _verify(now, key)
+            now_saves = _saves(_index(now, key))
+            if now_saves < min(saves, _last_used(path)[1]):
+                raise Older()
         except NewerFormat:
             raise
         except KeyChanged:
@@ -689,6 +806,7 @@ def restore(path, key, force=False):
                 raise VaultError("too many damaged vaults kept beside it")
             os.replace(temporary, path)
             done = True
+            _note(path, backup["id"], saves)
             _sync_folder(os.path.dirname(path))
         except OSError as e:
             if done:

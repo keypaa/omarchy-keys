@@ -484,6 +484,7 @@ Panel {
       root.pendingSelect = ""
       root.entries = parsed
       root.loaded = true
+      if (/the vault is damaged/.test(err) && root.errorText === "") root.errorText = said(err, code)
       root.selectedIndex = Model.indexOfName(root.matches, keep, root.selectedIndex)
     }
   }

@@ -103,6 +103,12 @@ Here, `id` is its base64 text, and ops and mem are decimal numbers, mem in bytes
 - The JSON hashed for `check` has sorted keys, `", "` and `": "` as separators,
   and only ASCII (Python's `json.dumps(..., sort_keys=True)`).
 
+**After v3.10.0**, the index has two more fields, which older versions of `keys`
+ignore and drop when they save: `saves`, one more at each save, password changes
+included; and `values`, a SHA-256 of the sealed values it names (sorted by id,
+each as `id nonce length\n`, then the sealed bytes), or `""` while one of them is
+damaged.
+
 **Example.** [`tests/vault-v1.json`](../tests/vault-v1.json) holds one fake key.
 Its Argon2id settings are deliberately light (1 pass, 8 KiB).
 
@@ -158,10 +164,15 @@ matters more than we think is as useful as finding a new one.
 
 1. **An older copy of the whole file can be put back †.** With the same data
    key, it opens and nothing warns: a replaced key returns to its old value.
+   After v3.10.0, `keys` refuses a vault with fewer `saves` than the last one it
+   used, which it notes in `~/.local/state/keys/vault-seen.json`. Whoever can also
+   write there, or delete that note, still isn't noticed.
 2. **That can also undo a password change †.** Whoever has the old password and
    can write the file puts the old vault back. The current password then fails.
    If the user tries the old one, it opens, and **keys saved from then on can be
    read by the attacker**. This is the exception in the table above.
+   The same note now stops this, with the same limit; a wrong password also
+   warns when the vault isn't the one last used.
 3. **The index's length shows †.** With the number of secrets, it hints at how
    much detail is kept (names, projects), to the next 64 bytes.
 4. **Some details exist outside the vault.** `keys check` and the expiry reminders
@@ -170,8 +181,9 @@ matters more than we think is as useful as finding a new one.
    also writes down there which key was used, when, by what and in which folder.
 5. **Locking doesn't change the data key.** Whoever took it once can read every
    version of the vault until the password is changed.
-6. **Changed slots are noticed late †.** They stop the next save, and `keys
+6. **Changed slots are noticed late †**, up to v3.10.0. They stop the next save, and `keys
    doctor` and `keys repair` report them, but listing and reading keys go on.
+   Since then, any command says so, for slots and values.
    Unknown extra fields and entries that don't open are ignored, and nothing
    reports them.
 7. **The password was left in the shell's memory †**, up to v3.10.0: its window was

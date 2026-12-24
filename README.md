@@ -708,6 +708,7 @@ just without its credits.
 | The vault's key while it's unlocked | half in the kernel's keyring, half in `$XDG_RUNTIME_DIR/keys-vault-…`; the second goes when your last session ends, and one half alone opens nothing | Yes, in halves |
 | Last check results | `~/.local/state/keys/checks.json` | No: names, statuses, dates, the account's name or credit left |
 | Reminders already sent | `~/.local/state/keys/reminded.json` | No |
+| Which vault was used last | `~/.local/state/keys/vault-seen.json` | No: how many times it was saved |
 | Vaults and keyrings set aside | `vault.old-1`, `vault.damaged-1`, `forgotten-1.keyring`…, beside the vault | Yes, encrypted |
 | What's going on: a key being saved, a move, a request to unlock | `keys-saving`, `keys-moving`, `keys-asked` and `keys-unlocked` in `$XDG_RUNTIME_DIR`: empty files, gone at logout | No |
 | What the password window is started from | `$XDG_RUNTIME_DIR/keys-window/`: links to its files and to Omarchy's style | No |
@@ -831,10 +832,14 @@ keys encrypt --gnome             # changed your mind: back to GNOME Keyring
   `vault.old-1` (and `vault.old-1.bak`), until you delete it.
 - **If the file is damaged**, `keys` says so. `keys repair` goes back to the
   last version, or saves what can still be read.
-- **If your password suddenly fails**, don't try an older one: someone may have
-  put an old copy of the file back, and what you save in that one could be read
-  with the old password. Run `keys repair` with your current password: it goes
-  back to the last version, if that one is still there.
+- **If an older copy takes its place** (a backup, a synced folder, or someone
+  else), `keys` stops using it and says so. `keys repair` goes back to the newer
+  one if it's still there, or keeps the copy if you put it there yourself. What
+  `keys` compares it with is a small note in `~/.local/state/keys`: someone who
+  can change all your files can change that too.
+- **If your password suddenly fails**, don't try an older one: whoever put an old
+  copy back may know that password, and could read what you save next. Run `keys
+  repair` with your current password.
 
 It uses [libsodium](https://doc.libsodium.org/): Argon2id for the password,
 XChaCha20-Poly1305 for the rest. [The design](docs/vault.md), and [its known
