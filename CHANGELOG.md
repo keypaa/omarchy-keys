@@ -12,10 +12,10 @@ All notable changes to `keys`. The format follows
   key before the old one goes, puts it in the `.env` files that had the old one,
   and checks that you deleted that one, or reminds you to. `keys rotate` alone
   lists the keys worth replacing: expired, refused, a year old, or unused.
-- **`keys check` knows 16 more providers**: Exa, NVIDIA, Voyage, WandB, Cloudflare,
+- **`keys check` knows 17 more providers**: Exa, NVIDIA, Voyage, WandB, Cloudflare,
   Vercel, Stripe, Slack, DigitalOcean, SendGrid, Resend, Notion, Pinecone,
-  Deepgram, AssemblyAI and Moonshot. It also reads the expiry date from
-  OpenRouter, Hugging Face, Cloudflare and Vercel, which reminders then use.
+  Deepgram, AssemblyAI, Moonshot and TokenRouter. It also reads the expiry date from
+  OpenRouter, Hugging Face, Cloudflare, Vercel and TokenRouter, which reminders then use.
 
 ### Changed
 

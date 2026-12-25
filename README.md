@@ -530,9 +530,9 @@ $ keys check
 
 `keys check [NAME…]` asks each key's own provider whether the key still works,
 and shows what the provider adds: credit left (OpenRouter, Firecrawl, DeepSeek,
-Tavily, ElevenLabs, Moonshot), the account (Hugging Face, GitHub, Replicate, WandB,
+Tavily, ElevenLabs, Moonshot, TokenRouter), the account (Hugging Face, GitHub, Replicate, WandB,
 Slack), and the expiry date where the provider tells it (GitHub, OpenRouter,
-Hugging Face, Cloudflare, Vercel), which `check` records on the key so
+Hugging Face, Cloudflare, Vercel, TokenRouter), which `check` records on the key so
 [reminders](#expiry-reminders) cover it. [Providers](#providers) lists which
 ones can be checked. Only `keys check`, the panel's test and
 [`keys rotate`](#replace-a-key) use the network, and only when you run them:
@@ -562,8 +562,8 @@ Sending a key somewhere is exactly what `keys` otherwise never does, so
   another provider's. One filed under the wrong provider is then refused, not
   sent. Keys that look alike can't be told apart: those of Mistral, Together,
   Cohere, ElevenLabs, Exa, WandB, Deepgram, AssemblyAI, Vercel and older
-  Cloudflare ones have no prefix `keys` can require, and DeepSeek's and
-  Moonshot's `sk-` is also that of old OpenAI keys. For those, the provider you
+  Cloudflare ones have no prefix `keys` can require, and the `sk-` of
+  DeepSeek, Moonshot and TokenRouter is also that of old OpenAI keys. For those, the provider you
   gave is trusted.
 - **It only asks.** Every request reads something (the plan, the models, who the
   key belongs to); none runs a model, spends credit or changes anything.
@@ -749,6 +749,7 @@ provider works too: name it with `--provider`, and the variable defaults to
 | Stripe | `sk_live_`, `rk_live_`, `sk_test_`… | `STRIPE_SECRET_KEY` | ✓ |
 | Tavily | `tvly-` | `TAVILY_API_KEY` | ✓ credits left |
 | Together | – | `TOGETHER_API_KEY` | ✓ |
+| TokenRouter | – | `TOKENROUTER_API_KEY` | ✓ credit left, expiry |
 | Vercel | – | `VERCEL_TOKEN` | ✓ expiry |
 | Voyage | `pa-` | `VOYAGE_API_KEY` | ✓ |
 | WandB | – | `WANDB_API_KEY` | ✓ account |
@@ -764,8 +765,8 @@ those only to an admin key, or only on their site.
 - A key with limited permissions (ElevenLabs, OpenAI, Stripe, DigitalOcean,
   Resend…) checks as working when the provider says it knows the key but won't
   let it look.
-- NVIDIA documents no call that tells a good key from a bad one. The one used is
-  NVIDIA's own and undocumented, so it may change.
+- NVIDIA and TokenRouter document no call that tells a good key from a bad one.
+  The ones used are their own but undocumented, so they may change.
 - Not checked: Modal, whose tokens only work through its own program, and GitLab,
   since `keys` can't tell whether a token is for gitlab.com or for your company's
   own server.

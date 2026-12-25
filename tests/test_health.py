@@ -200,7 +200,7 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(check.check("Firecrawl", FC_KEY, connect=answer(401, denied))["status"], "invalid")
 
 
-    KEYS = {"openai": "sk-proj-", "gemini": "AIza", "xai": "xai-", "voyage": "pa-", "nvidia": "nvapi-", "moonshot": "sk-",
+    KEYS = {"openai": "sk-proj-", "gemini": "AIza", "xai": "xai-", "voyage": "pa-", "nvidia": "nvapi-", "moonshot": "sk-", "tokenrouter": "sk-",
             "pinecone": "pcsk_", "digitalocean": "dop_v1_", "stripe": "sk_test_", "slack": "xoxb-", "sendgrid": "SG.",
             "resend": "re_", "notion": "ntn_", "cloudflare": "cfut_"}
 
@@ -254,6 +254,15 @@ class CheckTest(unittest.TestCase):
                          ("works, $1 left", "2031-01-02"))
         for odd in (None, "", "soon", "2031-13-01", "2031-01-021", -1e11, 1e300, float("nan"), True, [], {}, 10**400):
             self.assertEqual(check._expires(odd).get("expires", ""), "" if odd != -1e11 else "1966-10-31", odd)
+
+    def test_tokenrouter(self):
+        ask = lambda **d: self.ask("TokenRouter", 200, {"code": True, "data": d}, "sk-" + "a1B2" * 12)
+        self.assertEqual(ask(total_available=2125000, unlimited_quota=False, expires_at=1925078400), ("ok", "works, $4.25 left", "2031-01-02"))
+        self.assertEqual(ask(total_available=-5, unlimited_quota=False, expires_at=0), ("ok", "works, $0 left", None))
+        self.assertEqual(ask(total_available=0, unlimited_quota=True), ("ok", "works", None))
+        self.assertEqual(ask(total_available=0, unlimited_quota=True, user_quota={"total_available": 500000})[1], "works, $1 left")
+        self.assertEqual(self.ask("TokenRouter", 200, {"success": False}, "sk-" + "a1B2" * 12)[0], "error")
+        self.assertEqual(self.ask("TokenRouter", 401, {"success": False}, "sk-" + "a1B2" * 12)[0], "invalid")
 
     def test_v313_how_the_key_is_sent(self):
         self.ask("nvidia", 200, {})

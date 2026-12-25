@@ -58,6 +58,7 @@ PAGES = {
     "stripe": "https://dashboard.stripe.com/apikeys",
     "tavily": "https://app.tavily.com/home",
     "together": "https://api.together.ai/settings/api-keys",
+    "tokenrouter": "https://www.tokenrouter.com/",
     "vercel": "https://vercel.com/account/tokens",
     "voyage": "https://dashboard.voyageai.com/",
     "wandb": "https://wandb.ai/settings",

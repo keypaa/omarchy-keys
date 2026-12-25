@@ -82,6 +82,7 @@ PROVIDER_VARS = {
     "tavily": "TAVILY_API_KEY",
     "together": "TOGETHER_API_KEY",
     "togetherai": "TOGETHER_API_KEY",
+    "tokenrouter": "TOKENROUTER_API_KEY",
     "vercel": "VERCEL_TOKEN",
     "voyage": "VOYAGE_API_KEY",
     "voyageai": "VOYAGE_API_KEY",
@@ -96,7 +97,7 @@ PROVIDER_NAMES = (
     "Anthropic", "AssemblyAI", "Cerebras", "Cloudflare", "Cohere", "Deepgram", "DeepSeek", "DigitalOcean",
     "ElevenLabs", "Exa", "Firecrawl", "Fireworks", "Gemini", "GitHub", "Groq", "HuggingFace", "Mistral",
     "Moonshot", "Notion", "NVIDIA", "OpenAI", "OpenRouter", "Perplexity", "Pinecone", "Replicate", "Resend",
-    "SendGrid", "Slack", "Stripe", "Tavily", "Together", "Vercel", "Voyage", "WandB", "xAI",
+    "SendGrid", "Slack", "Stripe", "Tavily", "Together", "TokenRouter", "Vercel", "Voyage", "WandB", "xAI",
 )
 
 

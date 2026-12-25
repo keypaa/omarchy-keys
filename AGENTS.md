@@ -95,7 +95,7 @@ after editing QML or `Model.js`, run `omarchy restart shell`.
    provider, asking a constant question that changes nothing and costs nothing, after `refusal()` passed: verified TLS, no proxy, no redirect,
    bounded reads, nothing from the response printed but numbers, dates and a
    validated account name. A new provider needs a documented, read-only
-   endpoint (NVIDIA's isn't documented, and README says so) and its prefix, tests in
+   endpoint (NVIDIA's and TokenRouter's aren't documented, and README says so) and its prefix, tests in
    `test_health.py`, and a try with a made-up key: some answer 200 or 400 to one.
 3. **The panel never holds a secret.** Not even the password: it's typed in
    `PasswordWindow.qml`, in a program of its own, which gives it to `keys` over

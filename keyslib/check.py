@@ -250,6 +250,20 @@ def _moonshot(data, headers):
     return {"detail": "$%s left" % _fmt(left), "credit": max(left, 0)} if left is not None else {}
 
 
+def _tokenrouter(data, headers):
+    # It runs new-api (github.com/QuantumNous/new-api), whose code says what this
+    # holds. 500,000 units are a dollar: api.tokenrouter.com/api/status.
+    d = _dict(data, "data")
+    if not d:
+        return {"status": ERROR, "detail": "api.tokenrouter.com didn't say whether it works"}
+    until = _number(d.get("expires_at"))  # seconds; 0: never
+    out = _expires(until * 1000) if until and until > 0 else {}
+    left = _number((_dict(d, "user_quota") if d.get("unlimited_quota") is True else d).get("total_available"))
+    if left is not None:
+        out.update(detail="$%s left" % _fmt(max(left, 0) / 500000), credit=max(left, 0) / 500000)
+    return out
+
+
 def _digitalocean(data, headers):
     return {"detail": "but the account is locked"} if _dict(data, "account").get("status") == "locked" else {}
 
@@ -313,6 +327,7 @@ PROVIDERS = {
     "wandb": {"host": "api.wandb.ai", "path": "/graphql", "auth": "basic", "read": _wandb,
               "headers": {"Content-Type": "application/json"}, "body": '{"query": "{ viewer { username } }"}'},
     "moonshot": {"host": "api.moonshot.ai", "path": "/v1/users/me/balance", "prefix": r"sk-", "read": _moonshot},
+    "tokenrouter": {"host": "api.tokenrouter.com", "path": "/api/usage/token/", "prefix": r"sk-", "read": _tokenrouter},
     "deepgram": {"host": "api.deepgram.com", "path": "/v1/projects", "auth": "token", "denied": _scoped},
     "assemblyai": {"host": "api.assemblyai.com", "path": "/v2/transcript?limit=1", "auth": "Authorization"},
     "pinecone": {"host": "api.pinecone.io", "path": "/indexes", "prefix": r"pcsk_", "auth": "Api-Key",
