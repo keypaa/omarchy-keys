@@ -566,7 +566,7 @@ Sending a key somewhere is exactly what `keys` otherwise never does, so
   DeepSeek, Moonshot and TokenRouter is also that of old OpenAI keys. For those, the provider you
   gave is trusted.
 - **It only asks.** Every request reads something (the plan, the models, who the
-  key belongs to); none runs a model, spends credit or changes anything.
+  key belongs to), or for Exa is a search for nothing, which it turns down; none runs a model, spends credit or changes anything.
 - **One host, TLS, no detours.** The request goes straight to that host over
   HTTPS with certificate and hostname checks, ignores proxy variables, and
   never follows a redirect (which would carry the key's header elsewhere).

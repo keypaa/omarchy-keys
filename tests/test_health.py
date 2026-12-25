@@ -220,7 +220,9 @@ class CheckTest(unittest.TestCase):
                 ("openai", 403, {"error": {"message": "You have insufficient permissions. Missing scopes: api.model.read"}}, "ok", "no permission"),
                 ("openai", 401, {"error": {"message": "Incorrect API key provided"}}, "invalid", "refused"),
                 ("exa", 401, {"tag": "INVALID_API_KEY"}, "invalid", "refused"),
-                ("exa", 403, {}, "error", "doesn't say"),
+                ("exa", 400, {"tag": "INVALID_REQUEST_BODY"}, "ok", "works"),  # a key that works, asking nothing
+                ("exa", 401, {"message": "Unauthorized"}, "error", "doesn't say"),
+                ("sendgrid", 403, {}, "error", "doesn't say"),
                 ("nvidia", 401, {}, "invalid", "refused"),
                 ("wandb", 200, {"data": {"viewer": None}}, "invalid", "doesn't know"),
                 ("wandb", 200, {"data": {"viewer": {"username": "octo"}}}, "ok", "as octo"),

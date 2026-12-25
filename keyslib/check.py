@@ -210,6 +210,14 @@ def _xai_denied(status, data, secret):
         return _refused("api.x.ai", status)
 
 
+def _exa_denied(status, data, secret):
+    tag = _dict(data).get("tag")
+    if tag == "INVALID_REQUEST_BODY" and status == 400:
+        return {"status": OK, "detail": "works"}
+    if tag != "INVALID_API_KEY":
+        return {"status": ERROR, "detail": "api.exa.ai answered HTTP %d, which doesn't say if the key works" % status}
+
+
 def _wandb(data, headers):
     # Anyone may ask who they are; a bad key is told "nobody".
     if "data" not in _dict(data):
@@ -316,9 +324,10 @@ PROVIDERS = {
     "tavily": {"host": "api.tavily.com", "path": "/usage", "prefix": r"tvly-", "read": _tavily},
     "elevenlabs": {"host": "api.elevenlabs.io", "path": "/v1/user/subscription", "auth": "xi-api-key",
                    "read": _elevenlabs, "denied": _elevenlabs_denied},
-    # Exa has no call about the key itself; this lists its Websets.
-    "exa": {"host": "api.exa.ai", "path": "/websets/v0/websets?limit=1", "auth": "x-api-key",
-            "denied": _unclear("api.exa.ai")},
+    # Exa has no call about the key itself, and its other lists turn away keys
+    # that work. A search for nothing isn't run: only a bad key is told so first.
+    "exa": {"host": "api.exa.ai", "path": "/search", "auth": "x-api-key", "denied": _exa_denied,
+            "headers": {"Content-Type": "application/json"}, "body": "{}"},
     "voyage": {"host": "api.voyageai.com", "path": "/v1/files?limit=1", "prefix": r"pa-"},
     # Not in NVIDIA's documentation, but NVIDIA's own, and what TruffleHog (a
     # scanner for leaked keys) asks: the documented calls answer a bad key too.
