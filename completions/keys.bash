@@ -13,7 +13,7 @@ _keys() {
   local cur prev words cword
   _init_completion -n = || return
 
-  local commands="add list ls copy cp edit run env init import scan hook log encrypt unlock lock password repair backup vars projects check remind skill doctor rm remove"
+  local commands="add list ls copy cp edit run env init import scan hook log encrypt unlock lock password repair backup vars projects check rotate remind skill doctor rm remove"
 
   # The first word after `keys`.
   local i cmd="" cmd_index=0
@@ -52,6 +52,10 @@ _keys() {
     -o | --output)
       _filedir
       return ;;
+    --search)
+      compopt -o filenames 2>/dev/null
+      COMPREPLY=($(compgen -d -- "$cur"))
+      return ;;
     --after)
       COMPREPLY=($(compgen -W "30m 1h 4h 8h never" -- "$cur"))
       return ;;
@@ -73,7 +77,7 @@ _keys() {
   for ((i = cmd_index + 1; i < cword; i++)); do
     case ${words[i]} in
       --provider | --project | --add-project | --remove-project | --var | --rename | \
-        --expires | --timeout | --key | --harness | -o | --output | -n | --number) ((i++)) ;;
+        --expires | --timeout | --key | --harness | --search | -o | --output | -n | --number) ((i++)) ;;
       -*) ;;
       *) ((positional++)) ;;
     esac
@@ -96,6 +100,7 @@ _keys() {
     password) flags="--forgot --start-over" ;;
     vars | projects | doctor) flags="--json" ;;
     check) flags="--json --providers" ;;
+    rotate) flags="--from-clipboard --expires --search --no-check --done --json" ;;
     remind) flags="--quiet --json" ;;
     skill) flags="--project --harness" ;;
     rm | remove) flags="--yes" ;;
@@ -108,7 +113,7 @@ _keys() {
 
   if ((positional == 0)); then
     case $cmd in
-      copy | cp | edit | rm | remove | check | log)
+      copy | cp | edit | rm | remove | check | rotate | log)
         COMPREPLY=($(compgen -W "$(_keys_words names)" -- "$cur")) ;;
       run | env | init | vars)
         COMPREPLY=($(compgen -W "$(_keys_words projects)" -- "$cur")) ;;

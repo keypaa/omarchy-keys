@@ -365,7 +365,7 @@ class RemindTest(unittest.TestCase):
 
     def test_message_names_only(self):
         title, body = remind.message({"name": "gh", "provider": "GitHub", "expires": "2027-03-05"}, "week", 4)
-        self.assertIn("keys add gh --force", body)
+        self.assertIn("keys rotate gh", body)
         self.assertIn("keys remind off", body)
 
     def test_on_off_writes_and_removes_units(self):

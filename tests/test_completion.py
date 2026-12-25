@@ -60,6 +60,8 @@ class CompletionTest(unittest.TestCase):
     def test_key_names(self):
         self.assertEqual(self.complete("keys copy open"), ["openai", "openrouter"])
         self.assertEqual(self.complete("keys edit h"), ["hf-main"])
+        self.assertEqual(self.complete("keys rotate h"), ["hf-main"])
+        self.assertIn("--search", self.complete("keys rotate hf-main --s"))
 
     def test_projects(self):
         self.assertEqual(self.complete("keys run in"), ["inkling"])

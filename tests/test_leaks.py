@@ -151,10 +151,18 @@ class LeakTest(unittest.TestCase):
         echo = ("bad key: " + CANARY).encode()
         with mock.patch.object(checks, "_connection", answer(401, echo, [("X-Key", CANARY)])):
             k("check"), k("check", "openrouter", "--json")
+            k("rotate", "openrouter", stdin=CANARY + "9\n")  # refused
+        with mock.patch.object(checks, "_connection", answer(200, echo, [("X-Key", CANARY)])):
+            os.makedirs("old")
+            with open("old/.env", "w") as f:
+                f.write("A=%s\n" % CANARY)
+            k("rotate", "openrouter", stdin=CANARY + "9\n"), k("rotate", "openrouter", stdin=CANARY + "\n")
+            k("rotate", "openrouter", stdin=CANARY_HF + "\n"), k("rotate", "openrouter", stdin=CANARY + "\n")
+        k("rotate"), k("rotate", "--json"), k("rotate", CANARY), k("rotate", CANARY, "--done"), k("rotate", "openrouter", "--done")
         k("check", "--providers"), k("remind"), k("remind", "now"), k("remind", "--json"), k("list", "--json")
         with open(checks.state_path()) as f:
             self.assert_no_leak("checks.json", f.read())
-        for command in ("add", "list", "copy", "edit", "run", "env", "init", "import", "scan", "vars", "check", "remind",
+        for command in ("add", "list", "copy", "edit", "run", "env", "init", "import", "scan", "vars", "check", "rotate", "remind",
                         "skill", "doctor", "rm", "log", "hook"):
             k(command, "--help")
         with mock.patch.object(clipboard, "copy") as copy:

@@ -14,6 +14,7 @@ instead. What `keys` does for users is in [README.md](README.md).
 | `keyslib/cmd_keys.py` | `add`, `list`, `copy`, `edit`, `rm`, and the panel's sniff |
 | `keyslib/cmd_projects.py` | `run`, `env`, `init`, `vars`, `projects` |
 | `keyslib/cmd_health.py` | `check`, `remind` |
+| `keyslib/cmd_rotate.py` | `rotate`, each provider's page, and its reminders |
 | `keyslib/cmd_import.py` | `import` |
 | `keyslib/cmd_scan.py`, `scan.py` | `scan`: the report, and the walk and matching |
 | `keyslib/cmd_guard.py` | `hook` (the git pre-commit hook), `log` |
@@ -51,6 +52,7 @@ instead. What `keys` does for users is in [README.md](README.md).
 | `tests/test_hostile_git.py`, `test_loss.py`, `test_misplaced.py` | A cloned repo that runs code, lost keys, keys pasted in the wrong place |
 | `tests/test_startup.py` | What a common command may load, and that a repo's code never runs in `keys` |
 | `docs/` | The vault: its design, a brief for a reviewer, the research; the README's screenshot |
+| `tests/test_rotate.py` | Replacing a key: nothing changes until the new one works |
 | `tests/expiries.json` | What an expiry can be typed as: holds `model.py` and `Model.js` together |
 | `tests/` | `python3 -m unittest discover -s tests`, `node tests/test_model.js` |
 
@@ -88,12 +90,13 @@ after editing QML or `Model.js`, run `omarchy restart shell`.
    commands with a canary key and fails on any 8-character piece of it (the
    vault's: `test_vault_commands.py`): **add every new command and code path to
    it.**
-2. **Only `check.py` talks to the network**, only on `keys check` (or the
+2. **Only `check.py` talks to the network**, only on `keys check`, `keys rotate` (or the
    panel's Ctrl+T), and only to the constant endpoint of the key's own
-   provider, after `refusal()` passed: verified TLS, no proxy, no redirect,
-   bounded reads, nothing from the response printed but numbers and a
+   provider, asking a constant question that changes nothing and costs nothing, after `refusal()` passed: verified TLS, no proxy, no redirect,
+   bounded reads, nothing from the response printed but numbers, dates and a
    validated account name. A new provider needs a documented, read-only
-   endpoint and its prefix, plus tests in `test_health.py`.
+   endpoint (NVIDIA's isn't documented, and README says so) and its prefix, tests in
+   `test_health.py`, and a try with a made-up key: some answer 200 or 400 to one.
 3. **The panel never holds a secret.** Not even the password: it's typed in
    `PasswordWindow.qml`, in a program of its own, which gives it to `keys` over
    stdin and ends. The panel only runs `keys` commands that
@@ -135,7 +138,7 @@ after editing QML or `Model.js`, run `omarchy restart shell`.
 | A command or flag | `args.py`, `COMMANDS` in `cli.py`, `completions/keys.bash`, README "Quick reference" and its section, SKILL "Commands" if agents use it, `test_leaks.py` |
 | What a user or agent sees | README; SKILL.md if agents meet it (rules, troubleshooting rows) |
 | Panel text | Every file in `i18n/`: a test compares them |
-| A provider | `model.py` (`PROVIDER_VARS`, `PROVIDER_NAMES`), `detect.py`, `check.py` if checkable, README "Providers" |
+| A provider | `model.py` (`PROVIDER_VARS`, `PROVIDER_NAMES`), `detect.py`, `check.py` if checkable, `PAGES` in `cmd_rotate.py`, README "Providers" |
 | Files `keys` writes | README "Where keys keeps things" |
 | The vault's format or how it's unlocked | `docs/vault.md`, `docs/vault-review.md`; a new format version, and `tests/vault-v1.json` must still open |
 

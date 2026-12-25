@@ -10,7 +10,7 @@ These hold in every version:
 1. **Secrets stay in the store**: GNOME Keyring, or keys' own encrypted vault. A
    secret leaves it only when you ask, for one of these: the clipboard (`copy`), a
    command's environment (`run`), a `.env` file, written `0600` (`env`), its own
-   provider's fixed endpoint (`check`), the other store (`encrypt`), or an encrypted
+   provider's fixed endpoint (`check`, `rotate`), the other store (`encrypt`), or an encrypted
    copy of the vault (`backup`).
 2. **An unencrypted store is never passed off as a safe one.** Omarchy's default
    keyring has no password, so it's readable text on disk. `keys` says so, and
@@ -34,17 +34,16 @@ anyone. Until then it stays a choice, marked as new.
 
 ## Later
 
-- `keys rotate NAME`: replace a key at its provider, then everywhere it's used;
-  with a reminder for old keys, and for keys you no longer use.
+- `keys rotate` from the panel too.
 - Switch to a `forget(text)` IPC method on Omarchy's clipboard manager once
   it exists, so keys stops depending on setFilter / removeDisplayIndex.
   Proposed upstream on 2026-12-12:
   https://github.com/omacom/omarchy/discussions/22979 (related:
   omacom/omarchy#22778, #22788, #22567, discussion #17993).
 
-- More providers in `keys check` as they publish a read-only key endpoint
-  that refuses a bad key: Exa (admin keys only today), NVIDIA (its model list
-  answers anyone), Voyage, WandB.
+- More in `keys check` as providers tell a key more about itself: the credit left
+  and the expiry date are still rare. And GitLab, once a key can say which server
+  it's for.
 
 ## Shipped
 

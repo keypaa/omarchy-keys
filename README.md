@@ -69,6 +69,7 @@ keys: HF_TOKEN (hf-main), OPENROUTER_API_KEY (openrouter) -> python
 [What can I use here?](#what-can-i-use-here) ·
 [Project files (.keys)](#project-files-keys) ·
 [Check a key with its provider](#check-a-key-with-its-provider) ·
+[Replace a key](#replace-a-key) ·
 [Expiry reminders](#expiry-reminders) ·
 [Coding agents](#coding-agents) ·
 [Providers](#providers) ·
@@ -169,6 +170,8 @@ opens one.
 | `keys vars [PROJECT] [--json]` | Variables available here | No |
 | `keys projects [--json]` | Projects, their keys and variables | No |
 | `keys check [NAME…] [--json] [--providers]` | Ask each key's own provider whether it works | Yes, sent only to its provider |
+| `keys rotate NAME [-c] [--expires WHEN] [--search FOLDER]… [--no-check]` | [Replace a key](#replace-a-key) with a new one, tested first | Yes: the old and the new, sent only to their provider |
+| `keys rotate [--json]`, `keys rotate NAME --done` | Which keys need replacing; the old one is deleted | No |
 | `keys remind [on\|off\|status\|now] [--json]` | Expiry notifications and the bar mark; `--json` gives the status for scripts | No |
 | `keys doctor [--json]` | Check the setup | No |
 | `keys skill install\|status\|uninstall [--project] [--harness LIST]` | Teach coding agents to use keys | No |
@@ -221,8 +224,9 @@ secret.
 Names are unique, ignoring case: with `openai` saved, `keys add OpenAI` is
 refused rather than creating a second key that looks like the first.
 
-To replace a key (you rotated it, or it expired), copy the new one and save
-it under the same name: `keys add -c --force openrouter`. The new key is
+To replace a key (it expired, leaked, or is old), use
+[`keys rotate openrouter`](#replace-a-key), which tests the new one first. To
+only save another under the same name: `keys add -c --force openrouter`. The new key is
 stored first, and the old one goes only once that worked. It keeps the old
 key's provider, projects and variable (flags still override them); the expiry
 date is cleared, since it was the old key's, and `keys` says so. If the new key
@@ -518,7 +522,7 @@ under your home folder outside a repo. Use `keys run --key` instead, or pass
 
 ```console
 $ keys check
-– exa        no key check for Exa
+– modal      no key check for Modal
 ✓ firecrawl  works, 1,007 credits left
 ✗ groq-old   api.groq.com refused it (HTTP 401)
 ✓ hf-main    works, as keypaa
@@ -526,11 +530,13 @@ $ keys check
 
 `keys check [NAME…]` asks each key's own provider whether the key still works,
 and shows what the provider adds: credit left (OpenRouter, Firecrawl, DeepSeek,
-Tavily, ElevenLabs), the account (Hugging Face, GitHub, Replicate), and for
-GitHub tokens the expiry date, which `check` records on the key so
+Tavily, ElevenLabs, Moonshot), the account (Hugging Face, GitHub, Replicate, WandB,
+Slack), and the expiry date where the provider tells it (GitHub, OpenRouter,
+Hugging Face, Cloudflare, Vercel), which `check` records on the key so
 [reminders](#expiry-reminders) cover it. [Providers](#providers) lists which
-ones can be checked. It is the only command that uses the network, and only when
-you run it (or test a key in the panel): nothing checks in the background.
+ones can be checked. Only `keys check`, the panel's test and
+[`keys rotate`](#replace-a-key) use the network, and only when you run them:
+nothing checks in the background.
 
 | Mark | Status (`--json`) | Means |
 |---|---|---|
@@ -549,20 +555,66 @@ Sending a key somewhere is exactly what `keys` otherwise never does, so
 - **Fixed endpoints.** Each provider's host and path are constants in
   [`keyslib/check.py`](keyslib/check.py); `keys check --providers` lists them.
   No setting, `.keys` file, environment variable or server answer can change
-  where a key goes. Providers that aren't in the list (Exa, NVIDIA, …) are
+  where a key goes. Providers that aren't in the list (Modal, your own services…) are
   reported as "no key check", and their keys are never read.
 - **Only to its own provider.** The key must carry its provider's prefix
   (`sk-or-` for OpenRouter, `fc-` for Firecrawl, …), and must not carry
   another provider's. One filed under the wrong provider is then refused, not
-  sent. Keys that look alike can't be told apart: Mistral, Together, Cohere and
-  ElevenLabs keys have no prefix `keys` can require, and DeepSeek's `sk-` is
-  also that of old OpenAI keys. For those, the provider you gave is trusted.
+  sent. Keys that look alike can't be told apart: those of Mistral, Together,
+  Cohere, ElevenLabs, Exa, WandB, Deepgram, AssemblyAI, Vercel and older
+  Cloudflare ones have no prefix `keys` can require, and DeepSeek's and
+  Moonshot's `sk-` is also that of old OpenAI keys. For those, the provider you
+  gave is trusted.
+- **It only asks.** Every request reads something (the plan, the models, who the
+  key belongs to); none runs a model, spends credit or changes anything.
 - **One host, TLS, no detours.** The request goes straight to that host over
   HTTPS with certificate and hostname checks, ignores proxy variables, and
   never follows a redirect (which would carry the key's header elsewhere).
-- **Nothing echoed.** Answers are capped at 64 KB and 10 s, and only numbers
-  and a validated account name are read from them; no response text is
+- **Nothing echoed.** Answers are capped at 64 KB and 10 s, and only numbers,
+  dates and a validated account name are read from them; no response text is
   printed, so an error page that echoes the key can't put it on screen.
+
+## Replace a key
+
+```console
+$ keys rotate openrouter
+1. Make a new key at https://openrouter.ai/settings/keys
+   Press Enter to open it in your browser, or n if you have the key:
+2. Copy the new key and press Enter, or paste it here (hidden):
+   The new key works, $5 left
+Saved: openrouter is now sk-…7d6c
+The old key is still in:
+  ~/Work/inkling/.env
+Put the new key in it? [y/N] y
+  Updated ~/Work/inkling/.env
+3. Last: delete the old key (sk-…cd34) at https://openrouter.ai/settings/keys. It still works
+   Press Enter once it's deleted, or type later:
+   The old key no longer works. All done.
+```
+
+You make the new key and delete the old one on the provider's site: `keys` has
+no right to, and asks for none. It does what's between:
+
+- **The new key is tested before the old one goes.** If the provider refuses it,
+  if it's the old one again, one saved under another name or another provider's,
+  nothing changes. For a provider [`keys check`](#providers) doesn't know, it's
+  saved untested, and `keys` says so.
+- **The details stay**: projects, variable, asking first. The expiry date is the
+  new key's, if its provider tells it; or give it, with `--expires 90d`.
+- **It finds the `.env` files that still hold the old key**, in this folder and in
+  those where [`keys log`](#see-what-used-your-keys) says it was used. `--search FOLDER`
+  looks in others. Files git tracks, and code, are listed for you to change.
+- **It checks that the old key is dead.** If you leave that for later, you're
+  reminded the next day and after a week; `keys rotate openrouter --done` says it's
+  done. `keys` keeps no copy of the old key, only its masked hint.
+
+`keys rotate` alone lists the keys worth replacing: expired or about to, refused
+at their last check, saved over a year ago, or not used through `keys` for 6
+months (once the log goes back that far). With [reminders](#expiry-reminders) on,
+you're also told once when a key without an expiry date is a year old.
+
+Scripts can pass the new key on stdin. Without a terminal nothing is asked, so
+the `.env` files are only listed.
 
 ## Expiry reminders
 
@@ -572,7 +624,7 @@ sends a notification a week before a key expires, on the day, and once it
 has, each only once. Giving the key a new date starts over. They only
 concern keys with an expiry date. Most providers show one when they make the key:
 give it to `keys` as you add it, or later, with Ctrl+E in the panel or
-`keys edit NAME --expires 90d`. For GitHub tokens, `keys check` finds it out.
+`keys edit NAME --expires 90d`. For some providers, `keys check` finds it out.
 `install.sh` turns reminders on:
 
 ```bash
@@ -667,37 +719,56 @@ provider works too: name it with `--provider`, and the variable defaults to
 | Provider | Recognised from | Variable | `keys check` |
 |---|---|---|---|
 | Anthropic | `sk-ant-` | `ANTHROPIC_API_KEY` | ✓ |
+| AssemblyAI | – | `ASSEMBLYAI_API_KEY` | ✓ |
 | Cerebras | `csk-` | `CEREBRAS_API_KEY` | ✓ |
+| Cloudflare | `cfut_`, `cfat_` | `CLOUDFLARE_API_TOKEN` | ✓ expiry (user tokens) |
 | Cohere | – | `CO_API_KEY` | ✓ |
+| Deepgram | – | `DEEPGRAM_API_KEY` | ✓ |
 | DeepSeek | – | `DEEPSEEK_API_KEY` | ✓ balance |
+| DigitalOcean | `dop_v1_`, `doo_v1_` | `DIGITALOCEAN_TOKEN` | ✓ |
 | ElevenLabs | – | `ELEVENLABS_API_KEY` | ✓ credits left |
-| Exa | – | `EXA_API_KEY` | – |
+| Exa | – | `EXA_API_KEY` | ✓ |
 | Firecrawl | `fc-` | `FIRECRAWL_API_KEY` | ✓ credits left |
 | Fireworks | `fw_` | `FIREWORKS_API_KEY` | ✓ |
-| Gemini | `AIza` | `GEMINI_API_KEY` | ✓ |
+| Gemini | `AIza`, `AQ.` | `GEMINI_API_KEY` | ✓ |
 | GitHub | `ghp_`, `gho_`, `github_pat_` | `GITHUB_TOKEN` | ✓ account, expiry |
 | Groq | `gsk_` | `GROQ_API_KEY` | ✓ |
-| HuggingFace | `hf_` | `HF_TOKEN` | ✓ account |
+| HuggingFace | `hf_` | `HF_TOKEN` | ✓ account, expiry |
 | Mistral | – | `MISTRAL_API_KEY` | ✓ |
-| NVIDIA | `nvapi-` | `NVIDIA_API_KEY` | – |
+| Moonshot (Kimi) | – | `MOONSHOT_API_KEY` | ✓ balance |
+| Notion | `ntn_` | `NOTION_TOKEN` | ✓ |
+| NVIDIA | `nvapi-` | `NVIDIA_API_KEY` | ✓ |
 | OpenAI | `sk-proj-`, `sk-svcacct-`, `sk-admin-` | `OPENAI_API_KEY` | ✓ |
-| OpenRouter | `sk-or-` | `OPENROUTER_API_KEY` | ✓ credit left |
+| OpenRouter | `sk-or-` | `OPENROUTER_API_KEY` | ✓ credit left, expiry |
 | Perplexity | `pplx-` | `PERPLEXITY_API_KEY` | ✓ |
+| Pinecone | `pcsk_` | `PINECONE_API_KEY` | ✓ |
 | Replicate | `r8_` | `REPLICATE_API_TOKEN` | ✓ account |
+| Resend | – | `RESEND_API_KEY` | ✓ |
+| SendGrid | `SG.` | `SENDGRID_API_KEY` | ✓ |
+| Slack | `xoxb-`, `xoxp-`… | `SLACK_BOT_TOKEN` | ✓ account |
+| Stripe | `sk_live_`, `rk_live_`, `sk_test_`… | `STRIPE_SECRET_KEY` | ✓ |
 | Tavily | `tvly-` | `TAVILY_API_KEY` | ✓ credits left |
 | Together | – | `TOGETHER_API_KEY` | ✓ |
-| Voyage | `pa-` | `VOYAGE_API_KEY` | – |
-| WandB | – | `WANDB_API_KEY` | – |
+| Vercel | – | `VERCEL_TOKEN` | ✓ expiry |
+| Voyage | `pa-` | `VOYAGE_API_KEY` | ✓ |
+| WandB | – | `WANDB_API_KEY` | ✓ account |
 | xAI | `xai-` | `XAI_API_KEY` | ✓ |
 
 A bare `sk-` identifies nothing (OpenAI's older keys, DeepSeek and others all
 use it), so for those `keys` asks rather than guesses.
 
-The rest can't be checked yet, each for a reason: Exa's usage endpoint takes
-only admin keys, NVIDIA's model list answers anyone (so it can't tell a good
-key from a bad one), and Voyage and WandB publish no simple read-only call.
-An ElevenLabs key without the "User" permission still checks as working,
-just without its credits.
+Few providers tell a key more than whether it works. The credit left and the
+expiry date show where the table says so; OpenAI, Anthropic, xAI and others give
+those only to an admin key, or only on their site.
+
+- A key with limited permissions (ElevenLabs, OpenAI, Stripe, DigitalOcean,
+  Resend…) checks as working when the provider says it knows the key but won't
+  let it look.
+- NVIDIA documents no call that tells a good key from a bad one. The one used is
+  NVIDIA's own and undocumented, so it may change.
+- Not checked: Modal, whose tokens only work through its own program, and GitLab,
+  since `keys` can't tell whether a token is for gitlab.com or for your company's
+  own server.
 
 ## Where keys keeps things
 
@@ -709,6 +780,7 @@ just without its credits.
 | The vault's key while it's unlocked | half in the kernel's keyring, half in `$XDG_RUNTIME_DIR/keys-vault-…`; the second goes when your last session ends, and one half alone opens nothing | Yes, in halves |
 | Last check results | `~/.local/state/keys/checks.json` | No: names, statuses, dates, the account's name or credit left |
 | Reminders already sent | `~/.local/state/keys/reminded.json` | No |
+| Old keys still to delete, keys a year old | `~/.local/state/keys/rotated.json` | No: names, masked hints, dates |
 | Which vault was used last | `~/.local/state/keys/vault-seen.json` | No: how many times it was saved |
 | Your vault's backups | `keys-backup-DATE.vault`, in the folder you gave | Yes, encrypted |
 | When and where the last backup was made | `~/.local/state/keys/backup.json` | No |
@@ -936,7 +1008,7 @@ password.
 - **On a scan**, `keys scan` decrypts every saved key to look for it in your
   files, in memory only; it prints masked hints and writes nothing.
 - **On the network**, a key goes only to its own provider's fixed endpoint,
-  and only when you run `keys check` or test it in the panel (see
+  and only when you run `keys check` or `keys rotate`, or test it in the panel (see
   [Check a key with its provider](#check-a-key-with-its-provider)). Nothing else in
   `keys` opens a connection.
 - **Against your own processes**, including coding agents, there is no wall:

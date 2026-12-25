@@ -86,13 +86,13 @@ def message(e, s, days):
     who = "%s (%s)" % (e["name"], e["provider"]) if e.get("provider") else e["name"]
     if s == "expired":
         title = "API key %s has expired" % e["name"]
-        body = "%s expired on %s. Renew it, then: keys add %s --force" % (who, e["expires"], e["name"])
+        body = "%s expired on %s. To replace it: keys rotate %s" % (who, e["expires"], e["name"])
     elif s == "today":
         title = "API key %s expires today" % e["name"]
-        body = "Renew %s, then: keys add %s --force" % (who, e["name"])
+        body = "To replace %s: keys rotate %s" % (who, e["name"])
     else:
         title = "API key %s expires in %d day%s" % (e["name"], days, "" if days == 1 else "s")
-        body = "%s expires on %s. Renew it, then: keys add %s --force" % (who, e["expires"], e["name"])
+        body = "%s expires on %s. To replace it: keys rotate %s" % (who, e["expires"], e["name"])
     return title, body + "\nTurn reminders off: keys remind off"
 
 

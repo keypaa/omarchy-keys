@@ -102,7 +102,7 @@ def _when(at, now):
 def _line(e, now):
     by, did, program = str(e.get("by", "?")), str(e.get("did", "?")), str(e.get("program", ""))
     what = {"run": "ran %s" % (program or "a command"), "env": "wrote a .env", "copy": "copied it",
-            "check": "checked it"}.get(did, did)
+            "check": "checked it", "rotate": "replaced it"}.get(did, did)
     if e.get("refused"):
         what = "was refused (%s)" % (program or did)
     folder = e.get("folder")

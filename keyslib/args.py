@@ -25,6 +25,7 @@ EPILOG = """examples:
   keys hook install                       stop commits with a key in them, in this repo
 
   keys check                              ask each provider whether its key still works
+  keys rotate openrouter                  replace it with a new key, tested first
   keys log                                which keys were used, when, and by what
   keys edit openrouter --ask              ask me before an agent uses this one
   keys remind off                         no expiry notifications or bar mark
@@ -158,6 +159,16 @@ def parser():
     ck.add_argument("names", nargs="*", metavar="NAME", help="default: every key")
     ck.add_argument("--json", action="store_true")
     ck.add_argument("--providers", action="store_true", help="list the providers and hosts keys can check")
+
+    ro = sub.add_parser("rotate", help="replace a key with a new one, tested first (network); without a name: which need it")
+    ro.add_argument("name", nargs="?")
+    ro.add_argument("-c", "--from-clipboard", action="store_true", help="the new key is on the clipboard")
+    ro.add_argument("--expires", metavar="WHEN", help="how long the new one is valid (90d, 6m, 1y) or until when")
+    ro.add_argument("--search", action="append", metavar="FOLDER",
+                    help="also look here for .env files that hold the old key (repeatable)")
+    ro.add_argument("--no-check", action="store_true", help="don't ask the provider whether the new key works")
+    ro.add_argument("--done", action="store_true", help="you deleted the old key at its provider: stop reminding")
+    ro.add_argument("--json", action="store_true", help="without a name: as JSON")
 
     rm_ = sub.add_parser("remind", help="notifications and a bar mark for expiring keys (on, off, status, now)")
     rm_.add_argument("action", nargs="?", choices=["on", "off", "status", "now"])

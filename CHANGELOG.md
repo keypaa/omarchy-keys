@@ -4,6 +4,34 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **`keys rotate NAME`** replaces a key: it opens the provider's page, tests the new
+  key before the old one goes, puts it in the `.env` files that had the old one,
+  and checks that you deleted that one, or reminds you to. `keys rotate` alone
+  lists the keys worth replacing: expired, refused, a year old, or unused.
+- **`keys check` knows 16 more providers**: Exa, NVIDIA, Voyage, WandB, Cloudflare,
+  Vercel, Stripe, Slack, DigitalOcean, SendGrid, Resend, Notion, Pinecone,
+  Deepgram, AssemblyAI and Moonshot. It also reads the expiry date from
+  OpenRouter, Hugging Face, Cloudflare and Vercel, which reminders then use.
+
+### Changed
+
+- Keys filed under Stripe, Slack, Cloudflare, DigitalOcean, Vercel or Notion now go
+  by default in the variable those providers use, such as `STRIPE_SECRET_KEY`
+  instead of `STRIPE_API_KEY`. A `.keys` file, or a variable you set yourself,
+  isn't affected. To keep the old one: `keys edit NAME --var STRIPE_API_KEY`.
+
+### Fixed
+
+- Gemini's new keys, which start with `AQ.`, are recognised, checked and found by
+  `keys scan`. `keys check` refused to send them.
+- A bad Gemini or xAI key is reported as refused, not as "answered HTTP 400".
+- An OpenAI key that isn't allowed to list the models is no longer reported as
+  refused.
+
 ## [3.12.0] - 2026-12-25
 
 With what was planned as 3.11, which wasn't released by itself.

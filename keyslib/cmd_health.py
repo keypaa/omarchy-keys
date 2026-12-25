@@ -3,7 +3,7 @@
 import json
 import sys
 
-from . import check as checks, cmd_backup, log, remind
+from . import check as checks, cmd_backup, cmd_rotate, log, remind
 from .cmd_keys import sorted_entries
 from .files import LAUNCHER
 from .model import KeyringLocked, KeysError, may_be, quoted, validate_name
@@ -97,8 +97,15 @@ def cmd_remind(store, args):
     if action == "now":
         if remind.setting() is not False and cmd_backup.remind(remind.notify) and not args.quiet:
             say("Reminded: back up the vault")
+        if remind.setting() is not False:
+            for name in cmd_rotate.remind(remind.notify):
+                if not args.quiet:
+                    say("Reminded: delete the old key of %s" % name)
         try:
-            sent = remind.run_now(sorted_entries(store))
+            entries = sorted_entries(store)
+            sent = remind.run_now(entries)
+            if remind.setting() is not False:
+                sent += [(name, "over a year old") for name in cmd_rotate.remind_aged(entries, remind.notify)]
         except KeyringLocked as e:
             # Every morning until a key is first used: not a failed timer.
             warn("%s; no expiry date was checked" % e.problem)

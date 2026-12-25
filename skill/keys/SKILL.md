@@ -162,7 +162,7 @@ a reason to doubt, not routinely.
 | `status` | Means | What to do |
 |---|---|---|
 | `ok` | The provider accepts the key | The problem is elsewhere: the variable name, the endpoint, the request. `detail` may say the credit left |
-| `invalid` | The provider refused it | Expired or revoked: ask the user to copy a new one and run `keys add -c --force NAME` (it keeps the key's projects and variable, so nothing else changes for you) |
+| `invalid` | The provider refused it | Expired or revoked: ask the user to run `keys rotate NAME` in their terminal (it keeps the key's projects and variable, so nothing else changes for you) |
 | `refused` | Not sent: the key doesn't match the provider it's filed under | Tell the user; they fix it with `keys edit NAME --provider …` |
 | `error` | No answer (network, rate limit, server) | Retry later, or carry on |
 | `unsupported` | `keys` can't check this provider | Judge from the provider's own error |
@@ -237,4 +237,4 @@ which only the user can do). Ask the user, and let them run it.
 | `keys check [NAME] [--json]` | Ask the key's own provider whether it works (network; only when in doubt) | Yes, sent only to that provider |
 | `keys doctor [--json]` | Check the user's setup; each problem with its fix | Never shown; a vault's are opened to check them |
 | `keys scan [PATH…] [--no-history] [--staged] [--json]` | Find keys in plain text; **exit 1 = found**, not failed | Yes, compared in memory; prints masked hints only |
-| `keys add`, `keys import`, `keys encrypt`, `keys unlock`, `keys lock`, `keys password`, `keys repair`, `keys backup`, `keys copy`, `keys rm`, `keys edit`, `keys remind`, `keys hook`, `keys log` | The user's commands, for managing keys | Don't run them for the user |
+| `keys add`, `keys import`, `keys encrypt`, `keys unlock`, `keys lock`, `keys password`, `keys repair`, `keys backup`, `keys copy`, `keys rotate`, `keys rm`, `keys edit`, `keys remind`, `keys hook`, `keys log` | The user's commands, for managing keys | Don't run them for the user |

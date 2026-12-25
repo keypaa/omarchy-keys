@@ -104,10 +104,15 @@ def cmd_add(store, args):
         say("  The old key's expiry (%s) was cleared; if this one expires: keys edit %s --expires 90d"
             % (old["expires"], name))
 
-    if not args.from_clipboard and sys.stdin.isatty() and sysclip.in_history(secret):
+    tidy_clipboard(secret, args.from_clipboard)
+
+def tidy_clipboard(secret, from_clipboard):
+    """The key was just saved: take it out of the clipboard and its history."""
+    from . import sysclip
+    if not from_clipboard and sys.stdin.isatty() and sysclip.in_history(secret):
         warn("Omarchy's clipboard history has this key from when you copied it. Open the history (Super+Ctrl+V), "
              "select it and press Delete. Next time, keys add -c does that for you.")
-    if args.from_clipboard:
+    if from_clipboard:
         removed, clip = sysclip.scrub(secret)
         if removed:
             say("  Removed it from Omarchy's clipboard history")

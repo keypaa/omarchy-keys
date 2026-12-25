@@ -22,7 +22,7 @@ COMMANDS = {
     "add": "cmd_keys", "list": "cmd_keys", "copy": "cmd_keys", "edit": "cmd_keys", "rm": "cmd_keys",
     "run": "cmd_projects", "env": "cmd_projects", "vars": "cmd_projects", "projects": "cmd_projects",
     "init": "cmd_projects",
-    "import": "cmd_import", "scan": "cmd_scan", "hook": "cmd_guard", "log": "cmd_guard", "check": "cmd_health", "remind": "cmd_health",
+    "import": "cmd_import", "scan": "cmd_scan", "hook": "cmd_guard", "log": "cmd_guard", "check": "cmd_health", "rotate": "cmd_rotate", "remind": "cmd_health",
     "encrypt": "cmd_encrypt", "unlock": "cmd_encrypt",
     "lock": "cmd_vault", "password": "cmd_vault", "repair": "cmd_vault", "backup": "cmd_backup",
     "skill": "cmd_tools", "doctor": "cmd_tools",

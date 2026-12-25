@@ -91,7 +91,7 @@ def check_keyring(store_factory):
     for e in entries:
         if e["expiry"] == "expired":
             yield Finding(s, WARN, "%s expired on %s" % (e["name"], e["expires"]),
-                          "Replace it: copy a new key, then keys add -c --force %s" % e["name"])
+                          "Replace it: keys rotate %s" % e["name"])
         elif e["expiry"] == "soon":
             yield Finding(s, WARN, "%s expires on %s" % (e["name"], e["expires"]),
                           "Make a new key at the provider before then.")
