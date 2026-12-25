@@ -964,10 +964,9 @@ Panel {
             status: checking ? strings.t("checking").arg(modelData.provider) : root.alertText(alert, modelData)
             statusColor: checking ? root.foreground : root.alertColor(alert.kind)
             // The status already names the provider when it refused the key.
-            details: [Model.subtitle(modelData, alert.kind === "invalid" || alert.kind === "refused"),
-              modelData.ask ? strings.t("asksFirst") : "",
-              alert.kind === "" && modelData.expires ? root.expiryText(modelData.expires) : ""]
-              .filter(function(part) { return part !== "" }).join(" · ")
+            details: Model.subtitle(modelData, alert.kind === "invalid" || alert.kind === "refused",
+              [alert.kind === "" && (modelData.expires || hasCursor) ? root.expiryText(modelData.expires) : "",
+                modelData.ask ? strings.t("asksFirst") : ""])
             canTest: modelData.checkable && (hasCursor || hovered) && !checking
             canEdit: hasCursor || hovered
             asks: modelData.ask

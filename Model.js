@@ -254,9 +254,11 @@ function projects(raw) {
 }
 
 // What a row says under the name: "OpenRouter · inkling, detector".
-function subtitle(entry, withoutProvider) {
+// `notes` (when it expires...) come before what can be long: the row may be cut.
+function subtitle(entry, withoutProvider, notes) {
   var parts = []
   if (entry.provider && !withoutProvider) parts.push(entry.provider)
+  parts = parts.concat((notes || []).filter(function(note) { return note !== "" }))
   if (entry.projects.length) parts.push(entry.projects.join(", "))
   // A key its provider accepted at the last `keys check`: ✓ and what it said.
   if (entry.check && entry.check.status === "ok") parts.push("✓ " + (entry.check.detail || "works"))

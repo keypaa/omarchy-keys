@@ -132,6 +132,7 @@ test("check results: validated, shortened, shown under the name", () => {
     { name: "ex", check: "ok" }]))
   assert.deepStrictEqual(ok.check, { status: "ok", detail: "1,007 credits left" })
   assert.strictEqual(M.subtitle(ok), "Firecrawl · ✓ 1,007 credits left")
+  assert.strictEqual(M.subtitle(ok, false, ["Expires in 90 days", ""]), "Firecrawl · Expires in 90 days · ✓ 1,007 credits left")
   assert.strictEqual(M.subtitle({ provider: "Groq", projects: ["x"], check: null }, true), "x")
   assert.strictEqual(M.subtitle({ provider: "Exa", projects: [], check: { status: "ok", detail: "" } }), "Exa · ✓ works")
   assert.strictEqual(bad.check, null)

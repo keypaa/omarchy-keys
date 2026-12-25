@@ -22,6 +22,9 @@ All notable changes to `keys`. The format follows
 
 ### Fixed
 
+- In the panel, the time a key has left could be cut off at the end of its row.
+  It now comes right after the provider, and the selected key says so when it has
+  no expiry date.
 - A damaged vault said nothing while you listed or used its other keys: you
   learned of it at the next save, or from `keys doctor`. Now every command says
   so, and the panel too.
