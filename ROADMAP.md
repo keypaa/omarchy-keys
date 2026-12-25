@@ -10,7 +10,8 @@ These hold in every version:
 1. **Secrets stay in the store**: GNOME Keyring, or keys' own encrypted vault. A
    secret leaves it only when you ask, for one of these: the clipboard (`copy`), a
    command's environment (`run`), a `.env` file, written `0600` (`env`), its own
-   provider's fixed endpoint (`check`), or the other store (`encrypt`).
+   provider's fixed endpoint (`check`), the other store (`encrypt`), or an encrypted
+   copy of the vault (`backup`).
 2. **An unencrypted store is never passed off as a safe one.** Omarchy's default
    keyring has no password, so it's readable text on disk. `keys` says so, and
    `keys encrypt` fixes it.
@@ -31,11 +32,6 @@ anyone. Until then it stays a choice, marked as new.
 [What's left to do](docs/vault.md#before-it-becomes-the-default), and
 [the brief for the reviewer](docs/vault-review.md).
 
-## Next: v3.12
-
-- Done: an older copy of the vault is noticed, damage is told at once, and
-  UTF-16 files are searched; `keys backup`, with a reminder when it gets old.
-
 ## Later
 
 - `keys rotate NAME`: replace a key at its provider, then everywhere it's used;
@@ -54,6 +50,7 @@ anyone. Until then it stays a choice, marked as new.
 
 | Version | What |
 |---|---|
+| v3.12.0 | `keys backup`; keys that ask first; `keys log`; `keys hook`; expiry dates in the panel |
 | v3.10.0 | `keys run --mask`; a faster start |
 | v3.9.0 | The vault: one encrypted file, without GNOME Keyring; a second review of the whole app |
 | v3.8.0 | The password asked for in Omarchy's own style |

@@ -4,34 +4,9 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [3.12.0] - 2026-12-25
 
-### Added
-
-- **`keys backup FOLDER`**: an encrypted copy of your vault on a USB stick or
-  another disk, checked to open, and a reminder when it gets old. `keys import`
-  brings the keys back, on a new computer too.
-
-### Security
-
-- **An older copy of the vault, put back in its place, is noticed**: `keys`
-  stops using it and says so, instead of quietly giving a replaced key its old
-  value. If your password changed since, it also tells you not to try the older
-  one. `keys repair` goes back to the newer one, or keeps the copy if you put it
-  there.
-
-### Fixed
-
-- In the panel, the time a key has left could be cut off at the end of its row.
-  It now comes right after the provider, and the selected key says so when it has
-  no expiry date.
-- A damaged vault said nothing while you listed or used its other keys: you
-  learned of it at the next save, or from `keys doctor`. Now every command says
-  so, and the panel too.
-- `keys scan` and the commit hook skipped text in UTF-16 or UTF-32, which some
-  Windows programs write.
-
-## [3.11.0] - not released yet
+With what was planned as 3.11, which wasn't released by itself.
 
 ### Added
 
@@ -44,12 +19,20 @@ All notable changes to `keys`. The format follows
   program or an agent can use one only after you click Allow, for 10 minutes.
 - **`keys log`**: which keys were used, when, and by what. Names only, on this
   computer; `keys log --off` stops it.
+- **`keys backup FOLDER`**: an encrypted copy of your vault on a USB stick or
+  another disk, checked to open, and a reminder when it gets old. `keys import`
+  brings the keys back, on a new computer too.
 
 ### Security
 
 - **The password window is a program of its own now**, and ends once you've typed
   the password. It was part of Omarchy's shell, which runs all day and kept the
   password in its memory: a crash report of the shell could have held it.
+- **An older copy of the vault, put back in its place, is noticed**: `keys`
+  stops using it and says so, instead of quietly giving a replaced key its old
+  value. If your password changed since, it also tells you not to try the older
+  one. `keys repair` goes back to the newer one, or keeps the copy if you put it
+  there.
 
 ### Fixed
 
@@ -58,6 +41,14 @@ All notable changes to `keys`. The format follows
 - A key typed in the place of a command (`keys run -- sk-…`) was repeated on
   screen.
 - In the panel, a project typed for one new key could also be given to the next.
+- In the panel, the time a key has left could be cut off at the end of its row.
+  It now comes right after the provider, and the selected key says so when it has
+  no expiry date.
+- A damaged vault said nothing while you listed or used its other keys: you
+  learned of it at the next save, or from `keys doctor`. Now every command says
+  so, and the panel too.
+- `keys scan` and the commit hook skipped text in UTF-16 or UTF-32, which some
+  Windows programs write.
 
 ## [3.10.0] - 2026-12-24
 
@@ -700,6 +691,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[3.12.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.12.0
 [3.10.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.10.0
 [3.9.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.9.0
 [3.8.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.8.0
