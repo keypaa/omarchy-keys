@@ -4,7 +4,7 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [3.13.0] - 2026-12-25
 
 ### Added
 
@@ -16,6 +16,8 @@ All notable changes to `keys`. The format follows
   Vercel, Stripe, Slack, DigitalOcean, SendGrid, Resend, Notion, Pinecone,
   Deepgram, AssemblyAI, Moonshot and TokenRouter. It also reads the expiry date from
   OpenRouter, Hugging Face, Cloudflare, Vercel and TokenRouter, which reminders then use.
+  Exa, NVIDIA and TokenRouter were tried with keys that work, the others only with
+  bad ones: if one refuses a key that works, please open an issue.
 
 ### Changed
 
@@ -719,6 +721,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[3.13.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.13.0
 [3.12.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.12.0
 [3.10.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.10.0
 [3.9.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.9.0

@@ -49,6 +49,7 @@ anyone. Until then it stays a choice, marked as new.
 
 | Version | What |
 |---|---|
+| v3.13.0 | `keys rotate`; `keys check` for 36 providers, with more expiry dates |
 | v3.12.0 | `keys backup`; keys that ask first; `keys log`; `keys hook`; expiry dates in the panel |
 | v3.10.0 | `keys run --mask`; a faster start |
 | v3.9.0 | The vault: one encrypted file, without GNOME Keyring; a second review of the whole app |
