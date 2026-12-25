@@ -14,7 +14,7 @@ PREFIXES = (
     (r"hf_", "HuggingFace"),
     (r"gsk_", "Groq"),
     (r"xai-", "xAI"),
-    (r"AIza[0-9A-Za-z_-]{30}", "Gemini"),
+    (r"(?:AIza[0-9A-Za-z_-]{30}|AQ\.[0-9A-Za-z_-]{30})", "Gemini"),
     (r"r8_", "Replicate"),
     (r"pplx-", "Perplexity"),
     (r"tvly-", "Tavily"),
@@ -24,6 +24,13 @@ PREFIXES = (
     (r"csk-", "Cerebras"),
     (r"pa-", "Voyage"),
     (r"fc-", "Firecrawl"),
+    (r"pcsk_", "Pinecone"),
+    (r"cf(?:ut|at)_", "Cloudflare"),
+    (r"do[po]_v1_", "DigitalOcean"),
+    (r"[sr]k_(?:live|test)_", "Stripe"),
+    (r"xox[abeoprs]-", "Slack"),
+    (r"SG\.", "SendGrid"),
+    (r"ntn_", "Notion"),
 )
 # Shapes that are someone's key, though not one keys names a provider for.
 VENDOR = re.compile(r"(?:[rsp]k_(?:live|test)_|sk-|gh[oprsu]_|github_pat_|xox[abeoprs]-|glpat-|AKIA|SG\.)")

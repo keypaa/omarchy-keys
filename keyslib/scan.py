@@ -51,6 +51,7 @@ SHAPES = (
     (r"gsk_[A-Za-z0-9]{40,}", "Groq"),
     (r"xai-[A-Za-z0-9]{60,}", "xAI"),
     (r"AIza[0-9A-Za-z_-]{35}", "Gemini"),
+    (r"AQ\.Ab[0-9A-Za-z_-]{40,}", "Gemini"),
     (r"r8_[A-Za-z0-9]{30,}", "Replicate"),
     (r"pplx-[A-Za-z0-9]{40,}", "Perplexity"),
     (r"tvly-(?:dev-|prod-)?[A-Za-z0-9]{24,}", "Tavily"),
@@ -67,7 +68,7 @@ SHAPES = (
 # only there is the whole format tried (a regex alternation over the prefixes,
 # run at every position, is ~50x slower on a big tree).
 PREFIXES = tuple(p.encode() for p in (
-    "sk-or-v1-", "sk-ant-", "sk-proj-", "sk-svcacct-", "sk-admin-", "hf_", "gsk_", "xai-", "AIza", "r8_",
+    "sk-or-v1-", "sk-ant-", "sk-proj-", "sk-svcacct-", "sk-admin-", "hf_", "gsk_", "xai-", "AIza", "AQ.Ab", "r8_",
     "pplx-", "tvly-", "ghp_", "gho_", "ghu_", "ghs_", "github_pat_", "fw_", "nvapi-", "csk-", "fc-"))
 SHAPE_RES = tuple((re.compile((r"(?:%s)(?![%s])" % (p, KEY_CHARS)).encode()), provider) for p, provider in SHAPES)
 _KEY_BYTES = frozenset(b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")

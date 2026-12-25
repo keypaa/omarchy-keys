@@ -36,8 +36,9 @@ class FakeConnection:
     def __init__(self, host, response=None, error=None):
         self.host, self.response, self.error = host, response, error
 
-    def request(self, method, path, headers):
+    def request(self, method, path, headers, body=None):
         FakeConnection.calls.append((self.host, method, path, dict(headers)))
+        self.body = FakeConnection.body = body
         if self.error:
             raise self.error
 
@@ -85,7 +86,7 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(FakeConnection.calls, [])
 
     def test_unknown_provider_is_never_sent(self):
-        r = check.check("Exa", "x" * 30, connect=answer(200))
+        r = check.check("Modal", "x" * 30, connect=answer(200))
         self.assertEqual(r["status"], "unsupported")
         self.assertEqual(FakeConnection.calls, [])
 
@@ -199,11 +200,87 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(check.check("Firecrawl", FC_KEY, connect=answer(401, denied))["status"], "invalid")
 
 
+    KEYS = {"openai": "sk-proj-", "gemini": "AIza", "xai": "xai-", "voyage": "pa-", "nvidia": "nvapi-", "moonshot": "sk-",
+            "pinecone": "pcsk_", "digitalocean": "dop_v1_", "stripe": "sk_test_", "slack": "xoxb-", "sendgrid": "SG.",
+            "resend": "re_", "notion": "ntn_", "cloudflare": "cfut_"}
+
+    def ask(self, provider, status, body, key=None):
+        self.key = key or self.KEYS.get(provider, "") + "a1B2" * 10
+        r = check.check(provider, self.key, connect=answer(status, json.dumps(body).encode()))
+        self.assertNotIn(self.key, json.dumps(r))
+        return r["status"], r["detail"], r.get("expires")
+
+    def test_v313_answers(self):
+        """What each provider said to a bad key on 2026-12-25, and what its documentation says of a good one."""
+        for provider, status, body, wanted, says in [
+                ("gemini", 400, {"error": {"code": 400, "details": [{"reason": "API_KEY_INVALID"}]}}, "invalid", "refused"),
+                ("gemini", 400, {"error": {"details": ["x", None]}}, "error", "400"),
+                ("xai", 400, {"code": "invalid-argument", "error": "Incorrect API key provided. You can"}, "invalid", "refused"),
+                ("xai", 400, {"error": ["Incorrect"]}, "error", "400"),
+                ("openai", 403, {"error": {"message": "You have insufficient permissions. Missing scopes: api.model.read"}}, "ok", "no permission"),
+                ("openai", 401, {"error": {"message": "Incorrect API key provided"}}, "invalid", "refused"),
+                ("exa", 401, {"tag": "INVALID_API_KEY"}, "invalid", "refused"),
+                ("exa", 403, {}, "error", "doesn't say"),
+                ("nvidia", 401, {}, "invalid", "refused"),
+                ("wandb", 200, {"data": {"viewer": None}}, "invalid", "doesn't know"),
+                ("wandb", 200, {"data": {"viewer": {"username": "octo"}}}, "ok", "as octo"),
+                ("wandb", 200, {"errors": []}, "error", "didn't say"),
+                ("slack", 200, {"ok": False, "error": "invalid_auth"}, "invalid", "refused"),
+                ("slack", 200, {"ok": False, "error": "fatal_error"}, "error", "didn't say"),
+                ("slack", 200, {"ok": True, "user": "bot"}, "ok", "as bot"),
+                ("slack", 200, {"ok": True, "user": "<b>"}, "ok", "works"),
+                ("moonshot", 200, {"data": {"available_balance": 49.58}}, "ok", "$49.58 left"),
+                ("stripe", 403, {}, "ok", "no permission"), ("stripe", 401, {}, "invalid", "refused"),
+                ("stripe", 200, {"available": [{"amount": 123456, "currency": "usd"}]}, "ok", "works"),
+                ("digitalocean", 200, {"account": {"status": "locked"}}, "ok", "locked"),
+                ("resend", 401, {"name": "restricted_api_key"}, "ok", "no permission"),
+                ("resend", 400, {"message": "API key is invalid"}, "invalid", "refused"),
+                ("cloudflare", 200, {"result": {"status": "expired"}}, "invalid", "expired"),
+                ("cloudflare", 401, {}, "invalid", "refused"),
+                ("vercel", 403, {"error": {"invalidToken": True}}, "invalid", "refused")]:
+            with self.subTest(provider, body=body):
+                got = self.ask(provider, status, body)
+                self.assertEqual(got[0], wanted)
+                self.assertIn(says, got[1])
+                self.assertNotIn("1,234", got[1])  # what's on a Stripe account is nobody's business
+        self.assertEqual(self.ask("cloudflare", 401, {}, key="a1B2" * 10)[0], "error")  # may be an account's
+
+    def test_v313_expiry(self):
+        self.assertEqual(self.ask("cloudflare", 200, {"result": {"status": "active", "expires_on": "2031-01-02T00:00:00Z"}})[2], "2031-01-02")
+        self.assertEqual(self.ask("vercel", 200, {"token": {"expiresAt": 1925078400000}})[2], "2031-01-02")
+        self.assertEqual(self.ask("huggingface", 200, {"name": "me", "auth": {"expiresAt": "2031-01-02T00:00:00.000Z"}}, "hf_" + "a1" * 17),
+                         ("ok", "works, as me", "2031-01-02"))
+        self.assertEqual(self.ask("openrouter", 200, {"data": {"expires_at": "2031-01-02T23:59:59Z", "limit_remaining": 1}}, OR_KEY)[1:],
+                         ("works, $1 left", "2031-01-02"))
+        for odd in (None, "", "soon", "2031-13-01", "2031-01-021", -1e11, 1e300, float("nan"), True, [], {}, 10**400):
+            self.assertEqual(check._expires(odd).get("expires", ""), "" if odd != -1e11 else "1966-10-31", odd)
+
+    def test_v313_how_the_key_is_sent(self):
+        self.ask("nvidia", 200, {})
+        host, method, path, headers = FakeConnection.calls[-1]
+        self.assertEqual((host, method, path, FakeConnection.body),
+                         ("api.ngc.nvidia.com", "POST", "/v3/keys/get-caller-info", "credentials=" + self.key))
+        self.assertNotIn(self.key, str(headers))
+        self.ask("wandb", 200, {})
+        self.assertNotIn(self.key, FakeConnection.body)
+        self.assertTrue(FakeConnection.calls[-1][3]["Authorization"].startswith("Basic "))
+        self.ask("deepgram", 200, {})
+        self.assertEqual(FakeConnection.calls[-1][3]["Authorization"], "Token " + self.key)
+        self.assertIsNone(FakeConnection.body)
+        for spec in check.PROVIDERS.values():
+            self.assertNotIn("mutation", spec.get("body", ""))  # they only ask
+
+    def test_new_gemini_keys(self):
+        key = "AQ.Ab8RN6" + "a1B2_-" * 7
+        self.assertEqual(self.ask("Gemini", 200, {}, key)[0], "ok")
+        self.assertEqual(FakeConnection.calls[-1][3]["x-goog-api-key"], key)
+
+
 class CheckCommandTest(unittest.TestCase):
     def setUp(self):
         self.store = FakeStore()
         add(self.store, "openrouter", "OpenRouter", secret=OR_KEY)
-        add(self.store, "exa", "Exa", secret="e" * 32)
+        add(self.store, "modal", "Modal", secret="e" * 32)
         FakeConnection.calls = []
 
     def run_check(self, *argv, connect):
@@ -213,9 +290,9 @@ class CheckCommandTest(unittest.TestCase):
     def test_check_all_reads_only_checkable_secrets(self):
         r = self.run_check(connect=answer(200, b"{}"))
         self.assertEqual(r.code, 0, r.err)
-        self.assertEqual(self.store.secret_reads, ["openrouter"])  # Exa's key never left the keyring
+        self.assertEqual(self.store.secret_reads, ["openrouter"])  # Modal's key never left the keyring
         self.assertIn("✓ openrouter", r.out)
-        self.assertIn("– exa", r.out)
+        self.assertIn("– modal", r.out)
         self.assertNotIn(OR_KEY, r.out + r.err)
 
     def test_invalid_exits_1_and_is_recorded_for_the_panel(self):
@@ -224,7 +301,7 @@ class CheckCommandTest(unittest.TestCase):
         listed = json.loads(run(self.store, "list", "--json").out)
         by_name = {e["name"]: e for e in listed}
         self.assertEqual(by_name["openrouter"]["check"]["status"], "invalid")
-        self.assertNotIn("check", by_name["exa"])
+        self.assertNotIn("check", by_name["modal"])
 
     def test_replacing_renaming_removing_update_the_record(self):
         self.run_check("openrouter", connect=answer(200, b"{}"))

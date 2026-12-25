@@ -1,10 +1,12 @@
 """keys check: ask each key's own provider whether the key still works.
 
-This is the only place keys talks to the network, and only when asked. The
+This is the only place keys talks to the network, and only when asked (keys
+check, keys rotate, the panel's test). The
 rules that keep a key from going anywhere it shouldn't:
 
 - Every endpoint is a constant in PROVIDERS below: a fixed https host and
-  path per provider. Nothing a user, a .keys file, an environment variable or
+  path per provider, and a fixed question for the few that take one. Every
+  request only reads: none costs credit or changes anything. Nothing a user, a .keys file, an environment variable or
   a server says can change where a key is sent.
 - A key goes only to the provider it belongs to: its stored provider must be
   in PROVIDERS, the key must have that provider's prefix (when it has one),
@@ -15,7 +17,7 @@ rules that keep a key from going anywhere it shouldn't:
   reported as an error and never followed, since following one would carry
   the key's header to wherever it points.
 - Responses are bounded (64 KB, 10 s), and only numbers and a validated
-  account name are read from them: no response text is ever printed, so an
+  account name or date are read from them: no response text is ever printed, so an
   error page that echoes the key can't put it on screen.
 """
 
@@ -58,16 +60,34 @@ def _account(value):
 
 # ---- what each provider's answer tells us (beyond "the key works") ----------
 
+def _dict(data, *path):
+    """data[a][b]..., {} where that isn't there."""
+    for name in path:
+        data = data.get(name) if isinstance(data, dict) else None
+    return data if isinstance(data, dict) else {}
+
+
+def _expires(value):
+    """{"expires": day} for '2027-01-31T10:00:00Z' or milliseconds since 1970."""
+    try:
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return {"expires": dt.datetime.fromtimestamp(value / 1000, dt.timezone.utc).date().isoformat()}
+        if isinstance(value, str) and re.match(r"[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9])", value):
+            return {"expires": dt.date.fromisoformat(value[:10]).isoformat()}
+    except (ValueError, OverflowError, OSError):
+        pass
+    return {}
+
+
 def _openrouter(data, headers):
-    d = data.get("data") if isinstance(data, dict) else None
-    if not isinstance(d, dict):
-        return {}
+    d = _dict(data, "data")
+    out = _expires(d.get("expires_at"))
     remaining, usage = _number(d.get("limit_remaining")), _number(d.get("usage"))
     if remaining is not None:
-        return {"detail": "$%s left" % _fmt(remaining), "credit": remaining}
-    if usage is not None:
-        return {"detail": "$%s used, no limit" % _fmt(usage)}
-    return {}
+        out.update(detail="$%s left" % _fmt(remaining), credit=remaining)
+    elif usage is not None:
+        out["detail"] = "$%s used, no limit" % _fmt(usage)
+    return out
 
 
 def _firecrawl(data, headers):
@@ -102,21 +122,20 @@ def _github(data, headers):
     if login:
         out["detail"] = "as %s" % login
     # Fine-grained and classic tokens with an expiry say when, in a header.
-    when = headers.get("github-authentication-token-expiration", "")
-    m = re.match(r"^(\d{4}-\d{2}-\d{2})", when)
-    if m:
-        out["expires"] = m.group(1)
+    out.update(_expires(headers.get("github-authentication-token-expiration")))
     return out
 
 
 def _huggingface(data, headers):
-    name = _account(data.get("name")) if isinstance(data, dict) else None
-    return {"detail": "as %s" % name} if name else {}
+    return dict(_named(_dict(data).get("name")), **_expires(_dict(data, "auth").get("expiresAt")))
+
+
+def _named(name):
+    return {"detail": "as %s" % name} if _account(name) else {}
 
 
 def _replicate(data, headers):
-    name = _account(data.get("username")) if isinstance(data, dict) else None
-    return {"detail": "as %s" % name} if name else {}
+    return _named(_dict(data).get("username"))
 
 
 def _xai(data, headers):
@@ -150,7 +169,14 @@ def _elevenlabs(data, headers):
     return {"detail": "%s credits left" % _fmt(left), "credit": left} if left is not None else {}
 
 
-def _elevenlabs_denied(status, data):
+NO_PERMISSION = {"status": OK, "detail": "works (it has no permission to say more)"}
+
+
+def _refused(host, status):
+    return {"status": INVALID, "detail": "%s refused it (HTTP %d)" % (host, status)}
+
+
+def _elevenlabs_denied(status, data, secret):
     # ElevenLabs keys are restricted by default: a real key without the User
     # permission is turned away from the plan with missing_permissions, which
     # only a key ElevenLabs recognised can get. A bad key gets invalid_api_key,
@@ -160,28 +186,111 @@ def _elevenlabs_denied(status, data):
     if reason == "missing_permissions" and status in (401, 403):
         return {"status": OK, "detail": "works (it has no permission to read the plan)"}
     if reason == "invalid_api_key":
-        return {"status": INVALID, "detail": "api.elevenlabs.io refused it (HTTP %d)" % status}
+        return _refused("api.elevenlabs.io", status)
     return None
 
 
+def _openai_denied(status, data, secret):
+    # A restricted key that may not list the models: only a real one gets this.
+    message = _dict(data, "error").get("message")
+    if isinstance(message, str) and "Missing scopes" in message:
+        return NO_PERMISSION
+
+
+def _gemini_denied(status, data, secret):
+    # A bad key gets a 400, like a badly written request.
+    details = _dict(data, "error").get("details")
+    if isinstance(details, list) and any(_dict(d).get("reason") == "API_KEY_INVALID" for d in details):
+        return _refused("generativelanguage.googleapis.com", status)
+
+
+def _xai_denied(status, data, secret):
+    message = _dict(data).get("error")
+    if isinstance(message, str) and message.startswith("Incorrect API key"):
+        return _refused("api.x.ai", status)
+
+
+def _wandb(data, headers):
+    # Anyone may ask who they are; a bad key is told "nobody".
+    if "data" not in _dict(data):
+        return {"status": ERROR, "detail": "api.wandb.ai didn't say whether it works"}
+    user = _dict(data, "data", "viewer")
+    return _named(user.get("username")) if user else {"status": INVALID, "detail": "api.wandb.ai doesn't know it"}
+
+
+def _slack(data, headers):
+    # Slack answers 200 to everything, and says in the body how it went.
+    d = _dict(data)
+    if d.get("ok") is True:
+        return _named(d.get("user"))
+    if d.get("error") in ("invalid_auth", "not_authed", "account_inactive", "token_revoked", "token_expired"):
+        return {"status": INVALID, "detail": "slack.com refused it"}
+    return {"status": ERROR, "detail": "slack.com didn't say whether it works"}
+
+
+def _cloudflare(data, headers):
+    d = _dict(data, "result")
+    if d.get("status") in ("disabled", "expired"):
+        return {"status": INVALID, "detail": d["status"]}
+    return _expires(d.get("expires_on"))
+
+
+def _cloudflare_denied(status, data, secret):
+    # Tokens a user owns are asked about here; an account's need its number.
+    if not secret.startswith("cfut_"):
+        return {"status": ERROR, "detail": "no user token of Cloudflare's; one owned by an account can't be checked"}
+
+
+def _vercel(data, headers):
+    return _expires(_dict(data, "token").get("expiresAt"))
+
+
+def _moonshot(data, headers):
+    left = _number(_dict(data, "data").get("available_balance"))
+    return {"detail": "$%s left" % _fmt(left), "credit": max(left, 0)} if left is not None else {}
+
+
+def _digitalocean(data, headers):
+    return {"detail": "but the account is locked"} if _dict(data, "account").get("status") == "locked" else {}
+
+
+def _resend_denied(status, data, secret):
+    d = _dict(data)
+    if d.get("name") == "restricted_api_key" and status == 401:  # it may only send
+        return NO_PERMISSION
+    if status == 400 and d.get("message") == "API key is invalid":
+        return _refused("api.resend.com", status)
+
+
+def _scoped(status, data, secret):
+    """For a provider that says 401 to a bad key, 403 to one that may not look."""
+    return NO_PERMISSION if status == 403 else None
+
+
+def _unclear(host):
+    return lambda status, data, secret: {
+        "status": ERROR, "detail": "%s answered HTTP 403, which doesn't say if the key works" % host} if status == 403 else None
+
+
 # provider (normalised) -> how to check it. `prefix`: the key must match it.
-# `auth`: "bearer" or the name of the header that carries the key. `denied`:
-# reads a 400/401/403 answer, for a provider whose status code alone doesn't
-# say whether the key is bad.
+# `auth`: how the key is carried: "bearer", "token", "basic", "form" (in the
+# body) or the name of a header. `body`: what's asked, for one that needs a
+# POST. `denied`: reads a 400/401/403 answer, for a provider whose status code
+# alone doesn't say whether the key is bad.
 PROVIDERS = {
     "openrouter": {"host": "openrouter.ai", "path": "/api/v1/key", "prefix": r"sk-or-", "read": _openrouter},
-    "openai": {"host": "api.openai.com", "path": "/v1/models", "prefix": r"sk-"},
+    "openai": {"host": "api.openai.com", "path": "/v1/models", "prefix": r"sk-", "denied": _openai_denied},
     "anthropic": {"host": "api.anthropic.com", "path": "/v1/models", "prefix": r"sk-ant-",
                   "auth": "x-api-key", "headers": {"anthropic-version": "2023-06-01"}},
     "huggingface": {"host": "huggingface.co", "path": "/api/whoami-v2", "prefix": r"hf_", "read": _huggingface},
     "groq": {"host": "api.groq.com", "path": "/openai/v1/models", "prefix": r"gsk_"},
     "gemini": {"host": "generativelanguage.googleapis.com", "path": "/v1beta/models?pageSize=1",
-               "prefix": r"AIza", "auth": "x-goog-api-key"},
+               "prefix": r"(?:AIza|AQ\.)", "auth": "x-goog-api-key", "denied": _gemini_denied},
     "mistral": {"host": "api.mistral.ai", "path": "/v1/models"},
     "github": {"host": "api.github.com", "path": "/user", "prefix": r"(?:ghp_|gho_|ghu_|github_pat_)",
                "read": _github, "headers": {"Accept": "application/vnd.github+json"}},
     "deepseek": {"host": "api.deepseek.com", "path": "/user/balance", "prefix": r"sk-", "read": _deepseek},
-    "xai": {"host": "api.x.ai", "path": "/v1/api-key", "prefix": r"xai-", "read": _xai},
+    "xai": {"host": "api.x.ai", "path": "/v1/api-key", "prefix": r"xai-", "read": _xai, "denied": _xai_denied},
     "firecrawl": {"host": "api.firecrawl.dev", "path": "/v2/team/credit-usage", "prefix": r"fc-",
                   "read": _firecrawl},
     "replicate": {"host": "api.replicate.com", "path": "/v1/account", "prefix": r"r8_", "read": _replicate},
@@ -193,14 +302,47 @@ PROVIDERS = {
     "tavily": {"host": "api.tavily.com", "path": "/usage", "prefix": r"tvly-", "read": _tavily},
     "elevenlabs": {"host": "api.elevenlabs.io", "path": "/v1/user/subscription", "auth": "xi-api-key",
                    "read": _elevenlabs, "denied": _elevenlabs_denied},
+    # Exa has no call about the key itself; this lists its Websets.
+    "exa": {"host": "api.exa.ai", "path": "/websets/v0/websets?limit=1", "auth": "x-api-key",
+            "denied": _unclear("api.exa.ai")},
+    "voyage": {"host": "api.voyageai.com", "path": "/v1/files?limit=1", "prefix": r"pa-"},
+    # Not in NVIDIA's documentation, but NVIDIA's own, and what TruffleHog (a
+    # scanner for leaked keys) asks: the documented calls answer a bad key too.
+    "nvidia": {"host": "api.ngc.nvidia.com", "path": "/v3/keys/get-caller-info", "prefix": r"nvapi-", "auth": "form",
+               "body": "credentials="},
+    "wandb": {"host": "api.wandb.ai", "path": "/graphql", "auth": "basic", "read": _wandb,
+              "headers": {"Content-Type": "application/json"}, "body": '{"query": "{ viewer { username } }"}'},
+    "moonshot": {"host": "api.moonshot.ai", "path": "/v1/users/me/balance", "prefix": r"sk-", "read": _moonshot},
+    "deepgram": {"host": "api.deepgram.com", "path": "/v1/projects", "auth": "token", "denied": _scoped},
+    "assemblyai": {"host": "api.assemblyai.com", "path": "/v2/transcript?limit=1", "auth": "Authorization"},
+    "pinecone": {"host": "api.pinecone.io", "path": "/indexes", "prefix": r"pcsk_", "auth": "Api-Key",
+                 "headers": {"X-Pinecone-Api-Version": "2026-10"}, "denied": _scoped},
+    "cloudflare": {"host": "api.cloudflare.com", "path": "/client/v4/user/tokens/verify", "read": _cloudflare,
+                   "denied": _cloudflare_denied},
+    "vercel": {"host": "api.vercel.com", "path": "/v5/user/tokens/current", "read": _vercel},
+    "digitalocean": {"host": "api.digitalocean.com", "path": "/v2/account", "prefix": r"do[po]_v1_",
+                     "read": _digitalocean, "denied": _scoped},
+    "stripe": {"host": "api.stripe.com", "path": "/v1/balance", "prefix": r"[sr]k_(?:live|test)_", "denied": _scoped},
+    "slack": {"host": "slack.com", "path": "/api/auth.test", "prefix": r"xox[abeoprs]", "read": _slack},
+    "sendgrid": {"host": "api.sendgrid.com", "path": "/v3/scopes", "prefix": r"SG\.",
+                 "denied": _unclear("api.sendgrid.com")},
+    "resend": {"host": "api.resend.com", "path": "/domains", "prefix": r"re_", "denied": _resend_denied},
+    "notion": {"host": "api.notion.com", "path": "/v1/users/me", "prefix": r"(?:ntn_|secret_)",
+               "headers": {"Notion-Version": "2022-06-28"}, "denied": _scoped},
 }
 ALIASES = {"hf": "huggingface", "google": "gemini", "googleai": "gemini", "mistralai": "mistral",
-           "togetherai": "together", "fireworksai": "fireworks"}
+           "togetherai": "together", "fireworksai": "fireworks", "voyageai": "voyage", "weightsandbiases": "wandb",
+           "kimi": "moonshot"}
+
+
+def canonical(provider):
+    """'Google AI' -> 'gemini': one name for each provider."""
+    key = provider_id(provider)
+    return ALIASES.get(key, key)
 
 
 def spec_for(provider):
-    key = provider_id(provider)
-    return PROVIDERS.get(ALIASES.get(key, key))
+    return PROVIDERS.get(canonical(provider))
 
 
 def refusal(provider, secret):
@@ -241,11 +383,20 @@ def check(provider, secret, connect=None):
     if why:
         return {"status": REFUSED, "detail": why}
 
-    auth = spec.get("auth", "bearer")
+    auth, body = spec.get("auth", "bearer"), spec.get("body")
     headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
     headers.update(spec.get("headers", {}))
     if auth == "bearer":
         headers["Authorization"] = "Bearer " + secret
+    elif auth == "token":
+        headers["Authorization"] = "Token " + secret
+    elif auth == "basic":
+        import base64
+        headers["Authorization"] = "Basic " + base64.b64encode(b"api:" + secret.encode()).decode()
+    elif auth == "form":
+        from urllib.parse import quote
+        headers["Content-Type"] = "application/x-www-form-urlencoded"
+        body += quote(secret, safe="")
     else:
         headers[auth] = secret
 
@@ -253,9 +404,12 @@ def check(provider, secret, connect=None):
     import ssl
     conn = (connect or _connection)(spec["host"])
     try:
-        conn.request("GET", spec["path"], headers=headers)
+        if body is None:
+            conn.request("GET", spec["path"], headers=headers)
+        else:
+            conn.request("POST", spec["path"], body=body, headers=headers)
         response = conn.getresponse()
-        body = response.read(MAX_BODY + 1)
+        body = response.read(MAX_BODY + 1)  # the answer's, from here on
         status = response.status
         resp_headers = {k.lower(): v for k, v in response.getheaders()}
     except ssl.SSLError:
@@ -270,11 +424,11 @@ def check(provider, secret, connect=None):
     denied = spec.get("denied")
     if denied and status in (400, 401, 403) and len(body) <= MAX_BODY:
         try:
-            answer = denied(status, json.loads(body.decode("utf-8")))
-        except (UnicodeDecodeError, ValueError):
+            answer = denied(status, json.loads(body.decode("utf-8")), secret)
+        except (UnicodeDecodeError, ValueError, RecursionError):
             answer = None
         if answer:
-            return answer
+            return dict(answer)
     if status in (401, 403):
         return {"status": INVALID, "detail": "%s refused it (HTTP %d)" % (spec["host"], status)}
     if status == 402:
@@ -288,12 +442,12 @@ def check(provider, secret, connect=None):
 
     result = {"status": OK, "detail": "works"}
     reader = spec.get("read")
-    if reader and len(body) <= MAX_BODY:
+    if reader:
         try:
-            data = json.loads(body.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError):
+            data = json.loads(body.decode("utf-8")) if len(body) <= MAX_BODY else None
+        except (UnicodeDecodeError, ValueError, RecursionError):
             data = None
-        extra = reader(data, resp_headers) if data is not None else {}
+        extra = reader(data, resp_headers)
         if extra.get("detail") and extra.get("status", OK) == OK:
             extra["detail"] = "works, " + extra["detail"]
         result.update(extra)

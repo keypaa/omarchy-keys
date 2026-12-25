@@ -22,7 +22,7 @@ PORT=3000
 DATABASE_URL=postgres://u:p@h/db
 OPENROUTER_API_KEY=%s
 export HF_TOKEN='%s'  # main token
-STRIPE_SECRET_KEY="%s"
+STRIPE_LIVE_KEY="%s"
 JUDGE_KEY=%s
 GIT_TOKEN=ghp_%s
 TEMPLATE="${OPENROUTER_API_KEY}"
@@ -71,7 +71,7 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(self.secrets(), {"openrouter": OR, "huggingface": HF, "stripe": STRIPE})
         attrs = {n: a for n, (a, _) in self.store.items.items()}
         self.assertNotIn("var", attrs["openrouter"])                 # the provider's own variable
-        self.assertEqual(attrs["stripe"]["var"], "STRIPE_SECRET_KEY")  # kept as the file had it
+        self.assertEqual(attrs["stripe"]["var"], "STRIPE_LIVE_KEY")  # kept as the file had it
         self.assertEqual(attrs["stripe"]["project"], "inkling")
         self.assertIn("the same key as above, openrouter", r.out)    # JUDGE_KEY: one key, two variables
         with open(".env") as f:
@@ -112,7 +112,7 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(os.stat(".env").st_mode), 0o600)
         with open(".keys") as f:
             keys_file = f.read()
-        for line in ("OPENROUTER_API_KEY=openrouter", "HF_TOKEN=huggingface", "STRIPE_SECRET_KEY=stripe",
+        for line in ("OPENROUTER_API_KEY=openrouter", "HF_TOKEN=huggingface", "STRIPE_LIVE_KEY=stripe",
                      "JUDGE_KEY=openrouter"):
             self.assertIn(line + "\n", keys_file)
         # keys run now gives the same environment.

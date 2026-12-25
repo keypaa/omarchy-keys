@@ -46,9 +46,13 @@ class KeyringLocked(KeyringError):
 # with everything but letters and digits removed, lowercased.
 PROVIDER_VARS = {
     "anthropic": "ANTHROPIC_API_KEY",
+    "assemblyai": "ASSEMBLYAI_API_KEY",
     "cerebras": "CEREBRAS_API_KEY",
+    "cloudflare": "CLOUDFLARE_API_TOKEN",
     "cohere": "CO_API_KEY",
+    "deepgram": "DEEPGRAM_API_KEY",
     "deepseek": "DEEPSEEK_API_KEY",
+    "digitalocean": "DIGITALOCEAN_TOKEN",
     "elevenlabs": "ELEVENLABS_API_KEY",
     "exa": "EXA_API_KEY",
     "firecrawl": "FIRECRAWL_API_KEY",
@@ -63,14 +67,22 @@ PROVIDER_VARS = {
     "huggingface": "HF_TOKEN",
     "mistral": "MISTRAL_API_KEY",
     "mistralai": "MISTRAL_API_KEY",
+    "moonshot": "MOONSHOT_API_KEY",
+    "notion": "NOTION_TOKEN",
     "nvidia": "NVIDIA_API_KEY",
     "openai": "OPENAI_API_KEY",
     "openrouter": "OPENROUTER_API_KEY",
     "perplexity": "PERPLEXITY_API_KEY",
+    "pinecone": "PINECONE_API_KEY",
     "replicate": "REPLICATE_API_TOKEN",
+    "resend": "RESEND_API_KEY",
+    "sendgrid": "SENDGRID_API_KEY",
+    "slack": "SLACK_BOT_TOKEN",
+    "stripe": "STRIPE_SECRET_KEY",
     "tavily": "TAVILY_API_KEY",
     "together": "TOGETHER_API_KEY",
     "togetherai": "TOGETHER_API_KEY",
+    "vercel": "VERCEL_TOKEN",
     "voyage": "VOYAGE_API_KEY",
     "voyageai": "VOYAGE_API_KEY",
     "wandb": "WANDB_API_KEY",
@@ -81,9 +93,10 @@ PROVIDER_VARS = {
 
 # Display spellings offered by shell completion for --provider.
 PROVIDER_NAMES = (
-    "Anthropic", "Cerebras", "Cohere", "DeepSeek", "ElevenLabs", "Exa", "Firecrawl", "Fireworks",
-    "Gemini", "GitHub", "Groq", "HuggingFace", "Mistral", "NVIDIA", "OpenAI",
-    "OpenRouter", "Perplexity", "Replicate", "Tavily", "Together", "Voyage", "WandB", "xAI",
+    "Anthropic", "AssemblyAI", "Cerebras", "Cloudflare", "Cohere", "Deepgram", "DeepSeek", "DigitalOcean",
+    "ElevenLabs", "Exa", "Firecrawl", "Fireworks", "Gemini", "GitHub", "Groq", "HuggingFace", "Mistral",
+    "Moonshot", "Notion", "NVIDIA", "OpenAI", "OpenRouter", "Perplexity", "Pinecone", "Replicate", "Resend",
+    "SendGrid", "Slack", "Stripe", "Tavily", "Together", "Vercel", "Voyage", "WandB", "xAI",
 )
 
 

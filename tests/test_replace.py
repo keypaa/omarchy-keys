@@ -63,7 +63,7 @@ class CheckRecordsExpiryTest(unittest.TestCase):
 
     def test_unknown_provider_is_not_checkable(self):
         store = FakeStore()
-        add(store, "exa", "Exa", secret="e" * 32)
+        add(store, "modal", "Modal", secret="e" * 32)
         self.assertFalse(json.loads(run(store, "list", "--json").out)[0]["checkable"])
 
 
