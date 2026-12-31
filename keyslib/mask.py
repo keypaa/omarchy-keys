@@ -418,6 +418,14 @@ class _Relay:
 
     # ---- signals and stops
 
+    def _told(self):
+        """The signals that came, one by one."""
+        came = _signals(self.signals)
+        for i, one in enumerate(came):
+            self.woken = any(number == signal.SIGCONT for number, _, _ in came[i + 1:])
+            yield one
+        self.woken = False
+
     def _signal(self, number, from_terminal):
         if number == signal.SIGWINCH:
             if self.terminal:
@@ -490,13 +498,17 @@ class _Relay:
         self._pause()
         self._resume()
 
-    @staticmethod
-    def _pause():
+    woken = False  # a SIGCONT was read along with what's being handled now
+
+    def _pause(self):
         signal.signal(signal.SIGTSTP, signal.SIG_DFL)
         while signal.sigtimedwait({signal.SIGTSTP}, 0):
             pass
         signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTSTP})
-        os.kill(os.getpid(), signal.SIGTSTP)  # here until `fg`; or on at once, with no shell to come back to
+        # The shell sees the others in this job stop, and may say `fg` before
+        # we do. Stopping after that would be for good: nobody says it twice.
+        if not self.woken and signal.SIGCONT not in signal.sigpending():
+            os.kill(os.getpid(), signal.SIGTSTP)  # here until `fg`; or on at once, with no shell to come back to
         signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTSTP})
 
     def _resume(self):
@@ -549,7 +561,7 @@ class _Relay:
         """However long the reader takes. False if told to end meanwhile."""
         while out.pending and not out.gone:
             told, room, _ = select.select([self.signals], [out.fd] if out.poll else [], [], None if out.poll else 0)
-            for number, from_terminal, _ in _signals(self.signals) if told else ():
+            for number, from_terminal, _ in self._told() if told else ():
                 if number in (signal.SIGTERM, signal.SIGHUP):
                     return False
                 if number == signal.SIGTSTP:
@@ -586,7 +598,7 @@ class _Relay:
         ready = dict(poll.poll(None if wait is None else wait * 1000 + 1))
 
         if self.signals in ready:
-            for number, from_terminal, sender in _signals(self.signals):
+            for number, from_terminal, sender in self._told():
                 if sender != os.getpid() or number == signal.SIGCHLD:
                     self._signal(number, from_terminal)
         if self.report in ready:

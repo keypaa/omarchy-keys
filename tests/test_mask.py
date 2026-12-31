@@ -441,6 +441,24 @@ class TerminalTest(unittest.TestCase):
         t.type("fg\n")
         t.until("\r\ndone")
 
+    def test_fg_before_it_stopped(self):
+        """The shell saw the others stop and said `fg`: too late to stop now."""
+        def ends(before):
+            p = subprocess.Popen([sys.executable, "-c", """if True:
+                import os, signal, sys
+                sys.path.insert(0, %r)
+                from keyslib import mask
+                signal.pthread_sigmask(signal.SIG_BLOCK, mask.WATCHED)
+                relay = object.__new__(mask._Relay)
+                %s
+                relay._pause()""" % (str(ROOT), before)], process_group=0)
+            self.addCleanup(p.wait)
+            self.addCleanup(p.kill)
+            return not os.WIFSTOPPED(os.waitpid(p.pid, os.WUNTRACED)[1])
+        self.assertFalse(ends("pass"))
+        self.assertTrue(ends("os.kill(os.getpid(), signal.SIGCONT)"))
+        self.assertTrue(ends("relay.woken = True"))  # it was read already
+
     def test_with_nobody_to_come_back_to(self):
         """No shell: Ctrl+Z does nothing, as without keys."""
         t = self.open(py("signal.signal(signal.SIGTSTP, signal.SIG_DFL)\nprint('ready', flush=True)\ntime.sleep(1.5)\nprint('done')"))

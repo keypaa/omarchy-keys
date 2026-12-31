@@ -11,6 +11,11 @@ All notable changes to `keys`. The format follows
 - **Kilo**: its keys (`kilo_pat_`, `kilo_bot_`) are recognised, checked by
   `keys check`, replaced by `keys rotate` and found by `keys scan`.
 
+### Fixed
+
+- `keys run --mask`: after Ctrl+Z, a very quick `fg` could leave the command
+  suspended until the next one.
+
 ## [3.13.0] - 2026-12-25
 
 ### Added
