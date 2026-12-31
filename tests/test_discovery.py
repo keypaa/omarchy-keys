@@ -25,6 +25,8 @@ class DetectTest(unittest.TestCase):
             "gsk_abcdefghijklmnopqrst": "Groq",
             "AIzaSyA0123456789abcdefghijklmnopqrstu": "Gemini",
             "github_pat_11ABCDEFG0123456789": "GitHub",
+            "kilo_pat_abcdefghijklmnop": "Kilo",
+            "kilo_bot_abcdefghijklmnop": "Kilo",
         }
         for secret, provider in cases.items():
             self.assertEqual(detect.provider_for(secret), provider, secret[:8])

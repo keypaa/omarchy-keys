@@ -165,6 +165,10 @@ class ScanTest(unittest.TestCase):
         text = "nonce pa-Hlio-wYnj7S1NOKQZk60g\nmodel pplx-decider-v1-27b-benchmarks\n"
         self.assertEqual(scan.scan_text(text, {}), [])
         self.assertEqual(scan.scan_text("x = %s\n" % TV, {}), [(1, None, "Tavily", "tvly-…yH1c")])
+        for prefix in ("kilo_pat_", "kilo_bot_"):
+            key = prefix + "9fA3x7c1E5_" * 4 + "b8D2f"
+            self.assertEqual(scan.scan_text("x = %s\n" % key, {}), [(1, None, "Kilo", "kilo_…8D2f")])
+            self.assertEqual(scan.scan_text("x = %s\n" % key[:-1], {}), [])  # not a whole one
 
     def test_looks_real(self):
         self.assertTrue(scan.looks_real(OR))

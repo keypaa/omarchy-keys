@@ -119,6 +119,7 @@ test("hints shown in notifications carry no markup", () => {
 test("looksLikeKey: a pasted key, never a search", () => {
   assert.ok(M.looksLikeKey("sk-or-v1-0123456789abcdef"))
   assert.ok(M.looksLikeKey("hf_abcdefghijklmnopqrstu"))
+  assert.ok(M.looksLikeKey("kilo_pat_abcdefghijklmnopqrstu"))
   assert.ok(M.looksLikeKey("x".repeat(65)))
   assert.ok(!M.looksLikeKey("openrouter"))
   assert.ok(!M.looksLikeKey("sk-"))

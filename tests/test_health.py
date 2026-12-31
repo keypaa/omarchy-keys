@@ -202,7 +202,7 @@ class CheckTest(unittest.TestCase):
 
     KEYS = {"openai": "sk-proj-", "gemini": "AIza", "xai": "xai-", "voyage": "pa-", "nvidia": "nvapi-", "moonshot": "sk-", "tokenrouter": "sk-",
             "pinecone": "pcsk_", "digitalocean": "dop_v1_", "stripe": "sk_test_", "slack": "xoxb-", "sendgrid": "SG.",
-            "resend": "re_", "notion": "ntn_", "cloudflare": "cfut_"}
+            "resend": "re_", "notion": "ntn_", "cloudflare": "cfut_", "kilo": "kilo_pat_"}
 
     def ask(self, provider, status, body, key=None):
         self.key = key or self.KEYS.get(provider, "") + "a1B2" * 10
@@ -265,6 +265,19 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(ask(total_available=0, unlimited_quota=True, user_quota={"total_available": 500000})[1], "works, $1 left")
         self.assertEqual(self.ask("TokenRouter", 200, {"success": False}, "sk-" + "a1B2" * 12)[0], "error")
         self.assertEqual(self.ask("TokenRouter", 401, {"success": False}, "sk-" + "a1B2" * 12)[0], "invalid")
+
+    def test_kilo(self):
+        bad = {"error": "invalid_token", "success": False}  # what it said to made-up keys on 2026-12-31
+        for prefix in ("kilo_pat_", "kilo_bot_"):
+            key = prefix + "a1B2_-c" * 7
+            self.assertEqual(self.ask("Kilo", 401, bad, key)[0], "invalid")
+            self.assertEqual(self.ask("Kilo Code", 200, {"models": []}, key), ("ok", "works", None))
+            self.assertEqual(FakeConnection.calls[-1][:3], ("ai-gateway.kilo.ai", "GET", "/api/v1/embedding-models"))
+            self.assertEqual(self.ask("Kilo", 403, {"error": "org_mismatch"}, key)[0], "error")
+        # An old key, bad or not, would be told "works": it isn't sent.
+        FakeConnection.calls.clear()
+        self.assertEqual(self.ask("Kilo", 200, {}, "eyJhbGciOiJIUzI1NiJ9.e30." + "a1B2" * 10)[0], "refused")
+        self.assertEqual(FakeConnection.calls, [])
 
     def test_v313_how_the_key_is_sent(self):
         self.ask("nvidia", 200, {})

@@ -4,6 +4,13 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Kilo**: its keys (`kilo_pat_`, `kilo_bot_`) are recognised, checked by
+  `keys check`, replaced by `keys rotate` and found by `keys scan`.
+
 ## [3.13.0] - 2026-12-25
 
 ### Added

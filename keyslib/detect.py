@@ -31,6 +31,7 @@ PREFIXES = (
     (r"xox[abeoprs]-", "Slack"),
     (r"SG\.", "SendGrid"),
     (r"ntn_", "Notion"),
+    (r"kilo_(?:pat|bot)_", "Kilo"),
 )
 # Shapes that are someone's key, though not one keys names a provider for.
 VENDOR = re.compile(r"(?:[rsp]k_(?:live|test)_|sk-|gh[oprsu]_|github_pat_|xox[abeoprs]-|glpat-|AKIA|SG\.)")

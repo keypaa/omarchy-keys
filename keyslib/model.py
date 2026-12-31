@@ -65,6 +65,8 @@ PROVIDER_VARS = {
     "groq": "GROQ_API_KEY",
     "hf": "HF_TOKEN",
     "huggingface": "HF_TOKEN",
+    "kilo": "KILO_API_KEY",
+    "kilocode": "KILO_API_KEY",
     "mistral": "MISTRAL_API_KEY",
     "mistralai": "MISTRAL_API_KEY",
     "moonshot": "MOONSHOT_API_KEY",
@@ -95,7 +97,7 @@ PROVIDER_VARS = {
 # Display spellings offered by shell completion for --provider.
 PROVIDER_NAMES = (
     "Anthropic", "AssemblyAI", "Cerebras", "Cloudflare", "Cohere", "Deepgram", "DeepSeek", "DigitalOcean",
-    "ElevenLabs", "Exa", "Firecrawl", "Fireworks", "Gemini", "GitHub", "Groq", "HuggingFace", "Mistral",
+    "ElevenLabs", "Exa", "Firecrawl", "Fireworks", "Gemini", "GitHub", "Groq", "HuggingFace", "Kilo", "Mistral",
     "Moonshot", "Notion", "NVIDIA", "OpenAI", "OpenRouter", "Perplexity", "Pinecone", "Replicate", "Resend",
     "SendGrid", "Slack", "Stripe", "Tavily", "Together", "TokenRouter", "Vercel", "Voyage", "WandB", "xAI",
 )

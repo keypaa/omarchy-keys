@@ -273,7 +273,7 @@ function displayHint(value) {
 
 // Text that reached the search line some other way than typing (a
 // middle-click paste, an input method) and looks like a key, not a search.
-var KEY_PREFIX = /^(sk-|sk_|hf_|gsk_|xai-|AIza|r8_|pplx-|tvly-|ghp_|gho_|ghs_|github_pat_|fw_|nvapi-|csk-|pa-|glpat-|xox[abp]-)/
+var KEY_PREFIX = /^(sk-|sk_|hf_|gsk_|xai-|AIza|r8_|pplx-|tvly-|ghp_|gho_|ghs_|github_pat_|fw_|nvapi-|csk-|pa-|glpat-|xox[abp]-|kilo_(pat|bot)_)/
 function looksLikeKey(text) {
   var t = String(text || "").trim()
   if (t.length > 64) return true

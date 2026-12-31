@@ -42,6 +42,7 @@ PAGES = {
     "github": "https://github.com/settings/tokens",
     "groq": "https://console.groq.com/keys",
     "huggingface": "https://huggingface.co/settings/tokens",
+    "kilo": "https://app.kilo.ai/profile",
     "mistral": "https://console.mistral.ai/api-keys",
     "modal": "https://modal.com/settings/tokens",
     "moonshot": "https://platform.moonshot.ai/console/api-keys",

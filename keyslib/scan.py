@@ -61,6 +61,7 @@ SHAPES = (
     (r"nvapi-[A-Za-z0-9_-]{50,}", "NVIDIA"),
     (r"csk-[a-z0-9]{40,}", "Cerebras"),
     (r"fc-[0-9a-f]{32}", "Firecrawl"),
+    (r"kilo_(?:pat|bot)_[A-Za-z0-9_-]{49}", "Kilo"),
 )
 # Files are searched as bytes (keys are ASCII): bytes.find runs at memchr
 # speed, where a decoded page with one non-ASCII character becomes a wide
@@ -69,7 +70,8 @@ SHAPES = (
 # run at every position, is ~50x slower on a big tree).
 PREFIXES = tuple(p.encode() for p in (
     "sk-or-v1-", "sk-ant-", "sk-proj-", "sk-svcacct-", "sk-admin-", "hf_", "gsk_", "xai-", "AIza", "AQ.Ab", "r8_",
-    "pplx-", "tvly-", "ghp_", "gho_", "ghu_", "ghs_", "github_pat_", "fw_", "nvapi-", "csk-", "fc-"))
+    "pplx-", "tvly-", "ghp_", "gho_", "ghu_", "ghs_", "github_pat_", "fw_", "nvapi-", "csk-", "fc-",
+    "kilo_pat_", "kilo_bot_"))
 SHAPE_RES = tuple((re.compile((r"(?:%s)(?![%s])" % (p, KEY_CHARS)).encode()), provider) for p, provider in SHAPES)
 _KEY_BYTES = frozenset(b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
 

@@ -337,6 +337,11 @@ PROVIDERS = {
               "headers": {"Content-Type": "application/json"}, "body": '{"query": "{ viewer { username } }"}'},
     "moonshot": {"host": "api.moonshot.ai", "path": "/v1/users/me/balance", "prefix": r"sk-", "read": _moonshot},
     "tokenrouter": {"host": "api.tokenrouter.com", "path": "/api/usage/token/", "prefix": r"sk-", "read": _tokenrouter},
+    # Kilo's models are listed for anyone, but not for a bad key. This is its
+    # shortest list; its call for the balance turns these keys away. (Its old
+    # keys, which last 30 days, have no prefix, and a bad one gets the list.)
+    "kilo": {"host": "ai-gateway.kilo.ai", "path": "/api/v1/embedding-models", "prefix": r"kilo_(?:pat|bot)_",
+             "denied": _unclear("ai-gateway.kilo.ai")},
     "deepgram": {"host": "api.deepgram.com", "path": "/v1/projects", "auth": "token", "denied": _scoped},
     "assemblyai": {"host": "api.assemblyai.com", "path": "/v2/transcript?limit=1", "auth": "Authorization"},
     "pinecone": {"host": "api.pinecone.io", "path": "/indexes", "prefix": r"pcsk_", "auth": "Api-Key",
@@ -356,7 +361,7 @@ PROVIDERS = {
 }
 ALIASES = {"hf": "huggingface", "google": "gemini", "googleai": "gemini", "mistralai": "mistral",
            "togetherai": "together", "fireworksai": "fireworks", "voyageai": "voyage", "weightsandbiases": "wandb",
-           "kimi": "moonshot"}
+           "kimi": "moonshot", "kilocode": "kilo"}
 
 
 def canonical(provider):

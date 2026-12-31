@@ -429,7 +429,8 @@ It looks for two things: each saved key's exact secret, from 8 characters
 (decrypted and compared in memory, never written anywhere), and keys you haven't
 saved, recognised by their provider's whole format, not just the prefix
 (OpenRouter, Anthropic, OpenAI, Hugging Face, Groq, xAI, Gemini, Replicate,
-Perplexity, Tavily, GitHub, Fireworks, NVIDIA, Cerebras, Firecrawl).
+Perplexity, Tavily, GitHub, Fireworks, NVIDIA, Cerebras, Firecrawl,
+Kilo).
 Placeholders from documentation (`sk-or-v1-xxxx…`, `your-key-here`) don't count.
 Each finding is the file, the line, the key's name or provider, and its masked
 hint, never the text around it, and each file gets its fix: `keys import --move`
@@ -734,6 +735,7 @@ provider works too: name it with `--provider`, and the variable defaults to
 | GitHub | `ghp_`, `gho_`, `github_pat_` | `GITHUB_TOKEN` | ✓ account, expiry |
 | Groq | `gsk_` | `GROQ_API_KEY` | ✓ |
 | HuggingFace | `hf_` | `HF_TOKEN` | ✓ account, expiry |
+| Kilo | `kilo_pat_`, `kilo_bot_` | `KILO_API_KEY` | ✓ |
 | Mistral | – | `MISTRAL_API_KEY` | ✓ |
 | Moonshot (Kimi) | – | `MOONSHOT_API_KEY` | ✓ balance |
 | Notion | `ntn_` | `NOTION_TOKEN` | ✓ |
@@ -767,6 +769,8 @@ those only to an admin key, or only on their site.
   let it look.
 - NVIDIA and TokenRouter document no call that tells a good key from a bad one.
   The ones used are their own but undocumented, so they may change.
+- Kilo's older keys, the 30-day ones it now calls legacy, can't be checked: Kilo
+  doesn't say when one is bad. Make a personal access token instead.
 - Not checked: Modal, whose tokens only work through its own program, and GitLab,
   since `keys` can't tell whether a token is for gitlab.com or for your company's
   own server.
