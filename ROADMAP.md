@@ -49,6 +49,7 @@ anyone. Until then it stays a choice, marked as new.
 
 | Version | What |
 |---|---|
+| v3.14.0 | Kilo and 44 more providers: 81 in `keys check` |
 | v3.13.0 | `keys rotate`; `keys check` for 36 providers, with more expiry dates |
 | v3.12.0 | `keys backup`; keys that ask first; `keys log`; `keys hook`; expiry dates in the panel |
 | v3.10.0 | `keys run --mask`; a faster start |

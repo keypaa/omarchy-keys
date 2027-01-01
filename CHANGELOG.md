@@ -4,7 +4,7 @@ All notable changes to `keys`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [3.14.0] - 2027-01-01
 
 ### Added
 
@@ -748,6 +748,7 @@ checked, and a regression test for each one (tests/test_hardening.py).
   with fuzzy search; Enter copies. Hotkey: Super+Ctrl+Alt+K.
 - English and French strings.
 
+[3.14.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.14.0
 [3.13.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.13.0
 [3.12.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.12.0
 [3.10.0]: https://github.com/keypaa/omarchy-keys/releases/tag/v3.10.0
