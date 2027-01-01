@@ -62,6 +62,22 @@ SHAPES = (
     (r"csk-[a-z0-9]{40,}", "Cerebras"),
     (r"fc-[0-9a-f]{32}", "Firecrawl"),
     (r"kilo_(?:pat|bot)_[A-Za-z0-9_-]{49}", "Kilo"),
+    (r"apify_api_[A-Za-z0-9]{36}", "Apify"),
+    (r"b10_[A-Za-z0-9]{8}\.[A-Za-z0-9]{32}", "Baseten"),
+    (r"xkeysib-[A-Za-z0-9_-]{81}", "Brevo"),
+    (r"bkua_[a-z0-9]{40}", "Buildkite"),
+    (r"CCIPAT_[A-Za-z0-9]{22}_[0-9a-fA-F]{40}", "CircleCI"),
+    (r"dp\.(?:ct|pt|sa|scim|audit)\.[A-Za-z0-9]{40,44}", "Doppler"),
+    (r"dp\.st\.(?:[a-z0-9_-]{2,35}\.)?[A-Za-z0-9]{40,44}", "Doppler"),
+    (r"figd_[A-Za-z0-9_-]{40}", "Figma"),
+    (r"HRKU-AA[A-Za-z0-9_-]{58}", "Heroku"),
+    (r"lin_api_[A-Za-z0-9]{40}", "Linear"),
+    (r"napi_[a-z0-9]{64}", "Neon"),
+    (r"nfp_[A-Za-z0-9_]{36}", "Netlify"),
+    (r"npm_[A-Za-z0-9]{36}", "npm"),
+    (r"PMAK-[A-Za-z0-9-]{59}", "Postman"),
+    (r"sntryu_[0-9a-f]{64}", "Sentry"),
+    (r"sbp_[a-z0-9]{40}", "Supabase"),
 )
 # Files are searched as bytes (keys are ASCII): bytes.find runs at memchr
 # speed, where a decoded page with one non-ASCII character becomes a wide
@@ -71,7 +87,8 @@ SHAPES = (
 PREFIXES = tuple(p.encode() for p in (
     "sk-or-v1-", "sk-ant-", "sk-proj-", "sk-svcacct-", "sk-admin-", "hf_", "gsk_", "xai-", "AIza", "AQ.Ab", "r8_",
     "pplx-", "tvly-", "ghp_", "gho_", "ghu_", "ghs_", "github_pat_", "fw_", "nvapi-", "csk-", "fc-",
-    "kilo_pat_", "kilo_bot_"))
+    "kilo_pat_", "kilo_bot_", "apify_api_", "b10_", "xkeysib-", "bkua_", "CCIPAT_", "dp.", "figd_", "HRKU-AA",
+    "lin_api_", "napi_", "nfp_", "npm_", "PMAK-", "sntryu_", "sbp_"))
 SHAPE_RES = tuple((re.compile((r"(?:%s)(?![%s])" % (p, KEY_CHARS)).encode()), provider) for p, provider in SHAPES)
 _KEY_BYTES = frozenset(b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
 

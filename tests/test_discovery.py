@@ -27,6 +27,14 @@ class DetectTest(unittest.TestCase):
             "github_pat_11ABCDEFG0123456789": "GitHub",
             "kilo_pat_abcdefghijklmnop": "Kilo",
             "kilo_bot_abcdefghijklmnop": "Kilo",
+            "apify_api_" + "a1B2" * 9: "Apify",
+            "vck_" + "a1B2" * 9: "Vercel-AI-Gateway",
+            "key_" + "a1b2" * 32: "Runway",
+            "patAbCdEfGhIjKlMn." + "a1" * 32: "Airtable",
+            "AbCdEfGhIjKlMn.atlasv1." + "a1B2" * 16: "Terraform",
+            "dp.pt." + "a1B2" * 10: "Doppler",
+            "npm_" + "a1B2" * 9: "npm",
+            "sntryu_" + "a1" * 32: "Sentry",
         }
         for secret, provider in cases.items():
             self.assertEqual(detect.provider_for(secret), provider, secret[:8])
@@ -34,6 +42,10 @@ class DetectTest(unittest.TestCase):
     def test_ambiguous_prefixes_identify_nothing(self):
         self.assertIsNone(detect.provider_for("sk-0123456789abcdefghijklmn"))  # OpenAI legacy? DeepSeek?
         self.assertIsNone(detect.provider_for("0123456789abcdef0123"))
+
+    def test_key_names_are_not_keys(self):
+        for name in ("npm_publish_token_2026", "key_for_the_2nd_account", "patreon-2026-token", "rnd_team_key_2"):
+            self.assertFalse(detect.looks_like_secret(name), name)
 
     def test_looks_like_key(self):
         self.assertTrue(detect.looks_like_key(SECRET))

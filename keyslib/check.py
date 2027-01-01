@@ -284,6 +284,68 @@ def _resend_denied(status, data, secret):
         return _refused("api.resend.com", status)
 
 
+def _amount(value):
+    """A number, or one written as text: 4.5, "95.50"."""
+    if isinstance(value, str) and re.fullmatch(r"-?[0-9]{1,12}(?:\.[0-9]{1,12})?", value):
+        value = float(value)
+    return _number(value)
+
+
+def _balance(field, text, per=1):
+    """Reads what's left from data[field]; `per` of them make one of `text`."""
+    def read(data, headers):
+        left = _amount(_dict(data).get(field))
+        if left is None:
+            return {}
+        left = max(left, 0) / per if per != 1 else max(left, 0)
+        return {"detail": text % _fmt(left), "credit": left}
+    return read
+
+
+def _venice(data, headers):
+    d = _dict(data, "data")
+    out, b = _expires(d.get("keyExpiration")), _dict(d, "balances")
+    dollars = [n for n in (_number(b.get("USD")), _number(b.get("BUNDLED_CREDITS"))) if n is not None]
+    if dollars and (sum(dollars) > 0 or not _number(b.get("DIEM"))):  # DIEM: its own daily credit
+        out.update(detail="$%s left" % _fmt(max(sum(dollars), 0)), credit=max(sum(dollars), 0))
+    return out
+
+
+def _vast_denied(status, data, secret):
+    if _dict(data).get("msg") == "Invalid user key":  # with a 401, or for some shapes of key a 404
+        return _refused("console.vast.ai", status)
+    return _scoped(status, data, secret)
+
+
+def _brevo_denied(status, data, secret):
+    # A key that works is turned away too, from an address its owner didn't allow.
+    if _dict(data).get("message") != "Key not found":
+        return {"status": ERROR, "detail": "api.brevo.com turned it away, maybe for your IP address"}
+
+
+def _vultr_denied(status, data, secret):
+    if _dict(data).get("error") != "Invalid API token.":
+        return {"status": ERROR, "detail": "api.vultr.com turned it away, maybe for your IP address"}
+
+
+def _linode_denied(status, data, secret):
+    errors = _dict(data).get("errors")
+    reasons = [_dict(e).get("reason") for e in errors] if isinstance(errors, list) else []
+    if any(isinstance(r, str) and "not authorized" in r for r in reasons):
+        return NO_PERMISSION
+
+
+def _account_name(name, *path):
+    """Reads the account's name from there."""
+    return lambda data, headers: _named(_dict(data, *path).get(name))
+
+
+def _linear(data, headers):
+    if not _dict(data, "data", "viewer"):
+        return {"status": ERROR, "detail": "api.linear.app didn't say whether it works"}
+    return {}
+
+
 def _scoped(status, data, secret):
     """For a provider that says 401 to a bad key, 403 to one that may not look."""
     return NO_PERMISSION if status == 403 else None
@@ -295,9 +357,9 @@ def _unclear(host):
 
 
 # provider (normalised) -> how to check it. `prefix`: the key must match it.
-# `auth`: how the key is carried: "bearer", "token", "basic", "form" (in the
+# `auth`: how the key is carried: "bearer", "token", "key", "bot", "basic", "form" (in the
 # body) or the name of a header. `body`: what's asked, for one that needs a
-# POST. `denied`: reads a 400/401/403 answer, for a provider whose status code
+# POST. `denied`: reads a 400/401/403/404 answer, for a provider whose status code
 # alone doesn't say whether the key is bad.
 PROVIDERS = {
     "openrouter": {"host": "openrouter.ai", "path": "/api/v1/key", "prefix": r"sk-or-", "read": _openrouter},
@@ -358,10 +420,79 @@ PROVIDERS = {
     "resend": {"host": "api.resend.com", "path": "/domains", "prefix": r"re_", "denied": _resend_denied},
     "notion": {"host": "api.notion.com", "path": "/v1/users/me", "prefix": r"(?:ntn_|secret_)",
                "headers": {"Notion-Version": "2022-06-28"}, "denied": _scoped},
+    # Featherless, Requesty and fal answer anyone here, but not a bad key.
+    "novita": {"host": "api.novita.ai", "path": "/openapi/v1/billing/balance/detail",
+               "read": _balance("availableBalance", "$%s left", per=10000)},
+    "nebius": {"host": "api.tokenfactory.nebius.com", "path": "/v1/models", "denied": _scoped},
+    "deepinfra": {"host": "api.deepinfra.com", "path": "/v1/me", "denied": _scoped},
+    "stability": {"host": "api.stability.ai", "path": "/v1/user/balance", "prefix": r"sk-",
+                  "read": _balance("credits", "%s credits left")},
+    "fal": {"host": "api.fal.ai", "path": "/v1/meta", "auth": "key", "denied": _scoped},
+    "runway": {"host": "api.dev.runwayml.com", "path": "/v1/organization", "prefix": r"key_",
+               "headers": {"X-Runway-Version": "2024-11-06"}, "read": _balance("creditBalance", "%s credits left")},
+    "minimax": {"host": "api.minimax.io", "path": "/v1/models", "prefix": r"(?:sk-|eyJ)"},
+    "lambda": {"host": "cloud.lambda.ai", "path": "/api/v1/instances", "denied": _unclear("cloud.lambda.ai")},
+    "vast": {"host": "console.vast.ai", "path": "/api/v0/users/current/", "denied": _vast_denied},
+    "cartesia": {"host": "api.cartesia.ai", "path": "/voices?limit=1", "prefix": r"sk_",
+                 "headers": {"Cartesia-Version": "2026-08-14"}},
+    "baseten": {"host": "api.baseten.co", "path": "/v1/users/me", "denied": _scoped},
+    "poe": {"host": "api.poe.com", "path": "/usage/current_balance", "prefix": r"(?!sk-(?!poe-))",
+            "read": _balance("current_point_balance", "%s points left")},
+    "venice": {"host": "api.venice.ai", "path": "/api/v1/api_keys/rate_limits", "read": _venice,
+               "denied": _unclear("api.venice.ai")},  # 403: not from this address
+    "featherless": {"host": "api.featherless.ai", "path": "/v1/models"},
+    "requesty": {"host": "router.requesty.ai", "path": "/v1/models", "prefix": r"(?:rqsty-)?sk-"},
+    "apify": {"host": "api.apify.com", "path": "/v2/users/me", "prefix": r"apify_api_",
+              "read": _account_name("username", "data"), "denied": _scoped},
+    "browserbase": {"host": "api.browserbase.com", "path": "/v1/projects", "auth": "X-BB-API-Key"},
+    "e2b": {"host": "api.e2b.app", "path": "/v2/sandboxes?limit=1", "prefix": r"e2b_", "auth": "X-API-Key",
+            "denied": _unclear("api.e2b.app")},
+    "linkup": {"host": "api.linkup.so", "path": "/v1/credits/balance", "read": _balance("balance", "%s credits left")},
+    "vercelaigateway": {"host": "ai-gateway.vercel.sh", "path": "/v1/credits", "prefix": r"vck_",
+                        "read": _balance("balance", "$%s left"), "denied": _unclear("ai-gateway.vercel.sh")},
+    "npm": {"host": "registry.npmjs.org", "path": "/-/whoami", "read": _account_name("username"),
+            "denied": _unclear("registry.npmjs.org")},
+    "linear": {"host": "api.linear.app", "path": "/graphql", "prefix": r"lin_api_", "auth": "Authorization",
+               "headers": {"Content-Type": "application/json"}, "body": '{"query": "{ viewer { id } }"}',
+               "read": _linear},
+    "figma": {"host": "api.figma.com", "path": "/v1/me", "auth": "X-Figma-Token", "denied": _unclear("api.figma.com")},
+    "airtable": {"host": "api.airtable.com", "path": "/v0/meta/whoami", "prefix": r"pat[A-Za-z0-9]{14}\."},
+    "discord": {"host": "discord.com", "path": "/api/v10/users/@me", "auth": "bot", "read": _account_name("username")},
+    "supabase": {"host": "api.supabase.com", "path": "/v1/organizations", "prefix": r"sbp_", "denied": _scoped},
+    "netlify": {"host": "api.netlify.com", "path": "/api/v1/user", "denied": _unclear("api.netlify.com")},
+    "render": {"host": "api.render.com", "path": "/v1/owners?limit=1", "denied": _unclear("api.render.com")},
+    "heroku": {"host": "api.heroku.com", "path": "/account", "denied": _scoped,
+               "headers": {"Accept": "application/vnd.heroku+json; version=3"}},
+    "hetzner": {"host": "api.hetzner.cloud", "path": "/v1/locations"},
+    "linode": {"host": "api.linode.com", "path": "/v4/profile", "read": _account_name("username"),
+               "denied": _linode_denied},
+    "vultr": {"host": "api.vultr.com", "path": "/v2/account", "denied": _vultr_denied},
+    "neon": {"host": "console.neon.tech", "path": "/api/v2/auth"},
+    "sentry": {"host": "sentry.io", "path": "/api/0/organizations/", "prefix": r"(?:sntryu_|[0-9a-f]{64}$)",
+               "denied": _scoped},
+    "brevo": {"host": "api.brevo.com", "path": "/v3/account", "prefix": r"xkeysib-", "auth": "api-key",
+              "denied": _brevo_denied},
+    "asana": {"host": "app.asana.com", "path": "/api/1.0/users/me"},
+    "clickup": {"host": "api.clickup.com", "path": "/api/v2/user", "prefix": r"pk_", "auth": "Authorization",
+                "read": _account_name("username", "user")},
+    "todoist": {"host": "api.todoist.com", "path": "/api/v1/user"},
+    "doppler": {"host": "api.doppler.com", "path": "/v3/me", "prefix": r"dp\.(?:ct|pt|st|sa|scim|audit)\."},
+    "buildkite": {"host": "api.buildkite.com", "path": "/v2/access-token",
+                  "read": lambda data, headers: _expires(_dict(data).get("expires_at"))},
+    # A project's tokens (CCIPRJ_) only open the older API.
+    "circleci": {"host": "circleci.com", "path": "/api/v2/me", "prefix": r"(?:CCIPAT_|[0-9a-f]{40}$)",
+                 "auth": "Circle-Token", "read": _account_name("login")},
+    "terraform": {"host": "app.terraform.io", "path": "/api/v2/account/details", "prefix": r"[A-Za-z0-9]{14}\.atlasv1\.",
+                  "read": _account_name("username", "data", "attributes")},
+    "postman": {"host": "api.getpostman.com", "path": "/me", "prefix": r"PMAK-", "auth": "X-Api-Key"},
+    "tailscale": {"host": "api.tailscale.com", "path": "/api/v2/tailnet/-/devices", "prefix": r"tskey-api-",
+                  "denied": _scoped},
 }
-ALIASES = {"hf": "huggingface", "google": "gemini", "googleai": "gemini", "mistralai": "mistral",
-           "togetherai": "together", "fireworksai": "fireworks", "voyageai": "voyage", "weightsandbiases": "wandb",
-           "kimi": "moonshot", "kilocode": "kilo"}
+ALIASES = {"hf": "huggingface", "google": "gemini", "googleai": "gemini", "mistralai": "mistral", "togetherai":
+           "together", "fireworksai": "fireworks", "voyageai": "voyage", "weightsandbiases": "wandb", "kimi":
+           "moonshot", "kilocode": "kilo", "aigateway": "vercelaigateway", "falai": "fal", "stabilityai": "stability",
+           "runwayml": "runway", "vastai": "vast", "novitaai": "novita", "lambdalabs": "lambda", "veniceai": "venice",
+           "hcpterraform": "terraform", "hetznercloud": "hetzner", "nebiusai": "nebius"}
 
 
 def canonical(provider):
@@ -415,10 +546,8 @@ def check(provider, secret, connect=None):
     auth, body = spec.get("auth", "bearer"), spec.get("body")
     headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
     headers.update(spec.get("headers", {}))
-    if auth == "bearer":
-        headers["Authorization"] = "Bearer " + secret
-    elif auth == "token":
-        headers["Authorization"] = "Token " + secret
+    if auth in ("bearer", "token", "key", "bot"):
+        headers["Authorization"] = auth.capitalize() + " " + secret
     elif auth == "basic":
         import base64
         headers["Authorization"] = "Basic " + base64.b64encode(b"api:" + secret.encode()).decode()
@@ -451,7 +580,7 @@ def check(provider, secret, connect=None):
         conn.close()
 
     denied = spec.get("denied")
-    if denied and status in (400, 401, 403) and len(body) <= MAX_BODY:
+    if denied and status in (400, 401, 403, 404) and len(body) <= MAX_BODY:
         try:
             answer = denied(status, json.loads(body.decode("utf-8")), secret)
         except (UnicodeDecodeError, ValueError, RecursionError):

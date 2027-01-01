@@ -279,6 +279,72 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(self.ask("Kilo", 200, {}, "eyJhbGciOiJIUzI1NiJ9.e30." + "a1B2" * 10)[0], "refused")
         self.assertEqual(FakeConnection.calls, [])
 
+    def test_v314_answers(self):
+        """From each provider's documentation, and what it said to a bad key on 2027-01-01."""
+        air = "patAbCdEfGhIjKlMn." + "a1" * 32
+        tf = "AbCdEfGhIjKlMn.atlasv1." + "a1B2" * 16
+        for provider, key, status, body, wanted, says in [
+                ("Novita", "sk_", 200, {"availableBalance": "1000000"}, "ok", "$100 left"),
+                ("Novita", "sk_", 200, {"availableBalance": "-5"}, "ok", "$0 left"),
+                ("Novita", "sk_", 200, {"availableBalance": "1e9"}, "ok", "works"),
+                ("DeepInfra", "", 403, {"detail": {"error": "this API key does not have the 'account:read' scope"}}, "ok", "no permission"),
+                ("Stability AI", "sk-", 200, {"credits": 12.5}, "ok", "12.50 credits left"),
+                ("Runway", "key_", 200, {"creditBalance": 1200}, "ok", "1,200 credits left"),
+                ("Poe", "", 200, {"current_point_balance": 295932027}, "ok", "295,932,027 points left"),
+                ("Linkup", "", 200, {"balance": 123.456}, "ok", "123.46 credits left"),
+                ("Vercel AI Gateway", "vck_", 200, {"balance": "95.50", "total_used": "4.50"}, "ok", "$95.50 left"),
+                ("Vercel AI Gateway", "vck_", 200, {"balance": "<b>"}, "ok", "works"),
+                ("Requesty", "rqsty-sk-", 403, {"error": {"message": "Invalid authorization token"}}, "invalid", "refused"),
+                ("Vast", "", 404, {"msg": "Invalid user key"}, "invalid", "refused"),
+                ("Vast", "", 404, {}, "error", "404"),
+                ("Lambda", "secret_", 403, {}, "error", "doesn't say"),
+                ("Apify", "apify_api_", 200, {"data": {"username": "octo"}}, "ok", "as octo"),
+                ("npm", "npm_", 200, {"username": "octo"}, "ok", "as octo"),
+                ("Linear", "lin_api_", 200, {"data": {"viewer": {"id": "x"}}}, "ok", "works"),
+                ("Linear", "lin_api_", 200, {"errors": []}, "error", "didn't say"),
+                ("ClickUp", "pk_", 200, {"user": {"username": "John Doe"}}, "ok", "works"),
+                ("Terraform", tf, 200, {"data": {"attributes": {"username": "admin"}}}, "ok", "as admin"),
+                ("Airtable", air, 200, {"id": "usr"}, "ok", "works"),
+                ("Supabase", "sbp_", 403, {}, "ok", "no permission"),
+                ("Linode", "", 401, {"errors": [{"reason": "Your OAuth token is not authorized to use this endpoint."}]}, "ok", "no permission"),
+                ("Linode", "", 401, {"errors": [{"reason": "Invalid Token"}]}, "invalid", "refused"),
+                ("Linode", "", 401, {"errors": [None, {"reason": 3}]}, "invalid", "refused"),
+                # A key that works, from an address its owner didn't allow.
+                ("Brevo", "xkeysib-", 401, {"message": "We have detected you are using an unrecognised IP address"}, "error", "IP address"),
+                ("Brevo", "xkeysib-", 401, {"message": "Key not found", "code": "unauthorized"}, "invalid", "refused"),
+                ("Vultr", "", 401, {"error": "Unauthorized IP address: 192.0.2.1"}, "error", "IP address"),
+                ("Vultr", "", 401, {"error": "Invalid API token.", "status": 401}, "invalid", "refused")]:
+            with self.subTest(provider, status=status, body=body):
+                got = self.ask(provider, status, body, key if len(key) > 30 else key + "a1B2" * 10)
+                self.assertEqual(got[0], wanted)
+                self.assertIn(says, got[1])
+                self.assertNotIn("<", got[1])
+
+    def test_v314_expiry_and_venice(self):
+        self.assertEqual(self.ask("Buildkite", 200, {"expires_at": "2031-01-02T06:07:42Z"}, "bkua_" + "a1" * 20), ("ok", "works", "2031-01-02"))
+        self.assertEqual(self.ask("Buildkite", 200, {"expires_at": None}, "bkua_" + "a1" * 20), ("ok", "works", None))
+        ask = lambda expires, **balances: self.ask("Venice", 200, {"data": {"keyExpiration": expires, "balances": balances}}, "VENICE_INFERENCE_KEY_" + "a1B2" * 9)
+        self.assertEqual(ask("2031-01-02T00:00:00.000Z", USD=50.23, DIEM=100, BUNDLED_CREDITS=25), ("ok", "works, $75.23 left", "2031-01-02"))
+        self.assertEqual(ask(None, USD=0, DIEM=90.5), ("ok", "works", None))  # its other credit isn't dollars
+        self.assertEqual(ask(None, USD=0, DIEM=0), ("ok", "works, $0 left", None))
+        self.assertEqual(ask("never", USD="<b>"), ("ok", "works", None))
+
+    def test_v314_how_the_key_is_sent(self):
+        for provider, key, header, value in (("fal", "a1b2:" + "c3d4" * 8, "Authorization", "Key %s"),
+                                             ("Discord", "M" * 24 + ".a1b2c3." + "d4" * 14, "Authorization", "Bot %s"),
+                                             ("Linear", "lin_api_" + "a1B2" * 10, "Authorization", "%s"),
+                                             ("Figma", "figd_" + "a1B2" * 10, "X-Figma-Token", "%s")):
+            self.ask(provider, 200, {}, key)
+            host, _, path, headers = FakeConnection.calls[-1]
+            self.assertEqual(headers[header], value % key)
+            self.assertNotIn(key, host + path + str(FakeConnection.body))
+
+    def test_v314_keys_sent_nowhere_else(self):
+        for provider, key in (("Poe", "sk-proj-" + "a1B2" * 10), ("Vercel", "vck_" + "a1B2" * 10), ("CircleCI", "CCIPRJ_" + "a1B2" * 10),
+                              ("Sentry", "sntrys_" + "a1B2" * 10), ("Runway", "sk-" + "a1B2" * 10), ("Hetzner", "sbp_" + "a1" * 20)):
+            self.assertEqual(check.check(provider, key, connect=answer(200))["status"], "refused", provider)
+        self.assertEqual(FakeConnection.calls, [])
+
     def test_v313_how_the_key_is_sent(self):
         self.ask("nvidia", 200, {})
         host, method, path, headers = FakeConnection.calls[-1]

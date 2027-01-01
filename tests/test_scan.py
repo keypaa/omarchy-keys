@@ -169,6 +169,17 @@ class ScanTest(unittest.TestCase):
             key = prefix + "9fA3x7c1E5_" * 4 + "b8D2f"
             self.assertEqual(scan.scan_text("x = %s\n" % key, {}), [(1, None, "Kilo", "kilo_…8D2f")])
             self.assertEqual(scan.scan_text("x = %s\n" % key[:-1], {}), [])  # not a whole one
+        hexa = "9f3a7c1e5b8d2f40a6c9e7b31d5f8a2c" * 2
+        mixed = "q7Rk2Vt9Xb4Lm6Pz8Wn3Jd5Hc1Gf0Sy" * 3
+        for key, provider in (("apify_api_" + mixed[:36], "Apify"), ("dp.pt." + mixed[:43], "Doppler"), ("dp.st.dev." + mixed[:43], "Doppler"),
+                              ("npm_" + mixed[:36], "npm"), ("lin_api_" + mixed[:40], "Linear"), ("sntryu_" + hexa, "Sentry"),
+                              ("sbp_" + hexa[:40], "Supabase"), ("figd_" + mixed[:40], "Figma"), ("PMAK-%s-%s" % (hexa[:24], hexa[:34]), "Postman"),
+                              ("napi_" + hexa, "Neon"), ("nfp_" + mixed[:36], "Netlify"), ("HRKU-AA" + mixed[:58], "Heroku"),
+                              ("bkua_" + hexa[:40], "Buildkite"), ("CCIPAT_%s_%s" % (mixed[:22], hexa[:40]), "CircleCI"),
+                              ("b10_%s.%s" % (mixed[:8], mixed[:32]), "Baseten"), ("xkeysib-%s-%s" % (hexa, mixed[:16]), "Brevo")):
+            found = scan.scan_text("x = '%s'\n" % key, {})
+            self.assertEqual([f[2] for f in found], [provider], key[:8])
+            self.assertNotIn(key[5:-4], str(found))
 
     def test_looks_real(self):
         self.assertTrue(scan.looks_real(OR))

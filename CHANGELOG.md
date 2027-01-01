@@ -10,6 +10,21 @@ All notable changes to `keys`. The format follows
 
 - **Kilo**: its keys (`kilo_pat_`, `kilo_bot_`) are recognised, checked by
   `keys check`, replaced by `keys rotate` and found by `keys scan`.
+- **44 more providers**, each with its variable, its page for `keys rotate`, and a
+  check. AI: Apify, Baseten, Browserbase, Cartesia, DeepInfra, E2B, fal,
+  Featherless, Lambda, Linkup, MiniMax, Nebius, Novita, Poe, Requesty, Runway,
+  Stability, Vast, Venice and Vercel's AI Gateway. Others: Airtable, Asana, Brevo,
+  Buildkite, CircleCI, ClickUp, Discord, Doppler, Figma, Heroku, Hetzner, Linear,
+  Linode, Neon, Netlify, npm, Postman, Render, Sentry, Supabase, Tailscale,
+  Terraform, Todoist and Vultr. Where the provider tells it, the check shows the
+  credit left, the account or the expiry date. They were only tried with bad keys:
+  if one refuses a key that works, please open an issue.
+
+### Changed
+
+- Keys filed under one of these go by default in the variable it uses, such as
+  `APIFY_TOKEN` instead of `APIFY_API_KEY`. A `.keys` file, or a variable you set
+  yourself, isn't affected. To keep the old one: `keys edit NAME --var APIFY_API_KEY`.
 
 ### Fixed
 

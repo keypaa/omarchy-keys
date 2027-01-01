@@ -430,7 +430,8 @@ It looks for two things: each saved key's exact secret, from 8 characters
 saved, recognised by their provider's whole format, not just the prefix
 (OpenRouter, Anthropic, OpenAI, Hugging Face, Groq, xAI, Gemini, Replicate,
 Perplexity, Tavily, GitHub, Fireworks, NVIDIA, Cerebras, Firecrawl,
-Kilo).
+Kilo, Apify, Baseten, Brevo, Buildkite, CircleCI, Doppler, Figma, Heroku, Linear,
+Neon, Netlify, npm, Postman, Sentry, Supabase).
 Placeholders from documentation (`sk-or-v1-xxxx…`, `your-key-here`) don't count.
 Each finding is the file, the line, the key's name or provider, and its masked
 hint, never the text around it, and each file gets its fix: `keys import --move`
@@ -531,9 +532,9 @@ $ keys check
 
 `keys check [NAME…]` asks each key's own provider whether the key still works,
 and shows what the provider adds: credit left (OpenRouter, Firecrawl, DeepSeek,
-Tavily, ElevenLabs, Moonshot, TokenRouter), the account (Hugging Face, GitHub, Replicate, WandB,
-Slack), and the expiry date where the provider tells it (GitHub, OpenRouter,
-Hugging Face, Cloudflare, Vercel, TokenRouter), which `check` records on the key so
+Tavily, TokenRouter and others), the account (Hugging Face, GitHub, npm, Apify and
+others), and the expiry date where the provider tells it (GitHub, OpenRouter,
+Hugging Face, Cloudflare, Vercel, TokenRouter, Venice, Buildkite), which `check` records on the key so
 [reminders](#expiry-reminders) cover it. [Providers](#providers) lists which
 ones can be checked. Only `keys check`, the panel's test and
 [`keys rotate`](#replace-a-key) use the network, and only when you run them:
@@ -561,11 +562,10 @@ Sending a key somewhere is exactly what `keys` otherwise never does, so
 - **Only to its own provider.** The key must carry its provider's prefix
   (`sk-or-` for OpenRouter, `fc-` for Firecrawl, …), and must not carry
   another provider's. One filed under the wrong provider is then refused, not
-  sent. Keys that look alike can't be told apart: those of Mistral, Together,
-  Cohere, ElevenLabs, Exa, WandB, Deepgram, AssemblyAI, Vercel and older
-  Cloudflare ones have no prefix `keys` can require, and the `sk-` of
-  DeepSeek, Moonshot and TokenRouter is also that of old OpenAI keys. For those, the provider you
-  gave is trusted.
+  sent. Keys that look alike can't be told apart: some providers (Mistral,
+  Together, Cohere, ElevenLabs, Hetzner, Todoist…) have no prefix `keys` can
+  require, and the `sk-` of DeepSeek, Moonshot, MiniMax and others is also that
+  of old OpenAI keys. For those, the provider you gave is trusted.
 - **It only asks.** Every request reads something (the plan, the models, who the
   key belongs to), or for Exa is a search for nothing, which it turns down; none runs a model, spends credit or changes anything.
 - **One host, TLS, no detours.** The request goes straight to that host over
@@ -719,41 +719,85 @@ provider works too: name it with `--provider`, and the variable defaults to
 
 | Provider | Recognised from | Variable | `keys check` |
 |---|---|---|---|
+| Airtable | `pat….` | `AIRTABLE_API_KEY` | ✓ |
 | Anthropic | `sk-ant-` | `ANTHROPIC_API_KEY` | ✓ |
+| Apify | `apify_api_` | `APIFY_TOKEN` | ✓ account |
+| Asana | – | `ASANA_ACCESS_TOKEN` | ✓ |
 | AssemblyAI | – | `ASSEMBLYAI_API_KEY` | ✓ |
+| Baseten | `b10_` | `BASETEN_API_KEY` | ✓ |
+| Brevo | `xkeysib-` | `BREVO_API_KEY` | ✓ |
+| Browserbase | `bb_live_` | `BROWSERBASE_API_KEY` | ✓ |
+| Buildkite | `bkua_` | `BUILDKITE_API_TOKEN` | ✓ expiry |
+| Cartesia | `sk_car_` | `CARTESIA_API_KEY` | ✓ |
 | Cerebras | `csk-` | `CEREBRAS_API_KEY` | ✓ |
+| CircleCI | `CCIPAT_` | `CIRCLE_TOKEN` | ✓ account |
+| ClickUp | `pk_` and a number | `CLICKUP_API_KEY` | ✓ account |
 | Cloudflare | `cfut_`, `cfat_` | `CLOUDFLARE_API_TOKEN` | ✓ expiry (user tokens) |
 | Cohere | – | `CO_API_KEY` | ✓ |
 | Deepgram | – | `DEEPGRAM_API_KEY` | ✓ |
+| DeepInfra | – | `DEEPINFRA_API_KEY` | ✓ |
 | DeepSeek | – | `DEEPSEEK_API_KEY` | ✓ balance |
 | DigitalOcean | `dop_v1_`, `doo_v1_` | `DIGITALOCEAN_TOKEN` | ✓ |
+| Discord | – | `DISCORD_TOKEN` | ✓ account |
+| Doppler | `dp.pt.`, `dp.st.`… | `DOPPLER_TOKEN` | ✓ |
+| E2B | `e2b_` | `E2B_API_KEY` | ✓ |
 | ElevenLabs | – | `ELEVENLABS_API_KEY` | ✓ credits left |
 | Exa | – | `EXA_API_KEY` | ✓ |
+| fal | – | `FAL_KEY` | ✓ |
+| Featherless | – | `FEATHERLESS_API_KEY` | ✓ |
+| Figma | `figd_` | `FIGMA_API_KEY` | ✓ |
 | Firecrawl | `fc-` | `FIRECRAWL_API_KEY` | ✓ credits left |
 | Fireworks | `fw_` | `FIREWORKS_API_KEY` | ✓ |
 | Gemini | `AIza`, `AQ.` | `GEMINI_API_KEY` | ✓ |
 | GitHub | `ghp_`, `gho_`, `github_pat_` | `GITHUB_TOKEN` | ✓ account, expiry |
 | Groq | `gsk_` | `GROQ_API_KEY` | ✓ |
+| Heroku | `HRKU-` | `HEROKU_API_KEY` | ✓ |
+| Hetzner | – | `HCLOUD_TOKEN` | ✓ |
 | HuggingFace | `hf_` | `HF_TOKEN` | ✓ account, expiry |
 | Kilo | `kilo_pat_`, `kilo_bot_` | `KILO_API_KEY` | ✓ |
+| Lambda | – | `LAMBDA_API_KEY` | ✓ |
+| Linear | `lin_api_` | `LINEAR_API_KEY` | ✓ |
+| Linkup | – | `LINKUP_API_KEY` | ✓ credits left |
+| Linode | – | `LINODE_TOKEN` | ✓ account |
+| MiniMax | – | `MINIMAX_API_KEY` | ✓ |
 | Mistral | – | `MISTRAL_API_KEY` | ✓ |
 | Moonshot (Kimi) | – | `MOONSHOT_API_KEY` | ✓ balance |
+| Nebius | – | `NEBIUS_API_KEY` | ✓ |
+| Neon | `napi_` | `NEON_API_KEY` | ✓ |
+| Netlify | `nfp_` | `NETLIFY_AUTH_TOKEN` | ✓ |
 | Notion | `ntn_` | `NOTION_TOKEN` | ✓ |
+| Novita | – | `NOVITA_API_KEY` | ✓ balance |
+| npm | `npm_` | `NPM_TOKEN` | ✓ account |
 | NVIDIA | `nvapi-` | `NVIDIA_API_KEY` | ✓ |
 | OpenAI | `sk-proj-`, `sk-svcacct-`, `sk-admin-` | `OPENAI_API_KEY` | ✓ |
 | OpenRouter | `sk-or-` | `OPENROUTER_API_KEY` | ✓ credit left, expiry |
 | Perplexity | `pplx-` | `PERPLEXITY_API_KEY` | ✓ |
 | Pinecone | `pcsk_` | `PINECONE_API_KEY` | ✓ |
+| Poe | – | `POE_API_KEY` | ✓ points left |
+| Postman | `PMAK-` | `POSTMAN_API_KEY` | ✓ |
+| Render | `rnd_` | `RENDER_API_KEY` | ✓ |
 | Replicate | `r8_` | `REPLICATE_API_TOKEN` | ✓ account |
+| Requesty | `rqsty-sk-` | `REQUESTY_API_KEY` | ✓ |
 | Resend | – | `RESEND_API_KEY` | ✓ |
+| Runway | `key_` and 128 hex digits | `RUNWAYML_API_SECRET` | ✓ credits left |
 | SendGrid | `SG.` | `SENDGRID_API_KEY` | ✓ |
+| Sentry | `sntryu_` | `SENTRY_AUTH_TOKEN` | ✓ |
 | Slack | `xoxb-`, `xoxp-`… | `SLACK_BOT_TOKEN` | ✓ account |
+| Stability | – | `STABILITY_API_KEY` | ✓ credits left |
 | Stripe | `sk_live_`, `rk_live_`, `sk_test_`… | `STRIPE_SECRET_KEY` | ✓ |
+| Supabase | `sbp_` | `SUPABASE_ACCESS_TOKEN` | ✓ |
+| Tailscale | `tskey-api-` | `TAILSCALE_API_KEY` | ✓ |
 | Tavily | `tvly-` | `TAVILY_API_KEY` | ✓ credits left |
+| Terraform | `….atlasv1.` | `TF_TOKEN_app_terraform_io` | ✓ account |
+| Todoist | – | `TODOIST_API_TOKEN` | ✓ |
 | Together | – | `TOGETHER_API_KEY` | ✓ |
 | TokenRouter | – | `TOKENROUTER_API_KEY` | ✓ credit left, expiry |
+| Vast | – | `VAST_API_KEY` | ✓ |
+| Venice | `VENICE_INFERENCE_KEY_`… | `VENICE_API_KEY` | ✓ credit left, expiry |
 | Vercel | – | `VERCEL_TOKEN` | ✓ expiry |
+| Vercel-AI-Gateway | `vck_` | `AI_GATEWAY_API_KEY` | ✓ credit left |
 | Voyage | `pa-` | `VOYAGE_API_KEY` | ✓ |
+| Vultr | – | `VULTR_API_KEY` | ✓ |
 | WandB | – | `WANDB_API_KEY` | ✓ account |
 | xAI | `xai-` | `XAI_API_KEY` | ✓ |
 
@@ -771,6 +815,10 @@ those only to an admin key, or only on their site.
   The ones used are their own but undocumented, so they may change.
 - Kilo's older keys, the 30-day ones it now calls legacy, can't be checked: Kilo
   doesn't say when one is bad. Make a personal access token instead.
+- Brevo and Vultr can refuse a key that works because of your IP address; `keys`
+  then says so, and doesn't call the key bad.
+- Sentry's organization tokens (`sntrys_`) and CircleCI's project tokens
+  (`CCIPRJ_`) can't be checked, only personal ones.
 - Not checked: Modal, whose tokens only work through its own program, and GitLab,
   since `keys` can't tell whether a token is for gitlab.com or for your company's
   own server.
